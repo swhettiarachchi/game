@@ -53,3 +53,28 @@ Full text in `docs/BRIEF.md`. Follow section 11 in every art phase and section 1
 ## This PC
 
 8 GB RAM, 2-core CPU, Intel UHD 610. C: is nearly full; Unity and its caches go on E:. Run long Unity jobs in the background, one at a time.
+
+## Unity permissions (given by the user on 2026-12-24)
+
+Do all Unity work yourself. Do not ask the user to click in Unity if code or a command can do it.
+
+Allowed without asking, for this project only:
+- Find and run Unity Hub and the editor; open, close and restart the editor for this project.
+- Create and change scenes, prefabs, materials, lighting, animations, scripts and project settings.
+- Install official Unity packages from the Unity Package Manager.
+- Run Play Mode, tests, light baking, screenshots and Android builds.
+- Install the test APK on the user's phone with adb when it is connected.
+
+How to work:
+1. Use the command line (`-batchmode`, `-executeMethod`, `-logFile`) and editor scripts for everything. Read the log after every run and fix the errors.
+2. Batch mode fails while this project is open in the editor. Check first. Save open work, close only this project's editor, run, then reopen it if the user needs to see the result.
+3. If live control of the editor would help, suggest one trusted Unity MCP server. Check its maker, source and recent updates, explain its access in simple English, and wait for a yes.
+4. Commit before every big change.
+
+Ask first before:
+- Paying for anything, or accepting a licence or terms.
+- Signing in or needing a password. The user types it.
+- Deleting or changing files outside this project folder.
+- Uploading or publishing anything to Google Play.
+
+If something needs the user's hand, give one step at a time in simple English with the exact button name.
