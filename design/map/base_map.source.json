@@ -1,0 +1,44 @@
+{
+  "units": "metres; x east, z north, y up; positions are centres",
+  "playerStart": [0, 0, 5],
+  "areas": {
+    "forest":  {"x": [-40, 40], "z": [0, 35],   "fight": false},
+    "yard":    {"x": [-35, 35], "z": [35, 85],  "fight": true},
+    "apron":   {"x": [-35, 35], "z": [85, 90],  "fight": false},
+    "eastAlley": {"x": [18, 24], "z": [90, 112], "fight": false},
+    "escape":  {"x": [-30, 30], "z": [120, 165], "fight": true}
+  },
+  "fence": {"z": 35, "x": [-40, 40], "height": 3, "gapCentreX": -12, "gapWidth": 3},
+  "container": {"width": 2.44, "height": 2.59},
+  "containers": [
+    {"id": 1,  "x": -22, "z": 45, "length": 12.2, "rot": 0,  "stacked": true},
+    {"id": 2,  "x": 4,   "z": 46, "length": 12.2, "rot": 90, "stacked": false},
+    {"id": 3,  "x": 20,  "z": 44, "length": 12.2, "rot": 0,  "stacked": false},
+    {"id": 4,  "x": -28, "z": 58, "length": 12.2, "rot": 90, "stacked": false},
+    {"id": 5,  "x": -14, "z": 57, "length": 6.1,  "rot": 0,  "stacked": false},
+    {"id": 6,  "x": -2,  "z": 62, "length": 12.2, "rot": 0,  "stacked": false},
+    {"id": 7,  "x": 14,  "z": 58, "length": 12.2, "rot": 90, "stacked": true},
+    {"id": 8,  "x": 27,  "z": 60, "length": 6.1,  "rot": 0,  "stacked": false},
+    {"id": 9,  "x": -18, "z": 70, "length": 12.2, "rot": 0,  "stacked": false},
+    {"id": 10, "x": 6,   "z": 73, "length": 6.1,  "rot": 90, "stacked": false},
+    {"id": 11, "x": 20,  "z": 74, "length": 12.2, "rot": 0,  "stacked": true},
+    {"id": 12, "x": -4,  "z": 79, "length": 6.1,  "rot": 0,  "stacked": false}
+  ],
+  "building": {
+    "x": [-18, 18], "z": [90, 120], "floors": 2, "floorHeight": 4, "roofY": 8, "parapet": 1.1,
+    "mainDoor": {"x": -6, "z": 90, "width": 2.4},
+    "eastDoor": {"x": 18, "z": 105, "width": 1.2},
+    "dome": {"x": -10, "y": 8, "z": 112, "radius": 5},
+    "pad": {"x": 9, "y": 8, "z": 103, "radius": 6}
+  },
+  "perimeterWalls": [
+    {"note": "west of building", "x": -26.5, "z": 90.2, "w": 17, "d": 0.4, "h": 4},
+    {"note": "east of alley", "x": 29.6, "z": 90.2, "w": 10.8, "d": 0.4, "h": 4},
+    {"note": "alley east side", "x": 24.2, "z": 101, "w": 0.4, "d": 22, "h": 4},
+    {"note": "alley north end", "x": 21, "z": 112.2, "w": 6, "d": 0.4, "h": 4},
+    {"note": "escape south-west", "x": -24, "z": 119.8, "w": 12, "d": 0.4, "h": 4},
+    {"note": "escape south-east", "x": 24, "z": 119.8, "w": 12, "d": 0.4, "h": 4}
+  ],
+  "helicopterLanding": {"x": 0, "z": 152, "clearRadius": 11},
+  "rules": {"lowCover": 1.1, "highCover": 2.4, "coverMaxGap": 8, "coverMinGap": 5, "maxSight": 60, "enemyMinSpawn": 18, "agentRadius": 0.5}
+}

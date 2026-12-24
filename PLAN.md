@@ -1,0 +1,41 @@
+# Plan
+
+Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story are in `CLAUDE.md`.
+
+| Phase | Build | Check | State |
+|---|---|---|---|
+| 0 | Tools, project, empty APK | Empty URP project builds an APK | **In progress, waiting for Unity** |
+| 1 | Grey-box map, movement, portrait controls | Move and look on the phone | - |
+| 2 | One rifle with full feel, one enemy | Shooting feels good | - |
+| 3 | All weapons, all enemies, cover AI | Ten-minute fight with no errors | - |
+| 4 | Mission Last Signal, survival mode | Both can be finished | - |
+| 5 | Final art, lighting, effects, cutscenes (section 11) | Screenshots reviewed, compared three times | - |
+| 6 | Sound, menus, title screen, settings, tutorial | A new player needs no help | - |
+| 7 | Performance and bug fixing | All budgets met | - |
+| 8 | Name check again, signed AAB, store files | Ready to upload | - |
+
+## Phase 0
+
+- Professional work here means: one command rebuilds everything, versions are fixed, and nothing depends on clicks.
+- What can go wrong: too little RAM, a full C: drive, and package versions that do not match the editor.
+- Skills: `unity-batch-build`, `asset-licence-check`.
+- Steps left: install Unity and sign in, run `Setup`, `Compile`, `Apk`, install on the phone.
+
+## Decisions
+
+- Unity 6000.3.31f1 (6.3 LTS), not 6.7 LTS, which was first released on 2026-12-09.
+- Unity, its `Library` cache and Gradle files go on E:, because C: has under 15 GB free.
+- Package versions were read from Unity's registry on 2026-12-24. They are not tested together yet.
+- Perimeter walls and an alley to the east door were added to the map, because section 10 does not say what is beside the building.
+
+## Section 11 by phase
+
+- Phase 4: Timeline triggers and skip button, with placeholder shots.
+- Phase 5: opening (20 to 30 s), engineer, helicopter forced off the roof, escape, ending with the title over the mountains. Big moments: container falls, window wall breaks, dome collapses, snow slides. Short slow motion on the last enemy of each area.
+- Characters: Mixamo needs the user's login. Give the exact list in Phase 2, before enemy work begins.
+
+## Section 12 skills by phase
+
+0: unity-batch-build, asset-licence-check. 1: unity-scene-builder, portrait-shooter-controls. 2: weapon-feel. 3: enemy-ai. 4: cutscene-director. 5: cinematic-lighting, visual-review. 7: mobile-performance.
+
+Requested skills: `ui-ux-pro-max` for the HUD in Phase 1 and menus in Phase 6 (its search tool needs Python); `team-audio` in Phase 6; `propagate-design-change` once there are design decisions to update. The Three.js and taste skills target web pages, so only their general layout and game-feel advice applies.

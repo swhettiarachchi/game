@@ -1,0 +1,13 @@
+PASS  Containers do not overlap or pinch (<1.2 m): 12 containers clear
+INFO  Section 10 alone leaves 4177 sampled sight lines over 60 m (longest 108 m); high cover added to fix them
+PASS  No ground sight line over 60 m: 61 high cover pieces, 2 m sampling
+PASS  Cover within reach everywhere in yard: no spot over 5.5 m from cover
+PASS  Cover within reach everywhere in escape: no spot over 5.5 m from cover
+PASS  Start reaches main door: through the fence gap and yard
+PASS  Start reaches east door: by the east alley
+PASS  Escape ground reaches helicopter: from the building north side
+PASS  No sealed pockets where the player can get stuck: all outdoor ground is connected
+PASS  Yard has two routes: no single 3 m block can close it
+PASS  Escape ground has two routes: no single 3 m block can close it
+PASS  Dome and pad fit on the roof without touching: gap 10.0 m
+INFO  61 high and 59 low cover pieces generated

@@ -1,0 +1,55 @@
+# Silent Radar
+
+Portrait first-person shooter for Android. Unity 6.3 LTS (6000.3.31f1), URP, C#. Solo developer on Windows 10.
+Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 12 are binding.
+These rules override the Claude Code Game Studios template in `.claude/`, including its "ask before every write" rule.
+
+## Identity (decided by the user; do not suggest other names)
+
+- Game, app name and title screen: **Silent Radar**. First mission: **Last Signal**.
+- Package name: `com.silentradar.game`. Unity company name: `Silent Radar`.
+- Do not connect this game to any company or other project of the user, in files, credits, metadata or store text.
+- Story: the mountain radar base went silent at 04:12. The missing engineer sent one last signal before the line went dead. A four-person team enters at dawn to find the engineer and escape before the base is destroyed.
+- Title logo: clean, wide, white capital letters over the snowy mountains, with one thin red radar sweep behind the letters. No other decoration.
+- Before Phase 8: check the name again on Google Play, the App Store, Steam and trademark databases. Tell the user if anything is too close.
+
+## Rules for every phase
+
+1. Write a short plan in `PLAN.md`, then build. Wait for approval only if a choice costs money or cannot be undone.
+2. After each change, compile in batch mode, read the log, and fix every error and warning we caused.
+3. Run the tests. Render portrait screenshots at 1080x2400 from fixed cameras, open them, judge them honestly, fix what is weak.
+4. Build a development APK, give the exact `adb install` command and at most five things to test by hand.
+5. Commit with a clear message and update `PROGRESS.md`.
+6. Never say something works if it was not run. Say what could not be tested.
+7. No TODOs, empty methods or fake buttons in a finished phase.
+8. Give the user terminal commands one at a time, each in its own block, in simple English.
+
+If time or quality forces a choice, protect in this order: shooting feel, frame rate, controls, graphics, amount of content.
+
+## Legal
+
+- Everything is original. Nothing from Call of Duty or any other game. No real gun brands.
+- CC0 or commercial-use assets only, recorded in `ASSETS.md`. Use the `asset-licence-check` skill. Unclear licence means do not use it.
+
+## Technical rules
+
+- Scenes, prefabs, lighting and builds are made by editor scripts that can run again. Never hand-edit `.unity`, `.prefab` or `.meta` files.
+- Build and test through `tools/unity.ps1` (skill `unity-batch-build`).
+- The map comes from `design/map/base_map.source.json`. After a change run `node tools/map-build.js`; every rule must pass. Never edit `base_map.json` by hand.
+- Small components, assembly definitions, events between systems, balance values in ScriptableObjects, zero bytes allocated per frame in play.
+- Budgets on a 6 GB phone: 60 FPS medium, never under 30 on low, 150 draw calls, 300,000 triangles, 350 MB textures (ASTC), 300 MB download.
+
+## Sections 11 (film look) and 12 (skills and tools)
+
+Full text in `docs/BRIEF.md`. Follow section 11 in every art phase and section 12 always. Main points:
+- Real-time cutscenes with Timeline and Cinemachine, framed for portrait, all skippable. No box or capsule people in a shipped build.
+- One low sun, warm light against cold shadow. No default Unity lighting anywhere.
+- Ten portrait screenshots must pass the "store picture" question before Phase 5 ends.
+- Think before each phase and write it in `PLAN.md`. Create a missing skill only when its phase begins.
+- After two failed tries, research official docs and save the lesson in the right skill.
+- Get a yes before installing anything made by other people, including MCP servers.
+- Never put passwords, API keys or the signing key in a skill, this file or Git.
+
+## This PC
+
+8 GB RAM, 2-core CPU, Intel UHD 610. C: is nearly full; Unity and its caches go on E:. Run long Unity jobs in the background, one at a time.

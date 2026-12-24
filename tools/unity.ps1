@@ -1,0 +1,39 @@
+# Runs Unity in batch mode and summarises its log.
+# Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Test|Apk
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Test','Apk')][string]$Action)
+$repo    = Split-Path $PSScriptRoot -Parent
+$project = Join-Path $repo 'unity'
+$version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
+$editor  = @("E:\Unity\$version\Editor\Unity.exe", "$env:ProgramFiles\Unity\Hub\Editor\$version\Editor\Unity.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$freeGB  = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
+"Unity $version : $(if ($editor) { $editor } else { 'NOT INSTALLED' })"
+"Free memory: $freeGB GB"
+if (-not $editor) { exit 2 }
+if ($Action -eq 'Check') { exit 0 }
+if ($freeGB -lt 3) { 'Less than 3 GB of memory is free. Close Chrome and other apps first.'; exit 3 }
+
+# C: is nearly full, so Unity's large cache and Gradle files live on E:.
+$cache = 'E:\UnityCache\silent-radar\Library'
+$library = Join-Path $project 'Library'
+if (-not (Test-Path $library)) {
+    New-Item -ItemType Directory -Force $cache | Out-Null
+    New-Item -ItemType Junction -Path $library -Target $cache | Out-Null
+}
+$env:GRADLE_USER_HOME = 'E:\UnityCache\gradle'
+
+New-Item -ItemType Directory -Force "$repo\Logs" | Out-Null
+$log = "$repo\Logs\unity-$($Action.ToLower()).log"
+$unityArgs = @('-batchmode', '-projectPath', "`"$project`"", '-buildTarget', 'Android', '-logFile', "`"$log`"")
+switch ($Action) {
+    'Setup'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.ProjectSetup.Apply' }
+    'Compile' { $unityArgs += '-quit' }
+    'Test'    { $unityArgs += '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$repo\Logs\tests.xml`"" }
+    'Apk'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.DevelopmentApk' }
+}
+$process = Start-Process $editor -ArgumentList $unityArgs -PassThru -NoNewWindow
+$null = $process.Handle
+$process.WaitForExit()
+"Exit code: $($process.ExitCode)"
+Select-String -Path $log -Pattern 'error CS|warning CS|Exception:|BuildFailed|No valid Unity Editor license|\[ProjectSetup\]|\[AndroidBuild\]' | Select-Object -ExpandProperty Line -Unique | Select-Object -First 40
+"Full log: $log"
+exit $process.ExitCode
