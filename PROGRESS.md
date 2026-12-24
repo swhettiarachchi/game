@@ -1,23 +1,30 @@
 # Progress
 
-## Now: Phase 1, grey-box map, movement and portrait controls
+## Now: Phase 1 built, waiting for a phone test
 
-Phase 0, done and checked
-- Unity 6000.3.31f1, Android Build Support, SDK, NDK and OpenJDK are in E:\Unity. Unity Personal is active.
-- `Setup` ran on 2026-12-25: all C# compiled with no errors.
-- `Apk` ran on 2026-12-25: empty build, 46 MB, 34 minutes (first build), package com.silentradar.game, arm64 only. Kept as `unity/Builds/phase0-empty.apk`.
-- Ten reference images named and measured. `ART_GUIDE.md` written.
-- Map data built from section 10. All rules in `design/map/map-check.txt` pass. This is a 2D check of outdoor ground only.
+Phase 0
+- Unity 6000.3.31f1 with Android support, SDK, NDK and OpenJDK is in E:\Unity. Unity Personal is active.
+- Empty APK built: `unity/Builds/phase0-empty.apk`, 46 MB. Never run on a phone.
 
-Phase 0, NOT checked
-- The APK has never run on a phone. No phone was connected on 2026-12-25.
+Phase 1, checked on 2026-12-25
+- Map rules (`node tools/map-build.js`): 11 of 11 pass.
+- Edit Mode tests: 17 of 17 pass. Enemies can reach every main area, the first view is open, stick maths is right.
+- Play Mode tests: 10 of 10 pass. Walk, sprint, stop, crouch, slide, vault, high cover, inside stairs, outside stairs, roof pad. They use fake input.
+- Ten portrait screenshots in `Screenshots/phase1`, all opened.
+- Development APK: `unity/Builds/phase1.apk`, 66 MB, built in 12 minutes.
 
-Phase 1, compiled but not yet proved
-- Player movement, touch controls, HUD, map builder, screenshots, Edit Mode tests.
+Phase 1, NOT checked
+- Nothing has run on a phone: touch controls, thumb reach, frame rate, heat, safe area.
+- Upstairs windows can see further than 60 m. The brief allows that only from the roof. Plan: enemies never shoot beyond 60 m (Phase 2 and 3).
+
+Bugs fixed in Phase 1
+- The roof pad had an invisible ball collider that filled the room below. Fixed in `Blockout.Shape`, with two tests.
+- A generated rock blocked the first view. Fixed in `tools/map-build.js`, with a test.
+
+Known look of the grey box: plain shapes, work lamps without fixtures, no glass. Real art is Phase 5.
 
 ## Next
 
-1. `Map`, `Test`, `Shots`, then `Apk`, all with `tools/unity.ps1`. Look at the ten screenshots and fix what is wrong.
-2. Create the skills `unity-scene-builder` and `portrait-shooter-controls`.
-3. User connects a phone with USB debugging.
-4. Ask again where the ten reference images came from, before any of them is used in the game or store.
+1. User connects a phone with USB debugging. Install `phase1.apk`, do the five hand tests, measure frame rate.
+2. Phase 2: one rifle and one enemy. Create the skills `weapon-feel` and `enemy-ai` first.
+3. Ask again where the ten reference images came from, before any of them is used in the game or store.

@@ -10,14 +10,14 @@ Run from the repository root. Close the Unity editor window first: one project c
 1. `powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check` shows the editor path and free memory.
 2. `-Action Setup` applies all project settings, creates the URP assets and the Boot scene. Safe to repeat.
 3. `-Action Compile` after each C# change. Fix every error and every warning we caused.
-4. `-Action Test` runs Edit Mode tests. Results: `Logs/tests.xml`.
+4. `-Action Test` runs Edit Mode tests (`Logs/tests.xml`). `-Action PlayTest` runs Play Mode tests (`Logs/playtests.xml`). Exit code 2 means a test failed; read the XML.
 5. `-Action Apk` writes `unity/Builds/game-dev.apk`.
 
 Run steps 2 to 5 as background commands. The first import and first IL2CPP build are slow on this PC.
 
 ## Tested status
 
-`Check`, `Setup` and `Apk` ran successfully on 2026-12-25. Setup took under 10 minutes; the first APK took 34 minutes. `Compile`, `Map`, `Shots` and `Test` are not confirmed yet.
+All actions ran successfully on 2026-12-25. `Setup`, `Map`, `Test`, `PlayTest` and `Shots` take 15 to 30 seconds each after the first import. The first APK took 34 minutes, the second 12.
 
 ## Common mistakes
 
