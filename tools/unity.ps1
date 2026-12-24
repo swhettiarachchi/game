@@ -1,6 +1,6 @@
 # Runs Unity in batch mode and summarises its log.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|Test|Apk
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','Apk')][string]$Action)
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','Apk')][string]$Action, [double]$MinFreeGB = 3)
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -10,7 +10,7 @@ $freeGB  = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMem
 "Free memory: $freeGB GB"
 if (-not $editor) { exit 2 }
 if ($Action -eq 'Check') { exit 0 }
-if ($freeGB -lt 3) { 'Less than 3 GB of memory is free. Close Chrome and other apps first.'; exit 3 }
+if ($freeGB -lt $MinFreeGB) { "Less than $MinFreeGB GB of memory is free. Close Chrome and other apps first."; exit 3 }
 
 # C: is nearly full, so Unity's large cache and Gradle files live on E:.
 $cache = 'E:\UnityCache\silent-radar\Library'
@@ -34,7 +34,16 @@ switch ($Action) {
 }
 $process = Start-Process $editor -ArgumentList $unityArgs -PassThru -NoNewWindow
 $null = $process.Handle
-$process.WaitForExit()
+$process.PriorityClass = 'BelowNormal'
+# Low-memory guard: stop only this Unity run before Windows runs out of memory and other apps crash.
+while (-not $process.WaitForExit(5000)) {
+    $spareGB = (Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory / 1MB
+    if ($spareGB -lt 1) {
+        "Stopped Unity: only $([math]::Round($spareGB, 1)) GB of total memory was left."
+        taskkill /PID $process.Id /T /F | Out-Null
+        exit 4
+    }
+}
 "Exit code: $($process.ExitCode)"
 Select-String -Path $log -Pattern 'error CS|warning CS|Exception:|BuildFailed|No valid Unity Editor license|\[ProjectSetup\]|\[AndroidBuild\]|\[MapBuilder\]|\[Screenshots\]' | Select-Object -ExpandProperty Line -Unique | Select-Object -First 40
 "Full log: $log"
