@@ -40,6 +40,9 @@ namespace Game.Player
             SetHeight(settings.standHeight);
         }
 
+        /// <summary>Replaces the touch controls, for cutscenes and tests.</summary>
+        public void UseInput(IPlayerInput source) => input = source;
+
         void Update()
         {
             stanceTime += Time.deltaTime;

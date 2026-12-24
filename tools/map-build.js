@@ -11,7 +11,9 @@ let ov=[];solids.forEach((a,i)=>solids.slice(i+1).forEach(b=>{if(gapR(a,b)<1.2)o
 check('Containers do not overlap or pinch (<1.2 m)',!ov.length,ov.join(', ')||'12 containers clear');
 const A=m.areas,inA=(a,x,z,p=0)=>x>=a.x[0]+p&&x<=a.x[1]-p&&z>=a.z[0]+p&&z<=a.z[1]-p;
 const g=m.fence,H=m.helicopterLanding;const cover=[];const walls=m.perimeterWalls.map(w=>rect(w.x,w.z,w.w,w.d,w.h,w.note));const all=()=>[...solids,...cover];
-const keepClear=(r)=>pd(m.playerStart[0],m.playerStart[2],r)<3||pd(g.gapCentreX,g.z,r)<3.5||pd(B.mainDoor.x,B.mainDoor.z,r)<3||pd(B.eastDoor.x+1,B.eastDoor.z,r)<3||pd(H.x,H.z,r)<H.clearRadius||(r.z>116&&r.z<126);
+// The player's first view: the first 18 m from the start towards the fence gap stays open.
+const firstView=(()=>{const [x,,z]=m.playerStart,dx=g.gapCentreX-x,dz=g.z-z,l=Math.hypot(dx,dz);return Array.from({length:19},(_,i)=>[x+dx/l*i,z+dz/l*i])})();
+const keepClear=(r)=>firstView.some(p=>pd(p[0],p[1],r)<2)||pd(m.playerStart[0],m.playerStart[2],r)<3||pd(g.gapCentreX,g.z,r)<3.5||pd(B.mainDoor.x,B.mainDoor.z,r)<3||pd(B.eastDoor.x+1,B.eastDoor.z,r)<3||pd(H.x,H.z,r)<H.clearRadius||(r.z>116&&r.z<126);
 const outdoor=['forest','yard','apron','eastAlley','escape'];
 const pts=(st,areas)=>{const o=[];for(const n of areas){const a=A[n];for(let x=a.x[0]+1;x<a.x[1];x+=st)for(let z=a.z[0]+1;z<a.z[1];z+=st)o.push([x,z])}return o};
 const hit=(p,q,r)=>{let t0=0,t1=1;const dx=q[0]-p[0],dz=q[1]-p[1];for(const [o,d,lo,hi] of [[p[0],dx,r.x-r.w/2,r.x+r.w/2],[p[1],dz,r.z-r.d/2,r.z+r.d/2]]){if(Math.abs(d)<1e-9){if(o<lo||o>hi)return false}else{let a=(lo-o)/d,b=(hi-o)/d;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}}return true};

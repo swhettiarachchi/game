@@ -37,7 +37,7 @@ namespace Game.EditorTools
             BuildBoundaries(world, map);
             BuildLight();
             BakeNavMesh(world);
-            PlayerBuilder.Build(map.PlayerStart);
+            PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -83,9 +83,11 @@ namespace Game.EditorTools
             float in_ = Wall * 0.5f;
 
             // Outer walls
-            kit.Wall(root, "South wall", false, south + in_, west, east, 0f, roof, Wall, Concrete, new Blockout.Gap(b.mainDoor.x, b.mainDoor.width));
+            kit.Wall(root, "South wall", false, south + in_, west, east, 0f, floor, Wall, Concrete, new Blockout.Gap(b.mainDoor.x, b.mainDoor.width));
+            UpperWindows("South wall", false, south + in_, west, east, new Blockout.Gap(-13f, 6f), new Blockout.Gap(-5f, 6f), new Blockout.Gap(3f, 6f), new Blockout.Gap(13f, 3f));
             kit.Wall(root, "North wall", false, north - in_, west, east, 0f, roof, Wall, Concrete);
-            kit.Wall(root, "West wall", true, west + in_, south, north, 0f, roof, Wall, Concrete);
+            kit.Wall(root, "West wall", true, west + in_, south, north, 0f, floor, Wall, Concrete);
+            UpperWindows("West wall", true, west + in_, south, north, new Blockout.Gap(97f, 6f), new Blockout.Gap(107f, 6f));
             kit.Wall(root, "East wall", true, east - in_, south, north, 0f, roof, Wall, Concrete, new Blockout.Gap(b.eastDoor.z, b.eastDoor.width));
 
             // Ground floor: hall, corridor 3 m wide, server room west, office east, stair hall north-east
@@ -96,7 +98,7 @@ namespace Game.EditorTools
             kit.Wall(root, "Stair hall wall", false, 110f, 1.6f, east, 0f, walls, 0.2f, Steel, new Blockout.Gap(6f, 1.6f));
 
             // Upper floor: control room with two small rooms on the east side
-            kit.Wall(root, "Control room wall", true, 8f, south, north, floor, walls, 0.2f, Steel, new Blockout.Gap(95f, 1.4f), new Blockout.Gap(105f, 1.4f), new Blockout.Gap(118.9f, 1.4f));
+            kit.Wall(root, "Control room wall", true, 8f, south, north, floor, walls, 0.2f, Steel, new Blockout.Gap(95f, 1.6f), new Blockout.Gap(105f, 1.6f), new Blockout.Gap(118.85f, 1.6f));
             kit.Wall(root, "Small rooms wall", false, 100f, 8f, east, floor, walls, 0.2f, Steel);
             kit.Wall(root, "Upper stair wall", false, 110f, 8f, east, floor, walls, 0.2f, Steel);
 
@@ -128,10 +130,43 @@ namespace Game.EditorTools
             kit.Wall(root, "Platform rail", true, exitX + exitWidth * 0.5f, north, north + outsideWidth, roof, b.parapet, 0.1f, Yellow);
             kit.Wall(root, "Platform rail", false, north + outsideWidth, platformWest, exitX + exitWidth * 0.5f, roof, b.parapet, 0.1f, Yellow);
 
+            // Ground floor finish, a little above the snow
+            kit.Box(root, "Ground floor", new Vector3((west + east) * 0.5f, -0.04f, (south + north) * 0.5f), new Vector3(east - west, 0.1f, north - south), Barrier);
+
+            // Work lights, so every room can be judged. Real fixtures and baked light come in Phase 5.
+            foreach (Vector3 lamp in new[]
+            {
+                new Vector3(-6f, 3.2f, 93.5f), new Vector3(9f, 3.2f, 93.5f), new Vector3(0f, 3.2f, 101f), new Vector3(0f, 3.2f, 112f),
+                new Vector3(-10f, 3.2f, 104f), new Vector3(-10f, 3.2f, 114f), new Vector3(10f, 3.2f, 103.5f), new Vector3(8f, 3.2f, 115f),
+                new Vector3(-10f, 7.2f, 98f), new Vector3(-10f, 7.2f, 112f), new Vector3(2f, 7.2f, 98f), new Vector3(2f, 7.2f, 112f),
+                new Vector3(13f, 7.2f, 95f), new Vector3(13f, 7.2f, 105f), new Vector3(10f, 7.2f, 115f)
+            })
+                Lamp(root, lamp);
+
+            void UpperWindows(string name, bool alongZ, float line, float from, float to, params Blockout.Gap[] windows)
+            {
+                const float sill = 1f, glass = 2.2f;
+                kit.Wall(root, name, alongZ, line, from, to, floor, sill, Wall, Concrete);
+                kit.Wall(root, name, alongZ, line, from, to, floor + sill, glass, Wall, Concrete, windows);
+                kit.Wall(root, name, alongZ, line, from, to, floor + sill + glass, floor - sill - glass, Wall, Concrete);
+            }
+
             // Radar dome on its drum
             MapData.Round dome = b.dome;
             kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Concrete);
             kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), White);
+        }
+
+        static void Lamp(Transform parent, Vector3 position)
+        {
+            Transform lamp = Blockout.Group("Work light", parent);
+            lamp.position = position;
+            var light = lamp.gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.88f, 0.72f);
+            light.intensity = 7f;
+            light.range = 11f;
+            light.shadows = LightShadows.None;
         }
 
         /// <summary>A floor whose top is at topY, open above one stair lane.</summary>
@@ -189,6 +224,8 @@ namespace Game.EditorTools
         {
             var surface = world.gameObject.AddComponent<NavMeshSurface>();
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            surface.overrideVoxelSize = true;
+            surface.voxelSize = 0.1f; // fine enough for 1.6 m doors
             surface.BuildNavMesh();
             AssetDatabase.DeleteAsset(NavMeshPath);
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);

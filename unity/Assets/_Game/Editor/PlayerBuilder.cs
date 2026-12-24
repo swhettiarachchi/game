@@ -14,10 +14,11 @@ namespace Game.EditorTools
         const string CirclePath = "Assets/_Game/UI/Circle.png";
         const string RingPath = "Assets/_Game/UI/Ring.png";
 
-        public static void Build(Vector3 position)
+        public static void Build(Vector3 position, Vector3 lookAt)
         {
             var player = new GameObject("Player") { layer = 2 };
             player.transform.position = position + Vector3.up * 0.1f;
+            player.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(lookAt - position, Vector3.up));
             var body = player.AddComponent<CharacterController>();
             body.radius = 0.35f;
             body.height = 1.8f;

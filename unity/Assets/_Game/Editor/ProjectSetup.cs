@@ -61,6 +61,10 @@ namespace Game.EditorTools
                 pipeline = UniversalRenderPipelineAsset.Create(renderer);
                 AssetDatabase.CreateAsset(pipeline, assetPath);
             }
+            // Forward+ has no per-object light limit, so large floors and walls are lit evenly by indoor lamps.
+            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(SettingsFolder + "/URP_Renderer.asset");
+            rendererData.renderingMode = RenderingMode.ForwardPlus;
+            EditorUtility.SetDirty(rendererData);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
         }

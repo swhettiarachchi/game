@@ -34,6 +34,14 @@ namespace Game.EditorTools
             shape.transform.SetParent(parent, false);
             shape.transform.position = centre;
             shape.transform.localScale = size;
+            if (type == PrimitiveType.Cylinder)
+            {
+                // Unity gives cylinders a capsule collider. On a flat disc that is a large invisible ball.
+                Object.DestroyImmediate(shape.GetComponent<Collider>());
+                var solid = shape.AddComponent<MeshCollider>();
+                solid.sharedMesh = shape.GetComponent<MeshFilter>().sharedMesh;
+                solid.convex = true;
+            }
             shape.GetComponent<MeshRenderer>().sharedMaterial = Paint(hex);
             shape.isStatic = true;
             return shape;
