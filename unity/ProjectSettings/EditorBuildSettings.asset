@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Game/Scenes/Boot.unity
-    guid: 17bb53ee7fe22134d91252a016fbb486
+    path: Assets/_Game/Scenes/LastSignal.unity
+    guid: 0d33d9fd0d89a6d408ce18da73e28bb4
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

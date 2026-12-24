@@ -17,11 +17,12 @@ Run steps 2 to 5 as background commands. The first import and first IL2CPP build
 
 ## Tested status
 
-`Check` is tested. `Setup`, `Compile`, `Test` and `Apk` have NOT run yet, because Unity was not installed when this was written. Update this section after the first real run.
+`Check`, `Setup` and `Apk` ran successfully on 2026-12-25. Setup took under 10 minutes; the first APK took 34 minutes. `Compile`, `Map`, `Shots` and `Test` are not confirmed yet.
 
 ## Common mistakes
 
-- Low memory: this PC has 8 GB. The script stops under 3 GB free. Ask the user to close Chrome; do not close it for them.
+- Low memory: this PC has 8 GB. The script stops under 3 GB free. If the user is away, `-MinFreeGB 0.8` worked for Setup and Apk; it is slower, and the script kills only its own Unity run if total memory gets below 1 GB. Never close the user's apps.
+- If `unity install-modules` says a module "can't be checked against the current Unity release data", run it again with `--retries 5`. That worked.
 - C: is nearly full. Keep `Library` (junction) and Gradle files on E:.
 - `-runTests` must not be combined with `-quit`, or tests may not finish.
 - Never edit `.unity`, `.prefab` or `.meta` files as text. Change the editor script and run it again.
