@@ -21,6 +21,14 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 - Skills: `unity-batch-build`, `asset-licence-check`.
 - Steps left: install Unity and sign in, run `Setup`, `Compile`, `Apk`, install on the phone.
 
+## Phase 1
+
+- Professional work here means: movement answers in the same frame, the stick appears under the thumb, turning feels the same on every screen size, and stairs and corners never catch the player.
+- What can go wrong: look speed tied to pixels instead of thumb travel, stairs that break the NavMesh, and sprinting by accident.
+- So: look is measured in degrees per centimetre, NavMesh paths to every room are tested, and sprint needs a full push within 35 degrees of straight up.
+- Only the crouch button is shown now. Other buttons appear with their features, so there are no fake buttons.
+- Interior rooms are our own layout inside the limits of section 10. Automatic lean waits for aiming in Phase 2.
+
 ## Decisions
 
 - Unity 6000.3.31f1 (6.3 LTS), not 6.7 LTS, which was first released on 2026-12-09.

@@ -1,0 +1,197 @@
+using System.IO;
+using Game.Mission;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+
+namespace Game.EditorTools
+{
+    /// <summary>Builds the whole Last Signal grey-box scene from design/map/base_map.json.</summary>
+    public static class MapBuilder
+    {
+        public const string ScenePath = "Assets/_Game/Scenes/LastSignal.unity";
+        const string NavMeshPath = "Assets/_Game/Scenes/LastSignal_NavMesh.asset";
+        const string Snow = "AEB6C9", Concrete = "6E7078", Steel = "4B4C54", Red = "8A3A30", Olive = "55604A", Rock = "4A474A", Barrier = "8D8A84", White = "D8DCE6", Yellow = "C99A2E";
+        const float Wall = 0.3f, Slab = 0.3f;
+
+        // Inside stairs, north-east corner. Lane A climbs north to floor two, lane B climbs back south to the roof.
+        const float StairSouth = 112.4f, StairNorth = 118f, LaneA = 15.95f, LaneB = 12.95f, LaneWidth = 2.7f;
+
+        public static MapData LoadMap() =>
+            MapData.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "../../design/map/base_map.json")));
+
+        [MenuItem("Game/Build Grey-box Map")]
+        public static void Build()
+        {
+            MapData map = LoadMap();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var kit = new Blockout();
+            Transform world = Blockout.Group("World");
+
+            BuildGround(kit, world, map);
+            BuildYard(kit, world, map);
+            BuildBuilding(kit, Blockout.Group("CommandBuilding", world), map);
+            BuildBoundaries(world, map);
+            BuildLight();
+            BakeNavMesh(world);
+            PlayerBuilder.Build(map.PlayerStart);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes");
+        }
+
+        static void BuildGround(Blockout kit, Transform world, MapData map)
+        {
+            kit.Box(world, "Ground", new Vector3(0f, -0.5f, 82.5f), new Vector3(120f, 1f, 205f), Snow);
+            MapData.Round pad = map.building.pad;
+            kit.Shape(PrimitiveType.Cylinder, world, "RoofPad", new Vector3(pad.x, pad.y + 0.02f, pad.z), new Vector3(pad.radius * 2f, 0.02f, pad.radius * 2f), Yellow);
+        }
+
+        static void BuildYard(Blockout kit, Transform world, MapData map)
+        {
+            Transform yard = Blockout.Group("Yard", world);
+            MapData.Fence fence = map.fence;
+            float gapLeft = fence.gapCentreX - fence.gapWidth * 0.5f, gapRight = fence.gapCentreX + fence.gapWidth * 0.5f;
+            Fence(fence.x[0], gapLeft);
+            Fence(gapRight, fence.x[1]);
+
+            foreach (MapData.Container c in map.containers)
+            {
+                bool turned = Mathf.Abs(c.rot - 90f) < 1f;
+                var size = new Vector3(turned ? map.container.width : c.length, map.container.height, turned ? c.length : map.container.width);
+                for (int level = 0; level < (c.stacked ? 2 : 1); level++)
+                    kit.Box(yard, $"Container {c.id}", new Vector3(c.x, size.y * (level + 0.5f), c.z), size, level == 0 ? Olive : Red);
+            }
+            foreach (MapData.Block b in map.cover)
+                kit.Box(yard, b.kind, new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), b.kind == "high rock" ? Rock : b.kind == "barrier" ? Barrier : Concrete);
+            foreach (MapData.Block b in map.perimeterWalls)
+                kit.Box(yard, "Perimeter", new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), Concrete);
+
+            void Fence(float from, float to) =>
+                kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Steel);
+        }
+
+        static void BuildBuilding(Blockout kit, Transform root, MapData map)
+        {
+            MapData.Building b = map.building;
+            float west = b.x[0], east = b.x[1], south = b.z[0], north = b.z[1], floor = b.floorHeight, roof = b.roofY;
+            float in_ = Wall * 0.5f;
+
+            // Outer walls
+            kit.Wall(root, "South wall", false, south + in_, west, east, 0f, roof, Wall, Concrete, new Blockout.Gap(b.mainDoor.x, b.mainDoor.width));
+            kit.Wall(root, "North wall", false, north - in_, west, east, 0f, roof, Wall, Concrete);
+            kit.Wall(root, "West wall", true, west + in_, south, north, 0f, roof, Wall, Concrete);
+            kit.Wall(root, "East wall", true, east - in_, south, north, 0f, roof, Wall, Concrete, new Blockout.Gap(b.eastDoor.z, b.eastDoor.width));
+
+            // Ground floor: hall, corridor 3 m wide, server room west, office east, stair hall north-east
+            float walls = floor - Slab;
+            kit.Wall(root, "Hall wall", false, 97f, west, east, 0f, walls, 0.2f, Steel, new Blockout.Gap(-10f, 1.6f), new Blockout.Gap(0f, 2.8f), new Blockout.Gap(10f, 1.6f));
+            kit.Wall(root, "Server wall", true, -1.6f, 97f, north, 0f, walls, 0.2f, Steel, new Blockout.Gap(104f, 1.6f), new Blockout.Gap(115f, 1.6f));
+            kit.Wall(root, "Office wall", true, 1.6f, 97f, 110f, 0f, walls, 0.2f, Steel, new Blockout.Gap(103f, 1.6f));
+            kit.Wall(root, "Stair hall wall", false, 110f, 1.6f, east, 0f, walls, 0.2f, Steel, new Blockout.Gap(6f, 1.6f));
+
+            // Upper floor: control room with two small rooms on the east side
+            kit.Wall(root, "Control room wall", true, 8f, south, north, floor, walls, 0.2f, Steel, new Blockout.Gap(95f, 1.4f), new Blockout.Gap(105f, 1.4f), new Blockout.Gap(118.9f, 1.4f));
+            kit.Wall(root, "Small rooms wall", false, 100f, 8f, east, floor, walls, 0.2f, Steel);
+            kit.Wall(root, "Upper stair wall", false, 110f, 8f, east, floor, walls, 0.2f, Steel);
+
+            FloorWithHole(kit, root, "Upper floor", b, floor, LaneA);
+            FloorWithHole(kit, root, "Roof", b, roof, LaneB);
+            float tread = (StairNorth - StairSouth) / 20f;
+            kit.Stairs(root, "Stair A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread, Barrier);
+            kit.Stairs(root, "Stair B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread, Barrier);
+
+            // Roof: low wall with an opening for the outside stairs, and rails round the stair hole
+            const float exitX = 11f, exitWidth = 1.8f;
+            kit.Wall(root, "Parapet", false, south + in_, west, east, roof, b.parapet, Wall, Concrete);
+            kit.Wall(root, "Parapet", true, west + in_, south, north, roof, b.parapet, Wall, Concrete);
+            kit.Wall(root, "Parapet", true, east - in_, south, north, roof, b.parapet, Wall, Concrete);
+            kit.Wall(root, "Parapet", false, north - in_, west, exitX - exitWidth * 0.5f, roof, b.parapet, Wall, Concrete);
+            kit.Wall(root, "Parapet", false, north - in_, exitX + exitWidth * 0.5f, east, roof, b.parapet, Wall, Concrete);
+            float railWest = LaneB - LaneWidth * 0.5f - 0.05f, railEast = LaneB + LaneWidth * 0.5f + 0.05f;
+            kit.Wall(root, "Stair rail", true, railWest, StairSouth, StairNorth, roof, b.parapet, 0.1f, Yellow);
+            kit.Wall(root, "Stair rail", true, railEast, StairSouth, StairNorth, roof, b.parapet, 0.1f, Yellow);
+            kit.Wall(root, "Stair rail", false, StairNorth, railWest, railEast, roof, b.parapet, 0.1f, Yellow);
+
+            // Outside stairs on the north wall, climbing east to a platform level with the roof
+            const int outsideSteps = 40;
+            const float outsideTread = 0.28f, outsideWidth = 1.8f;
+            float outsideZ = north + outsideWidth * 0.5f, platformWest = exitX - exitWidth * 0.5f;
+            var foot = new Vector3(platformWest - outsideSteps * outsideTread, 0f, outsideZ);
+            kit.Stairs(root, "Outside stair", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread, Yellow);
+            kit.Box(root, "Outside platform", new Vector3(exitX, roof - 0.1f, outsideZ), new Vector3(exitWidth, 0.2f, outsideWidth), Yellow);
+            kit.Wall(root, "Platform rail", true, exitX + exitWidth * 0.5f, north, north + outsideWidth, roof, b.parapet, 0.1f, Yellow);
+            kit.Wall(root, "Platform rail", false, north + outsideWidth, platformWest, exitX + exitWidth * 0.5f, roof, b.parapet, 0.1f, Yellow);
+
+            // Radar dome on its drum
+            MapData.Round dome = b.dome;
+            kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Concrete);
+            kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), White);
+        }
+
+        /// <summary>A floor whose top is at topY, open above one stair lane.</summary>
+        static void FloorWithHole(Blockout kit, Transform root, string name, MapData.Building b, float topY, float lane)
+        {
+            float holeWest = lane - LaneWidth * 0.5f, holeEast = lane + LaneWidth * 0.5f;
+            Piece(b.x[0], b.x[1], b.z[0], StairSouth);
+            Piece(b.x[0], b.x[1], StairNorth, b.z[1]);
+            Piece(b.x[0], holeWest, StairSouth, StairNorth);
+            Piece(holeEast, b.x[1], StairSouth, StairNorth);
+
+            void Piece(float x0, float x1, float z0, float z1) =>
+                kit.Box(root, name, new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab, z1 - z0), Concrete);
+        }
+
+        static void BuildBoundaries(Transform world, MapData map)
+        {
+            Transform root = Blockout.Group("Boundaries", world);
+            Sides(map.areas.forest, map.areas.forest.z[0], map.areas.forest.z[1]);
+            Sides(map.areas.yard, map.areas.yard.z[0], map.areas.apron.z[1]);
+            Sides(map.areas.escape, map.areas.escape.z[0], map.areas.escape.z[1]);
+            Ends(map.areas.forest, map.areas.forest.z[0]);
+            Ends(map.areas.escape, map.areas.escape.z[1]);
+
+            void Sides(MapData.Area a, float z0, float z1)
+            {
+                foreach (float x in a.x)
+                    Blockout.InvisibleWall(root, new Vector3(x + Mathf.Sign(x) * 0.5f, 6f, (z0 + z1) * 0.5f), new Vector3(1f, 14f, z1 - z0 + 1f));
+            }
+            void Ends(MapData.Area a, float z) =>
+                Blockout.InvisibleWall(root, new Vector3(0f, 6f, z + (z < 80f ? -0.5f : 0.5f)), new Vector3(a.x[1] - a.x[0] + 2f, 14f, 1f));
+        }
+
+        static void BuildLight()
+        {
+            // ART_GUIDE.md: low sun, azimuth 290 degrees, 7 degrees high. Light travels away from the sun.
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(7f, 290f - 180f, 0f);
+            sun.color = new Color(1f, 0.76f, 0.52f);
+            sun.intensity = 2.2f;
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.46f, 0.52f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.44f, 0.42f, 0.50f);
+            RenderSettings.ambientGroundColor = new Color(0.25f, 0.27f, 0.34f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.006f;
+            RenderSettings.fogColor = new Color(0.55f, 0.52f, 0.61f);
+        }
+
+        static void BakeNavMesh(Transform world)
+        {
+            var surface = world.gameObject.AddComponent<NavMeshSurface>();
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            surface.BuildNavMesh();
+            AssetDatabase.DeleteAsset(NavMeshPath);
+            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+        }
+    }
+}

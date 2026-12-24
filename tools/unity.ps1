@@ -1,6 +1,6 @@
 # Runs Unity in batch mode and summarises its log.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Test|Apk
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Test','Apk')][string]$Action)
+# Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|Test|Apk
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','Apk')][string]$Action)
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -27,6 +27,8 @@ $unityArgs = @('-batchmode', '-projectPath', "`"$project`"", '-buildTarget', 'An
 switch ($Action) {
     'Setup'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.ProjectSetup.Apply' }
     'Compile' { $unityArgs += '-quit' }
+    'Map'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.MapBuilder.Build' }
+    'Shots'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.Screenshots.Capture' }
     'Test'    { $unityArgs += '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$repo\Logs\tests.xml`"" }
     'Apk'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.DevelopmentApk' }
 }
@@ -34,6 +36,6 @@ $process = Start-Process $editor -ArgumentList $unityArgs -PassThru -NoNewWindow
 $null = $process.Handle
 $process.WaitForExit()
 "Exit code: $($process.ExitCode)"
-Select-String -Path $log -Pattern 'error CS|warning CS|Exception:|BuildFailed|No valid Unity Editor license|\[ProjectSetup\]|\[AndroidBuild\]' | Select-Object -ExpandProperty Line -Unique | Select-Object -First 40
+Select-String -Path $log -Pattern 'error CS|warning CS|Exception:|BuildFailed|No valid Unity Editor license|\[ProjectSetup\]|\[AndroidBuild\]|\[MapBuilder\]|\[Screenshots\]' | Select-Object -ExpandProperty Line -Unique | Select-Object -First 40
 "Full log: $log"
 exit $process.ExitCode
