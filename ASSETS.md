@@ -16,9 +16,11 @@ Every file we did not make must be listed here before it is used. See the `asset
 | Art/Scans/metal_jerrycan_green | https://polyhaven.com/a/metal_jerrycan_green | Ulan Cabanilla (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | 2K files; masks packed; snow added by our shader. Fetch with `tools/fetch-polyhaven.js` |
 | Art/Scans/Barrel_01 | https://polyhaven.com/a/Barrel_01 | Jorge Camacho (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used |
 | Art/Scans/old_tyre | https://polyhaven.com/a/old_tyre | MP (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used |
-| Art/Scans/industrial_wall_lamp | https://polyhaven.com/a/industrial_wall_lamp | Kuutti Siitonen (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used yet |
+| Art/Scans/industrial_wall_lamp | https://polyhaven.com/a/industrial_wall_lamp | Kuutti Siitonen (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used |
 | Art/Scans/modular_electric_cables | https://polyhaven.com/a/modular_electric_cables | Kuutti Siitonen (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used yet |
 | Art/Scans/stierberg_sunrise | https://polyhaven.com/a/stierberg_sunrise | Grzegorz Wronkowski (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | 4K sky, turned to our sun. Chosen by the user |
+| Art/Scans/fighter | https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d | Quantum Assets, "Quantum Modular Character Free Sample" (Fab) | Fab Standard License, free, commercial use in a game allowed, AI use marked Yes. Raw files stay out of Git | 2026-12-25 | Soldier, arms and rifle. Light copies, maps packed by `tools/pack-fighter.ps1`. Left out: pouches (cross and MED), flag and text patches, pistol, holster. Painted out: rifle lettering and deer logo, pocket stitch |
+| not used | https://www.fab.com/listings/38da8f1e-cb54-4cda-beb1-6e55642a55a9 | BarcodeGames, M4 FPS animations (Fab) | Fab Standard License, free, but the origin of its parts is unclear | 2026-12-25 | Downloaded, checked and rejected |
 | unity/Assets/_Game/Audio/*.wav | made by `Editor/SoundMaker.cs` | Silent Radar | Our own work | 2026-12-25 | Noise and sine waves, no recordings. The music is composed by `Editor/MusicMaker.cs` |
 
 `.claude/` holds development tools only and is not part of the game: Claude Code Game Studios (Donchitos, MIT) and threejs-game-skills (majidmanzarpour, MIT). Their licence files are kept with them.

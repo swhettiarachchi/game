@@ -50,3 +50,8 @@ Honest note: the ground and the two walls are simple meshes made by our code tha
 - Sky: stierberg_sunrise (Poly Haven, CC0), chosen by the user. Our sun comes from the same side as the sun in the photograph, but stands 8 degrees high instead of 3.3. Shade colours follow the measured sky.
 - Lighter copies of the barriers, rocks and rubble: 245,347 triangles in the whole corner (counted by Unity), under the 300,000 budget.
 - Still weak: no people, hands, rifle or container; flat grey snow in shade without boot prints; blurred trees behind a sharp wall; the snow in the photograph is warmer than ours. Not measured on a phone.
+
+## Round 5: soldier, hands and rifle
+- One maker for all three (Quantum Assets, Fab). 284,943 triangles in the whole corner, counted by Unity; budget 300,000.
+- Unity's retarget pushed the hips forward, so stance and legs are copied from the recorded skeleton for these pictures (`FighterImport.Stand`). In play the moves need the same correction.
+- Still weak: some fingertips cut into the rifle guard; a thin torn sleeve edge at the bottom of the player's view; no red sleeve line; no container; no boot prints; no breath in cold air. The soldier is a still pose, nothing moves. Not on a phone.

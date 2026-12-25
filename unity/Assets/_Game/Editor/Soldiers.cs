@@ -169,7 +169,7 @@ namespace Game.EditorTools
             return person;
         }
 
-        static void Pose(GameObject person, string name, float moment)
+        public static void Pose(GameObject person, string name, float moment)
         {
             AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"{SoldierImport.Folder}/Moves/{name}.fbx").OfType<AnimationClip>().First(c => c.name == name);
             AnimationMode.StartAnimationMode();
@@ -183,6 +183,16 @@ namespace Game.EditorTools
         }
 
         static readonly List<(Transform bone, Vector3 position, Quaternion rotation)> poses = new List<(Transform, Vector3, Quaternion)>();
+
+        /// <summary>Keeps the pose as it is now, after hands were moved by hand.</summary>
+        public static void Remember(GameObject person)
+        {
+            poses.RemoveAll(p => p.bone == null || p.bone.IsChildOf(person.transform));
+            poses.AddRange(person.GetComponentsInChildren<Transform>().Where(t => t != person.transform).Select(t => (t, t.localPosition, t.localRotation)));
+        }
+
+        /// <summary>Start a new scene.</summary>
+        public static void Forget() => poses.Clear();
 
         /// <summary>Unity may put an animated body back in the T-pose when parts are added. Writes every pose again; call it before measuring or saving.</summary>
         public static void Repose(string when)
