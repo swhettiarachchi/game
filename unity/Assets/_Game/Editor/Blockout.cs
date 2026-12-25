@@ -1,14 +1,10 @@
-using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 
 namespace Game.EditorTools
 {
-    /// <summary>Small helpers that place grey-box shapes under a parent.</summary>
+    /// <summary>Places plain shapes with colliders under a parent. A null material means collider only.</summary>
     public sealed class Blockout
     {
-        const string MaterialFolder = "Assets/_Game/Settings/Greybox";
-        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
         /// <summary>A door opening, measured along the wall.</summary>
         public readonly struct Gap
@@ -24,10 +20,10 @@ namespace Game.EditorTools
             return group;
         }
 
-        public GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, string hex) =>
-            Shape(PrimitiveType.Cube, parent, name, centre, size, hex);
+        public GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, string material) =>
+            Shape(PrimitiveType.Cube, parent, name, centre, size, material);
 
-        public GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 centre, Vector3 size, string hex)
+        public GameObject Shape(PrimitiveType type, Transform parent, string name, Vector3 centre, Vector3 size, string material)
         {
             GameObject shape = GameObject.CreatePrimitive(type);
             shape.name = name;
@@ -42,7 +38,13 @@ namespace Game.EditorTools
                 solid.sharedMesh = shape.GetComponent<MeshFilter>().sharedMesh;
                 solid.convex = true;
             }
-            shape.GetComponent<MeshRenderer>().sharedMaterial = Paint(hex);
+            if (material != null) shape.GetComponent<MeshRenderer>().sharedMaterial = ArtMaterials.Get(material);
+            else
+            {
+                // Collider only: Scenery draws the real shape
+                Object.DestroyImmediate(shape.GetComponent<MeshRenderer>());
+                Object.DestroyImmediate(shape.GetComponent<MeshFilter>());
+            }
             shape.isStatic = true;
             return shape;
         }
@@ -56,7 +58,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>A straight wall with door openings. Runs along X, or along Z when alongZ is true.</summary>
-        public void Wall(Transform parent, string name, bool alongZ, float line, float from, float to, float baseY, float height, float thickness, string hex, params Gap[] gaps)
+        public void Wall(Transform parent, string name, bool alongZ, float line, float from, float to, float baseY, float height, float thickness, string material, params Gap[] gaps)
         {
             const float doorHeight = 2.3f;
             float cursor = from;
@@ -74,12 +76,12 @@ namespace Game.EditorTools
                 if (b - a < 0.01f || h < 0.01f) return;
                 float middle = (a + b) * 0.5f, length = b - a;
                 Vector3 centre = alongZ ? new Vector3(line, y + h * 0.5f, middle) : new Vector3(middle, y + h * 0.5f, line);
-                Box(parent, name, centre, alongZ ? new Vector3(thickness, h, length) : new Vector3(length, h, thickness), hex);
+                Box(parent, name, centre, alongZ ? new Vector3(thickness, h, length) : new Vector3(length, h, thickness), material);
             }
         }
 
         /// <summary>Solid steps from start, rising in the given flat direction.</summary>
-        public void Stairs(Transform parent, string name, Vector3 start, Vector3 direction, float width, float rise, int steps, float tread, string hex)
+        public void Stairs(Transform parent, string name, Vector3 start, Vector3 direction, float width, float rise, int steps, float tread, string material)
         {
             float stepHeight = rise / steps;
             for (int i = 0; i < steps; i++)
@@ -87,26 +89,9 @@ namespace Game.EditorTools
                 float thickness = Mathf.Min((i + 1) * stepHeight, 0.4f);
                 Vector3 centre = start + direction * ((i + 0.5f) * tread) + Vector3.up * ((i + 1) * stepHeight - thickness * 0.5f);
                 Vector3 size = Mathf.Abs(direction.x) > 0.5f ? new Vector3(tread, thickness, width) : new Vector3(width, thickness, tread);
-                Box(parent, name, centre, size, hex);
+                Box(parent, name, centre, size, material);
             }
         }
 
-        Material Paint(string hex)
-        {
-            if (materials.TryGetValue(hex, out Material material)) return material;
-            string path = $"{MaterialFolder}/Grey_{hex}.mat";
-            material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                System.IO.Directory.CreateDirectory(MaterialFolder);
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
-                ColorUtility.TryParseHtmlString("#" + hex, out Color colour);
-                material.SetColor("_BaseColor", colour);
-                material.SetFloat("_Smoothness", 0.15f);
-                AssetDatabase.CreateAsset(material, path);
-            }
-            materials[hex] = material;
-            return material;
-        }
     }
 }

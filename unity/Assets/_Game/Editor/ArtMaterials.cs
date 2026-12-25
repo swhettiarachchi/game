@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Game.Mission;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    /// <summary>All materials of the base, written from this one table on every build.</summary>
+    public static class ArtMaterials
+    {
+        static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
+
+        sealed class Look
+        {
+            public string Colour = "808080", Stain = "2A2A2C", ChipColour = "3A2015", Emission;
+            public float Tiling = 0.4f, StainAmount = 0.6f, Chip, Bump = 0.8f, Smooth = 0.2f, Metal, Snow = 1f, Drift, Panel, Stripe, Glow = 1f, Local;
+            public string Keyword;
+            public bool TwoSided, Hashed;
+        }
+
+        static readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>
+        {
+            ["Ground"] = new Look { Tiling = 0.32f, Keyword = "_GROUND" },
+            ["Mountain"] = new Look { Colour = "2E2D33", Stain = "1C1B20", Tiling = 0.018f, StainAmount = 0.6f, Bump = 1.3f, Snow = 1f, Keyword = "_BLEND_AXES" },
+            ["Rock"] = new Look { Colour = "4C484A", Stain = "242226", Tiling = 0.30f, StainAmount = 0.8f, Bump = 1.6f, Drift = 1f, Keyword = "_BLEND_AXES" },
+            ["Concrete"] = new Look { Colour = "73767E", Stain = "3A3B42", Tiling = 0.25f, StainAmount = 0.75f, Bump = 0.5f, Panel = 1f },
+            ["ConcreteYard"] = new Look { Colour = "838286", Stain = "45444A", Tiling = 0.35f, StainAmount = 0.7f, Bump = 0.6f, Drift = 1f, Panel = 0.8f },
+            ["Barrier"] = new Look { Colour = "908E8A", Stain = "4A484A", Tiling = 0.5f, StainAmount = 0.8f, Bump = 0.7f, Drift = 1f },
+            ["BarrierStriped"] = new Look { Colour = "908E8A", Stain = "4A484A", Tiling = 0.5f, StainAmount = 0.8f, Bump = 0.7f, Drift = 1f, Stripe = 1f },
+            ["Interior"] = new Look { Colour = "56585C", Stain = "2A2A2D", Tiling = 0.4f, StainAmount = 0.8f, Bump = 0.5f, Smooth = 0.3f, Snow = 0f, Panel = 0.8f },
+            ["Floor"] = new Look { Colour = "3E3F42", Stain = "1D1D20", Tiling = 0.45f, StainAmount = 0.9f, Bump = 0.25f, Smooth = 0.72f, Snow = 0f },
+            ["Stairs"] = new Look { Colour = "55575B", Stain = "2A2624", Tiling = 0.7f, StainAmount = 0.8f, Bump = 0.4f, Smooth = 0.4f, Snow = 0f },
+            ["StairsOutside"] = new Look { Colour = "4A4C50", Stain = "2F2320", Tiling = 0.7f, StainAmount = 0.8f, Bump = 0.4f, Smooth = 0.4f, Metal = 0.4f, Snow = 0.75f },
+            ["Pad"] = new Look { Colour = "C99A2E", Stain = "4A3A20", Tiling = 0.4f, StainAmount = 0.8f, Bump = 0.4f, Smooth = 0.4f, Snow = 0.45f, Chip = 0.5f, ChipColour = "303136" },
+            ["PadBase"] = new Look { Colour = "303136", Stain = "1D1D20", Tiling = 0.4f, StainAmount = 0.8f, Bump = 0.4f, Smooth = 0.65f, Snow = 0.55f },
+            ["ContainerRed"] = Paint("7A2B22"),
+            ["ContainerOlive"] = Paint("47543A"),
+            ["ContainerBlue"] = Paint("3F5063"),
+            ["Crate"] = new Look { Colour = "4F5540", Stain = "292C22", ChipColour = "1E1C1A", Tiling = 0.8f, StainAmount = 0.6f, Chip = 0.30f, Bump = 0.25f, Smooth = 0.4f, Metal = 0.1f, Drift = 0.7f },
+            ["Wood"] = new Look { Colour = "5E4A35", Stain = "2C2119", Tiling = 0.9f, StainAmount = 0.8f, Bump = 0.6f, Drift = 1f },
+            ["DarkMetal"] = new Look { Colour = "2C2D31", Stain = "33201A", Tiling = 0.8f, StainAmount = 0.6f, Bump = 0.4f, Smooth = 0.5f, Metal = 0.6f, Snow = 0.9f },
+            ["YellowRail"] = new Look { Colour = "B98524", Stain = "4B3520", ChipColour = "33211A", Tiling = 0.9f, StainAmount = 0.6f, Chip = 0.46f, Bump = 0.3f, Smooth = 0.45f, Metal = 0.2f, Snow = 0.8f },
+            ["RedMast"] = new Look { Colour = "8E3127", Stain = "3B1D18", Tiling = 0.8f, StainAmount = 0.6f, Bump = 0.3f, Smooth = 0.4f },
+            ["Dome"] = new Look { Colour = "D3D6DC", Stain = "8E9098", Tiling = 0.2f, StainAmount = 0.5f, Bump = 0.15f, Smooth = 0.4f, Snow = 0.75f, Keyword = "_FACETS" },
+            ["Chainlink"] = new Look { Colour = "5C5F66", Stain = "3A302C", StainAmount = 0.5f, Smooth = 0.5f, Metal = 0.5f, Snow = 0f, Keyword = "_CHAINLINK", TwoSided = true, Hashed = true },
+            ["Pine"] = new Look { Colour = "1D2A22", Stain = "121A16", Tiling = 0.9f, StainAmount = 0.6f, Bump = 1.4f, Smooth = 0.1f, Snow = 1f, TwoSided = true, Keyword = "_BLEND_AXES" },
+            ["Bark"] = new Look { Colour = "33281F", Stain = "1A1410", Tiling = 0.9f, StainAmount = 0.7f, Bump = 1.2f, Drift = 1f, Snow = 0f },
+            ["GunMetal"] = new Look { Colour = "1B1C20", Stain = "26221F", ChipColour = "5A5752", Tiling = 4.5f, StainAmount = 0.35f, Chip = 0.27f, Bump = 0.12f, Smooth = 0.56f, Metal = 0.75f, Snow = 0f, Local = 1f },
+            ["GunBody"] = new Look { Colour = "191A1D", Stain = "121214", ChipColour = "3E3C39", Tiling = 7f, StainAmount = 0.5f, Chip = 0.20f, Bump = 0.10f, Smooth = 0.40f, Metal = 0.1f, Snow = 0f, Local = 1f },
+            ["Glove"] = new Look { Colour = "1C1B1E", Stain = "151416", Tiling = 9f, StainAmount = 0.6f, Bump = 0.8f, Smooth = 0.22f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
+            ["Sleeve"] = new Look { Colour = "59604A", Stain = "343A2C", ChipColour = "2A2B22", Tiling = 2.2f, StainAmount = 0.9f, Chip = 0.62f, Bump = 0.55f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
+            ["HeliBody"] = new Look { Colour = "3B4038", Stain = "24261F", ChipColour = "1E1C1A", Tiling = 0.8f, StainAmount = 0.7f, Chip = 0.2f, Bump = 0.15f, Smooth = 0.42f, Metal = 0.25f, Snow = 0f, Local = 1f },
+            ["HeliGlass"] = new Look { Colour = "11151B", Stain = "0A0B0E", Tiling = 0.5f, StainAmount = 0.2f, Bump = 0f, Smooth = 0.94f, Metal = 0.3f, Snow = 0f, Local = 1f },
+            ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
+            ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 1.6f, Snow = 0f, StainAmount = 0.6f },
+            ["LampCold"] = new Look { Colour = "DCE8FF", Emission = "D6E6FF", Glow = 4.5f, Snow = 0f, StainAmount = 0f },
+            ["LampRed"] = new Look { Colour = "FF4030", Emission = "FF2818", Glow = 6f, Snow = 0f, StainAmount = 0f },
+        };
+
+        static Look Paint(string colour) => new Look { Colour = colour, Stain = "2A2322", ChipColour = "4A2A1C", Tiling = 0.42f, StainAmount = 0.55f, Chip = 0.5f, Bump = 0.35f, Smooth = 0.42f, Metal = 0.15f, Drift = 0.9f };
+
+        public static Material Get(string name) =>
+            Cache.TryGetValue(name, out Material material) && material != null ? material : throw new ArgumentException($"No material called '{name}'");
+
+        public static void WriteAll(MapData map)
+        {
+            Cache.Clear();
+            ArtTextures.DetailMaps(out Texture2D masks, out Texture2D normals);
+            var area = new Rect(-60f, -20f, 120f, 205f);
+            Texture2D ground = ArtTextures.GroundMask(map, area);
+            MapData.Building b = map.building;
+            foreach (var (name, look) in Looks)
+            {
+                Material m = Asset(name, "SilentRadar/Surface");
+                m.enableInstancing = true;
+                m.shaderKeywords = Array.Empty<string>();
+                foreach (var (keyword, toggle) in new[] { ("_BLEND_AXES", "_BlendAxes"), ("_GROUND", "_Ground"), ("_CHAINLINK", "_Chainlink"), ("_FACETS", "_Facets") })
+                {
+                    m.SetFloat(toggle, look.Keyword == keyword ? 1f : 0f);
+                    if (look.Keyword == keyword) m.EnableKeyword(keyword);
+                }
+                m.SetColor("_BaseColor", Hex(look.Colour));
+                m.SetColor("_StainColor", Hex(look.Stain));
+                m.SetColor("_ChipColor", Hex(look.ChipColour));
+                m.SetColor("_Emission", look.Emission == null ? Color.black : Hex(look.Emission).linear * look.Glow);
+                m.SetFloat("_Tiling", look.Tiling);
+                m.SetFloat("_Stain", look.StainAmount);
+                m.SetFloat("_Chip", look.Chip);
+                m.SetFloat("_Bump", look.Bump);
+                m.SetFloat("_Smoothness", look.Smooth);
+                m.SetFloat("_Metallic", look.Metal);
+                m.SetFloat("_Snow", look.Snow);
+                m.SetFloat("_Drift", look.Drift);
+                m.SetFloat("_Panel", look.Panel);
+                m.SetFloat("_Stripe", look.Stripe);
+                m.SetFloat("_Local", look.Local);
+                m.SetFloat("_Cull", look.TwoSided ? 0f : 2f);
+                m.SetFloat("_AlphaToMask", look.Hashed ? 1f : 0f);
+                m.renderQueue = look.Hashed ? 2450 : 2000;
+                m.SetVector("_IndoorMin", new Vector4(b.x[0] + 0.1f, -1f, b.z[0] + 0.1f));
+                m.SetVector("_IndoorMax", new Vector4(b.x[1] - 0.1f, b.roofY - 0.1f, b.z[1] - 0.1f));
+                m.SetVector("_MaskArea", new Vector4(area.x, area.y, area.width, area.height));
+                m.SetTexture("_Detail", masks);
+                m.SetTexture("_DetailNormal", normals);
+                m.SetTexture("_GroundMask", ground);
+                EditorUtility.SetDirty(m);
+                Cache[name] = m;
+            }
+            Glow("SunBeam", new Color(1f, 0.52f, 0.22f) * 0.32f, 0);
+            Glow("HaloWarm", new Color(1f, 0.58f, 0.26f) * 0.55f, 1);
+            Glow("HaloRed", new Color(1f, 0.10f, 0.05f) * 0.8f, 1);
+            Glow("RadarScreen", new Color(0.16f, 0.95f, 0.38f) * 1.1f, 2);
+            Particle("SnowFlake", new Color(0.86f, 0.89f, 0.98f, 0.85f), 0f, masks, b);
+            Particle("Smoke", Color.white, 1f, masks, b);
+            Particle("Fire", new Color(6f, 2.1f, 0.5f, 1f), 1f, masks, b);
+        }
+
+        public static Material Asset(string name, string shader)
+        {
+            Directory.CreateDirectory(ArtTextures.Folder);
+            string path = $"{ArtTextures.Folder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader wanted = Shader.Find(shader) ?? throw new InvalidOperationException($"Shader {shader} is missing or broken");
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(wanted), path);
+            material.shader = wanted;
+            return material;
+        }
+
+        static void Glow(string name, Color tint, int kind)
+        {
+            Material m = Asset(name, "SilentRadar/Glow");
+            m.SetColor("_Tint", tint);
+            m.SetFloat("_Kind", kind);
+            m.SetFloat("_To", kind == 2 ? 0f : 1f);
+            m.shaderKeywords = new[] { new[] { "_KIND_BEAM", "_KIND_HALO", "_KIND_RADAR" }[kind] };
+            EditorUtility.SetDirty(m);
+            Cache[name] = m;
+        }
+
+        static void Particle(string name, Color tint, float puff, Texture2D masks, MapData.Building b)
+        {
+            Material m = Asset(name, "SilentRadar/Particle");
+            m.SetColor("_Tint", tint);
+            m.SetFloat("_Puff", puff);
+            m.SetVector("_IndoorMin", new Vector4(b.x[0], -1f, b.z[0]));
+            m.SetVector("_IndoorMax", new Vector4(b.x[1], b.roofY, b.z[1]));
+            m.SetTexture("_Detail", masks);
+            EditorUtility.SetDirty(m);
+            Cache[name] = m;
+        }
+
+        static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out Color colour) ? colour : throw new ArgumentException(hex);
+    }
+}

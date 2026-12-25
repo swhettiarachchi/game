@@ -5,16 +5,15 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.Rendering;
 
 namespace Game.EditorTools
 {
-    /// <summary>Builds the whole Last Signal grey-box scene from design/map/base_map.json.</summary>
+    /// <summary>Builds the whole Last Signal scene from design/map/base_map.json.</summary>
     public static class MapBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/LastSignal.unity";
         const string NavMeshPath = "Assets/_Game/Scenes/LastSignal_NavMesh.asset";
-        const string Snow = "AEB6C9", Concrete = "6E7078", Steel = "4B4C54", Red = "8A3A30", Olive = "55604A", Rock = "4A474A", Barrier = "8D8A84", White = "D8DCE6", Yellow = "C99A2E";
+        const string Snow = "Ground", Concrete = "Concrete", Steel = "Interior", Barrier = "Floor", Hidden = null;
         const float Wall = 0.3f, Slab = 0.3f;
 
         // Inside stairs, north-east corner. Lane A climbs north to floor two, lane B climbs back south to the roof.
@@ -28,28 +27,40 @@ namespace Game.EditorTools
         {
             MapData map = LoadMap();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            ArtMaterials.WriteAll(map);
             var kit = new Blockout();
             Transform world = Blockout.Group("World");
+            var scenery = new Scenery(world, map);
 
             BuildGround(kit, world, map);
             BuildYard(kit, world, map);
-            BuildBuilding(kit, Blockout.Group("CommandBuilding", world), map);
+            BuildBuilding(kit, Blockout.Group("CommandBuilding", world), map, scenery);
             BuildBoundaries(world, map);
-            BuildLight();
+            scenery.Yard();
+            scenery.Building();
+            scenery.Mountains();
+            scenery.Forest();
+            Scenery.Light(world);
             BakeNavMesh(world);
-            PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
+            Transform eye = PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
+            scenery.Weather(eye);
+            Transform weapon = Gear.Rifle(scenery, eye);
+            foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes");
+            long triangles = 0;
+            foreach (MeshFilter part in world.GetComponentsInChildren<MeshFilter>())
+                if (part.sharedMesh != null) triangles += part.sharedMesh.triangles.LongLength / 3;
+            Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes, {triangles} triangles in the whole map");
         }
 
         static void BuildGround(Blockout kit, Transform world, MapData map)
         {
             kit.Box(world, "Ground", new Vector3(0f, -0.5f, 82.5f), new Vector3(120f, 1f, 205f), Snow);
             MapData.Round pad = map.building.pad;
-            kit.Shape(PrimitiveType.Cylinder, world, "RoofPad", new Vector3(pad.x, pad.y + 0.02f, pad.z), new Vector3(pad.radius * 2f, 0.02f, pad.radius * 2f), Yellow);
+            kit.Shape(PrimitiveType.Cylinder, world, "RoofPad", new Vector3(pad.x, pad.y + 0.02f, pad.z), new Vector3(pad.radius * 2f, 0.02f, pad.radius * 2f), "PadBase");
         }
 
         static void BuildYard(Blockout kit, Transform world, MapData map)
@@ -65,18 +76,18 @@ namespace Game.EditorTools
                 bool turned = Mathf.Abs(c.rot - 90f) < 1f;
                 var size = new Vector3(turned ? map.container.width : c.length, map.container.height, turned ? c.length : map.container.width);
                 for (int level = 0; level < (c.stacked ? 2 : 1); level++)
-                    kit.Box(yard, $"Container {c.id}", new Vector3(c.x, size.y * (level + 0.5f), c.z), size, level == 0 ? Olive : Red);
+                    kit.Box(yard, $"Container {c.id}", new Vector3(c.x, size.y * (level + 0.5f), c.z), size, Hidden);
             }
             foreach (MapData.Block b in map.cover)
-                kit.Box(yard, b.kind, new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), b.kind == "high rock" ? Rock : b.kind == "barrier" ? Barrier : Concrete);
+                kit.Box(yard, b.kind, new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), Hidden);
             foreach (MapData.Block b in map.perimeterWalls)
-                kit.Box(yard, "Perimeter", new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), Concrete);
+                kit.Box(yard, "Perimeter", new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), "ConcreteYard");
 
             void Fence(float from, float to) =>
-                kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Steel);
+                kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Hidden);
         }
 
-        static void BuildBuilding(Blockout kit, Transform root, MapData map)
+        static void BuildBuilding(Blockout kit, Transform root, MapData map, Scenery scenery)
         {
             MapData.Building b = map.building;
             float west = b.x[0], east = b.x[1], south = b.z[0], north = b.z[1], floor = b.floorHeight, roof = b.roofY;
@@ -105,8 +116,8 @@ namespace Game.EditorTools
             FloorWithHole(kit, root, "Upper floor", b, floor, LaneA);
             FloorWithHole(kit, root, "Roof", b, roof, LaneB);
             float tread = (StairNorth - StairSouth) / 20f;
-            kit.Stairs(root, "Stair A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread, Barrier);
-            kit.Stairs(root, "Stair B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread, Barrier);
+            kit.Stairs(root, "Stair A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread, "Stairs");
+            kit.Stairs(root, "Stair B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread, "Stairs");
 
             // Roof: low wall with an opening for the outside stairs, and rails round the stair hole
             const float exitX = 11f, exitWidth = 1.8f;
@@ -116,32 +127,39 @@ namespace Game.EditorTools
             kit.Wall(root, "Parapet", false, north - in_, west, exitX - exitWidth * 0.5f, roof, b.parapet, Wall, Concrete);
             kit.Wall(root, "Parapet", false, north - in_, exitX + exitWidth * 0.5f, east, roof, b.parapet, Wall, Concrete);
             float railWest = LaneB - LaneWidth * 0.5f - 0.05f, railEast = LaneB + LaneWidth * 0.5f + 0.05f;
-            kit.Wall(root, "Stair rail", true, railWest, StairSouth, StairNorth, roof, b.parapet, 0.1f, Yellow);
-            kit.Wall(root, "Stair rail", true, railEast, StairSouth, StairNorth, roof, b.parapet, 0.1f, Yellow);
-            kit.Wall(root, "Stair rail", false, StairNorth, railWest, railEast, roof, b.parapet, 0.1f, Yellow);
+            kit.Wall(root, "Stair rail", true, railWest, StairSouth, StairNorth, roof, b.parapet, 0.1f, Hidden);
+            kit.Wall(root, "Stair rail", true, railEast, StairSouth, StairNorth, roof, b.parapet, 0.1f, Hidden);
+            kit.Wall(root, "Stair rail", false, StairNorth, railWest, railEast, roof, b.parapet, 0.1f, Hidden);
 
             // Outside stairs on the north wall, climbing east to a platform level with the roof
             const int outsideSteps = 40;
             const float outsideTread = 0.28f, outsideWidth = 1.8f;
             float outsideZ = north + outsideWidth * 0.5f, platformWest = exitX - exitWidth * 0.5f;
             var foot = new Vector3(platformWest - outsideSteps * outsideTread, 0f, outsideZ);
-            kit.Stairs(root, "Outside stair", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread, Yellow);
-            kit.Box(root, "Outside platform", new Vector3(exitX, roof - 0.1f, outsideZ), new Vector3(exitWidth, 0.2f, outsideWidth), Yellow);
-            kit.Wall(root, "Platform rail", true, exitX + exitWidth * 0.5f, north, north + outsideWidth, roof, b.parapet, 0.1f, Yellow);
-            kit.Wall(root, "Platform rail", false, north + outsideWidth, platformWest, exitX + exitWidth * 0.5f, roof, b.parapet, 0.1f, Yellow);
+            kit.Stairs(root, "Outside stair", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread, "StairsOutside");
+            kit.Box(root, "Outside platform", new Vector3(exitX, roof - 0.1f, outsideZ), new Vector3(exitWidth, 0.2f, outsideWidth), "StairsOutside");
+            kit.Wall(root, "Platform rail", true, exitX + exitWidth * 0.5f, north, north + outsideWidth, roof, b.parapet, 0.1f, Hidden);
+            kit.Wall(root, "Platform rail", false, north + outsideWidth, platformWest, exitX + exitWidth * 0.5f, roof, b.parapet, 0.1f, Hidden);
+
+            scenery.Rail("Rail hole west", new Vector3(railWest, roof, StairSouth), new Vector3(railWest, roof, StairNorth), b.parapet);
+            scenery.Rail("Rail hole east", new Vector3(railEast, roof, StairSouth), new Vector3(railEast, roof, StairNorth), b.parapet);
+            scenery.Rail("Rail hole north", new Vector3(railWest, roof, StairNorth), new Vector3(railEast, roof, StairNorth), b.parapet);
+            scenery.Rail("Rail platform east", new Vector3(exitX + exitWidth * 0.5f, roof, north), new Vector3(exitX + exitWidth * 0.5f, roof, north + outsideWidth), b.parapet);
+            scenery.Rail("Rail platform north", new Vector3(platformWest, roof, north + outsideWidth), new Vector3(exitX + exitWidth * 0.5f, roof, north + outsideWidth), b.parapet);
+            scenery.Rail("Rail stair", foot + Vector3.forward * outsideWidth * 0.5f, new Vector3(platformWest, roof, north + outsideWidth), b.parapet);
 
             // Ground floor finish, a little above the snow
             kit.Box(root, "Ground floor", new Vector3((west + east) * 0.5f, -0.04f, (south + north) * 0.5f), new Vector3(east - west, 0.1f, north - south), Barrier);
 
-            // Work lights, so every room can be judged. Real fixtures and baked light come in Phase 5.
-            foreach (Vector3 lamp in new[]
+            Vector3[] lamps =
             {
                 new Vector3(-6f, 3.2f, 93.5f), new Vector3(9f, 3.2f, 93.5f), new Vector3(0f, 3.2f, 101f), new Vector3(0f, 3.2f, 112f),
-                new Vector3(-10f, 3.2f, 104f), new Vector3(-10f, 3.2f, 114f), new Vector3(10f, 3.2f, 103.5f), new Vector3(8f, 3.2f, 115f),
+                new Vector3(-10f, 3.2f, 104f), new Vector3(-10f, 3.2f, 114f), new Vector3(10f, 3.2f, 103.5f), new Vector3(8f, 3.2f, 115f), new Vector3(12.2f, 3.2f, 111.8f),
                 new Vector3(-10f, 7.2f, 98f), new Vector3(-10f, 7.2f, 112f), new Vector3(2f, 7.2f, 98f), new Vector3(2f, 7.2f, 112f),
                 new Vector3(13f, 7.2f, 95f), new Vector3(13f, 7.2f, 105f), new Vector3(10f, 7.2f, 115f)
-            })
-                Lamp(root, lamp);
+            };
+            foreach (Vector3 lamp in lamps) Lamp(root, lamp);
+            scenery.Interior(lamps);
 
             void UpperWindows(string name, bool alongZ, float line, float from, float to, params Blockout.Gap[] windows)
             {
@@ -153,8 +171,8 @@ namespace Game.EditorTools
 
             // Radar dome on its drum
             MapData.Round dome = b.dome;
-            kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Concrete);
-            kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), White);
+            kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Hidden);
+            kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), Hidden);
         }
 
         static void Lamp(Transform parent, Vector3 position)
@@ -163,8 +181,8 @@ namespace Game.EditorTools
             lamp.position = position;
             var light = lamp.gameObject.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.88f, 0.72f);
-            light.intensity = 7f;
+            light.color = new Color(0.74f, 0.86f, 1f);
+            light.intensity = 13f;
             light.range = 11f;
             light.shadows = LightShadows.None;
         }
@@ -179,7 +197,7 @@ namespace Game.EditorTools
             Piece(holeEast, b.x[1], StairSouth, StairNorth);
 
             void Piece(float x0, float x1, float z0, float z1) =>
-                kit.Box(root, name, new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab, z1 - z0), Concrete);
+                kit.Box(root, name, new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab, z1 - z0), topY < b.roofY ? "Floor" : Concrete);
         }
 
         static void BuildBoundaries(Transform world, MapData map)
@@ -198,26 +216,6 @@ namespace Game.EditorTools
             }
             void Ends(MapData.Area a, float z) =>
                 Blockout.InvisibleWall(root, new Vector3(0f, 6f, z + (z < 80f ? -0.5f : 0.5f)), new Vector3(a.x[1] - a.x[0] + 2f, 14f, 1f));
-        }
-
-        static void BuildLight()
-        {
-            // ART_GUIDE.md: low sun, azimuth 290 degrees, 7 degrees high. Light travels away from the sun.
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(7f, 290f - 180f, 0f);
-            sun.color = new Color(1f, 0.76f, 0.52f);
-            sun.intensity = 2.2f;
-            sun.shadows = LightShadows.Soft;
-            RenderSettings.sun = sun;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.46f, 0.52f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.44f, 0.42f, 0.50f);
-            RenderSettings.ambientGroundColor = new Color(0.25f, 0.27f, 0.34f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.006f;
-            RenderSettings.fogColor = new Color(0.55f, 0.52f, 0.61f);
         }
 
         static void BakeNavMesh(Transform world)

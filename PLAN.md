@@ -4,8 +4,8 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 
 | Phase | Build | Check | State |
 |---|---|---|---|
-| 0 | Tools, project, empty APK | Empty URP project builds an APK | **In progress, waiting for Unity** |
-| 1 | Grey-box map, movement, portrait controls | Move and look on the phone | - |
+| 0 | Tools, project, empty APK | Empty URP project builds an APK | Built, phone test left |
+| 1 | Grey-box map, movement, portrait controls | Move and look on the phone | Built, phone test left |
 | 2 | One rifle with full feel, one enemy | Shooting feels good | - |
 | 3 | All weapons, all enemies, cover AI | Ten-minute fight with no errors | - |
 | 4 | Mission Last Signal, survival mode | Both can be finished | - |
@@ -28,6 +28,15 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 - So: look is measured in degrees per centimetre, NavMesh paths to every room are tested, and sprint needs a full push within 35 degrees of straight up.
 - Only the crouch button is shown now. Other buttons appear with their features, so there are no fake buttons.
 - Interior rooms are our own layout inside the limits of section 10. Automatic lean waits for aiming in Phase 2.
+
+## Film look, pulled forward from Phase 5
+
+- The user asked on 2026-12-25 for the look of the reference pictures now, not at Phase 5.
+- Professional work here means: one low sun, cold shade, a clear skyline, wet ground that catches light, and one shared material system.
+- What can go wrong: too many triangles and lamps for a phone, and shapes that hide the player's path. So colliders stay with the map, and both test sets run after every art change.
+- Done: sky, haze, mountains, snow, base materials, props, dome, lamps, smoke, radar room, helicopter, rifle and arms (view only).
+- Left: soldiers with real body models and animation, real photo-based textures, vehicles and tents, baked light, cutscenes, phone frame rate.
+- Skills: cinematic-lighting, visual-review.
 
 ## Decisions
 

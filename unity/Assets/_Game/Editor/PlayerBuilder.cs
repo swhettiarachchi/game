@@ -3,6 +3,7 @@ using Game.Player;
 using Game.UI;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Game.EditorTools
@@ -14,7 +15,7 @@ namespace Game.EditorTools
         const string CirclePath = "Assets/_Game/UI/Circle.png";
         const string RingPath = "Assets/_Game/UI/Ring.png";
 
-        public static void Build(Vector3 position, Vector3 lookAt)
+        public static Transform Build(Vector3 position, Vector3 lookAt)
         {
             var player = new GameObject("Player") { layer = 2 };
             player.transform.position = position + Vector3.up * 0.1f;
@@ -31,10 +32,10 @@ namespace Game.EditorTools
             eye.transform.localPosition = Vector3.up * 1.66f;
             var camera = eye.AddComponent<Camera>();
             camera.nearClipPlane = 0.05f;
-            camera.farClipPlane = 600f;
+            camera.farClipPlane = 1200f;
             camera.fieldOfView = 78f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.55f, 0.52f, 0.61f);
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             eye.AddComponent<AudioListener>();
 
             TouchControls controls = BuildHud();
@@ -45,6 +46,7 @@ namespace Game.EditorTools
             Set(view, "motor", motor);
             Set(view, "inputSource", controls);
             Set(view, "view", camera);
+            return eye.transform;
         }
 
         static TouchControls BuildHud()

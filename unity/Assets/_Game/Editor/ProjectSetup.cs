@@ -65,6 +65,18 @@ namespace Game.EditorTools
             var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(SettingsFolder + "/URP_Renderer.asset");
             rendererData.renderingMode = RenderingMode.ForwardPlus;
             EditorUtility.SetDirty(rendererData);
+            pipeline.supportsHDR = true;
+            pipeline.msaaSampleCount = 4;
+            pipeline.shadowDistance = 85f;
+            pipeline.shadowCascadeCount = 2;
+            pipeline.cascade2Split = 0.22f;
+            pipeline.mainLightShadowmapResolution = 2048;
+            pipeline.shadowDepthBias = 0.8f;
+            pipeline.shadowNormalBias = 0.6f;
+            var options = new SerializedObject(pipeline);
+            options.FindProperty("m_SoftShadowsSupported").boolValue = true;
+            options.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
         }
