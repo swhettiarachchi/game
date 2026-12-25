@@ -11,7 +11,7 @@ Film look, checked on 2026-12-25
 - The whole map has 354,710 triangles. Triangles and draw calls in one view are NOT measured.
 - The rifle is only a picture in the hand. It cannot shoot until Phase 2.
 - Weaker than the references: hands, sleeve, rifle surface, rocks, plain back wall, empty control room, no soldiers, no tents.
-- `unity/Builds/look1.apk` has the first film look only, without the vehicles and ridge.
+- `unity/Builds/look2.apk` is the newest build, with the vehicles and ridge. `look1.apk` is older. Neither has run on a phone.
 - Unity crashed once while closing, after the scene was saved. It did not happen again; the cause is not known.
 - File writes failed twice because Windows held the file for a moment. Fixed with `Retry.Write`.
 - NOT checked: how it runs or looks on a phone.
