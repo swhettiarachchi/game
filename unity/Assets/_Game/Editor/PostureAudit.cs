@@ -14,11 +14,10 @@ namespace Game.EditorTools
         public static void Measure()
         {
             var report = new StringBuilder("[Posture]\n");
-            foreach (string path in new[] { SoldierImport.Folder + "/Ally.fbx", SoldierImport.Folder + "/Enemy.fbx", FighterImport.Folder + "/SKM_Character.fbx" })
+            foreach (string path in new[] { SoldierImport.Folder + "/Ally.fbx", SoldierImport.Folder + "/Enemy.fbx", OperatorImport.PrefabPath })
             {
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
-                report.AppendLine($"{asset.name}: scale {importer.globalScale} unit {importer.useFileScale} bakeAxis {importer.bakeAxisConversion}, root turn {asset.transform.eulerAngles}, avatar {importer.avatarSetup}");
+                if (AssetImporter.GetAtPath(path) is ModelImporter importer) report.AppendLine($"{asset.name}: scale {importer.globalScale} unit {importer.useFileScale} bakeAxis {importer.bakeAxisConversion}, root turn {asset.transform.eulerAngles}, avatar {importer.avatarSetup}");
                 Animator rest = asset.GetComponent<Animator>();
                 Vector3 R(HumanBodyBones b) => rest.GetBoneTransform(b).position;
                 report.AppendLine($"  rest: arm {Vector3.Angle(R(HumanBodyBones.LeftLowerArm) - R(HumanBodyBones.LeftUpperArm), Vector3.left):0} from level, leg {Vector3.Angle(R(HumanBodyBones.LeftLowerLeg) - R(HumanBodyBones.LeftUpperLeg), Vector3.down):0} from straight, spine {Vector3.Angle(R(HumanBodyBones.Neck) - R(HumanBodyBones.Hips), Vector3.up):0} from upright");

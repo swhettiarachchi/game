@@ -15,7 +15,7 @@ public static class Winter {
         for (int y=y0;y<y1;y++) for (int x=x0;x<x1;x++) if (x==x0||y==y0||x==x1-1||y==y1-1) { int i=(y*size+x)*4; for (int c=0;c<3;c++) sum[c]+=p[i+c]; n++; }
         for (int y=y0;y<y1;y++) for (int x=x0;x<x1;x++) { int i=(y*size+x)*4; for (int c=0;c<3;c++) p[i+c]=(byte)(sum[c]/n); } }
       for (int y=0;y<size;y++) for (int x=0;x<size;x++) { int i=(y*size+x)*4; float b=p[i], gr=p[i+1], r=p[i+2], u=x/k, v=y/k, l=0.3f*r+0.59f*gr+0.11f*b, sat=Math.Max(r,Math.Max(gr,b))-Math.Min(r,Math.Min(gr,b));
-        if (kind=="mask") { p[i]=0; p[i+1]=B(r); p[i+2]=B(b); p[i+3]=B(255-gr); continue; }
+        if (kind=="mask" || kind=="cloth") { p[i]=0; p[i+1]=B(r); p[i+2]=kind=="cloth" ? (byte)0 : B(b); p[i+3]=B(255-gr); continue; }
         p[i+3]=255; if (kind=="plain") continue;
         if (kind=="body") {
           bool boot = u>890 && v>795, glove = u>310 && u<560 && v>275 && v<475 && !(u<372 && v<322);
@@ -41,4 +41,5 @@ $words = [int[][]]@(@(594,508,628,542), @(712,762,808,825), @(252,724,346,780))
 foreach ($s in @(@('Body','body',2048), @('HeadGear','head',2048))) {
   [Winter]::Go("$m\$($s[0]).001_baseColor.png", "$out\$($s[0]) colour.png", $s[2], $s[1], $(if ($s[0] -eq 'HeadGear') { $words } else { $null }))
   [Winter]::Go("$m\$($s[0]).001_normal.png", "$out\$($s[0]) relief.png", $s[2], 'plain', $null)
-  [Winter]::Go("$m\$($s[0]).001_metallicRoughness.png", "$out\$($s[0]) mask.png", 1024, 'mask', $null); $s[0] }
+  [Winter]::Go("$m\$($s[0]).001_metallicRoughness.png", "$out\$($s[0]) mask.png", 1024, $(if ($s[0] -eq 'Body') { 'cloth' } else { 'mask' }), $null) # the source calls all cloth metal, which made it shine like varnished wood
+ $s[0] }

@@ -12,6 +12,7 @@ Shader "SilentRadar/Scanned"
         _Tint ("Tint", Color) = (1,1,1,1)
         _Fade ("Colour taken out", Range(0,1)) = 0
         _Dull ("Shine taken out", Range(0,1)) = 0
+        _Metal ("How much of the metal map counts", Range(0, 1)) = 1
         _Tile ("Metres per repeat, 0 = the model's own map", Float) = 0
         _Snow ("Snow on top", Range(0,1)) = 0.8
         _Damp ("Damp and dirt above the ground, metres", Float) = 0
@@ -26,7 +27,7 @@ Shader "SilentRadar/Scanned"
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint;
         float _Tile, _Damp;
-        half _Snow, _Painted, _Cutoff, _Fade, _Dull;
+        half _Snow, _Painted, _Cutoff, _Fade, _Metal, _Dull;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -75,7 +76,7 @@ Shader "SilentRadar/Scanned"
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 albedo = lerp(albedo, dot(albedo, half3(0.3, 0.6, 0.1)), _Fade) * _Tint.rgb;
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
-                mask.a *= 1 - _Dull;
+                mask.a *= 1 - _Dull; mask.r *= _Metal;
                 half3 r = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv));
                 half3 shape = normalize(t * r.x + b * r.y + n * r.z);
                 if (_Tile > 0) albedo *= 0.80 + broad * 0.38; // large slow change, so the repeat is not seen

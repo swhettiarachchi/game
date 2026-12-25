@@ -17,7 +17,7 @@ namespace Game.EditorTools
     {
         public const string Folder = "Assets/_Game/Art/Characters/Mixamo", ControllerPath = Folder + "/Soldier.controller";
         public static readonly string[] Bodies = { "Ally", "Enemy" };
-        public static bool Ready => Bodies.All(b => File.Exists($"{Folder}/{b}.fbx")) && File.Exists(ControllerPath);
+        public static bool Ready => Bodies.All(b => File.Exists($"{Folder}/{b}.fbx")) && File.Exists(ControllerPath) && File.Exists(OperatorImport.PrefabPath) && RifleModel.Ready;
 
         public static string MeshPath(string body) => $"{Folder}/{body} meshes.asset";
 

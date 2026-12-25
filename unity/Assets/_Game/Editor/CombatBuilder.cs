@@ -98,7 +98,7 @@ namespace Game.EditorTools
             Set(rifle, "view", eye.GetComponent<PlayerView>());
             Set(rifle, "controls", controls);
             Set(rifle, "effects", effects);
-            Set(rifle, "muzzle", Point(weapon, "Muzzle", new Vector3(0f, -0.030f, 0.72f)));
+            Set(rifle, "muzzle", Point(weapon, "Muzzle", RifleModel.Muzzle));
             Set(rifle, "ejector", Point(weapon, "Ejector", new Vector3(0.028f, -0.018f, 0.05f)));
             Set(rifle, "second", Pistol());
             Set(rifle, "secondMuzzle", Point(pistol, "Muzzle", new Vector3(0f, -0.028f, 0.150f)));
@@ -307,7 +307,7 @@ namespace Game.EditorTools
             var gun = root.AddComponent<EnemyGun>();
             Set(gun, "settings", settings);
             Set(gun, "effects", effects);
-            Set(gun, "muzzle", Point(root.GetComponentsInChildren<Transform>().First(t => t.name == "Rifle in hands"), "Muzzle", new Vector3(0f, -0.030f, 0.72f)));
+            Set(gun, "muzzle", Point(root.GetComponentsInChildren<Transform>().First(t => t.name == "Rifle in hands"), "Muzzle", RifleModel.Muzzle));
 
             var brain = root.AddComponent<EnemyBrain>();
             Set(brain, "settings", settings);
@@ -334,7 +334,7 @@ namespace Game.EditorTools
             for (int i = 0; i < Ways.Length; i++)
             {
                 string move = $"{gait} {Ways[i]}";
-                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"{SoldierImport.Folder}/Moves/{move}.fbx").OfType<AnimationClip>().First(c => c.name == move);
+                AnimationClip clip = SoldierMoves.Recorded(move); // the speed on the ground is that of the recording
                 float speed = Vector3.ProjectOnPlane(clip.averageSpeed, Vector3.up).magnitude;
                 if (speed < 0.5f || speed > 9f) throw new System.InvalidOperationException($"{move} walks at {speed} m/s");
                 list.GetArrayElementAtIndex(i).FindPropertyRelative("move").stringValue = move;

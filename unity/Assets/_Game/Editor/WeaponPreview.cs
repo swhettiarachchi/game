@@ -36,7 +36,7 @@ namespace Game.EditorTools
                 {
                     Gun(pistol, true); Take("pistol_landscape", 1600, 720, 48f);
                     Gun(rifle, true);
-                    rifle.localPosition = new Vector3(0f, 0f, 0.26f) - new Vector3(0f, 0.056f, 0.10f); rifle.localRotation = Quaternion.identity;
+                    rifle.localPosition = new Vector3(0f, 0f, 0.26f) - new Vector3(0f, 0.037f, 0.052f); rifle.localRotation = Quaternion.identity;
                     Take("rifle_aimed", 1600, 720, 38f);
                     rifle.localPosition = new Vector3(-0.12f, -0.02f, 0.62f); rifle.localRotation = Quaternion.Euler(0f, 88f, 0f);
                     Take("rifle_right_side", 1600, 720, 48f);

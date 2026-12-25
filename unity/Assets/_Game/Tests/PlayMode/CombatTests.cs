@@ -145,7 +145,7 @@ namespace Game.Tests
                 phone.Turn(size, Dpi);
                 yield return Seconds(1.5f);
                 Assert.IsTrue(rifle.Aiming, "aiming was lost in the turn");
-                Vector3 sight = eye.InverseTransformPoint(eye.Find("Rifle").TransformPoint(new Vector3(0f, 0.056f, 0.10f)));
+                Vector3 sight = eye.InverseTransformPoint(eye.Find("Rifle").TransformPoint(new Vector3(0f, 0.037f, 0.052f)));
                 Assert.Less(new Vector2(sight.x, sight.y).magnitude, 0.003f, $"{size}: the sight is at {sight}");
             }
         }

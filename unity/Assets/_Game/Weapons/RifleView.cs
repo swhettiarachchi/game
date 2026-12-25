@@ -11,7 +11,7 @@ namespace Game.Weapons
     public sealed class RifleView : MonoBehaviour
     {
 
-        [SerializeField, Tooltip("Middle of the sight, in the space of the gun")] Vector3 sightPoint = new Vector3(0f, 0.056f, 0.10f);
+        [SerializeField, Tooltip("Middle of the sight, in the space of the gun")] Vector3 sightPoint = new Vector3(0f, 0.037f, 0.052f);
         [SerializeField, Tooltip("0 main gun, 1 second gun")] int slot;
         [SerializeField] float voicePitch = 1f, voiceVolume = 0.8f;
         [SerializeField, Tooltip("Slides back with every shot. May be empty")] Transform slide;

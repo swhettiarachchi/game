@@ -61,10 +61,13 @@ namespace Game.EditorTools
             BakedShade.Bake(world.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Ground" || f.name.EndsWith("wall")), 1.4f, 0.16f, world.GetComponentsInChildren<MeshFilter>().Where(f => f.name != "Stone"));
             Light(world);
             Soldiers.Forget();
-            Transform soldier = FighterImport.Stand("idle aiming", 0.15f, false);
+            Transform soldier = Soldiers.Model(null, null, "Ally", "idle aiming", 0.15f, "Soldier");
             soldier.SetPositionAndRotation(new Vector3(0.9f, Lie(0.9f, 3.3f), 3.3f), Quaternion.Euler(0f, 214f, 0f));
-            Transform own = FighterImport.Stand("idle aiming", 0.4f, true);
-            own.SetPositionAndRotation(new Vector3(-0.4f, Lie(-0.4f, -0.6f), -0.6f), Quaternion.Euler(0f, 24f, 0f));
+            Transform enemy = Soldiers.Model(null, null, "Enemy", "idle crouching aiming", 0.3f, "Enemy soldier");
+            enemy.SetPositionAndRotation(new Vector3(-2.7f, Lie(-2.7f, 4.6f), 4.6f), Quaternion.Euler(0f, 160f, 0f));
+            Transform eye = Blockout.Group("Player eye");
+            eye.SetPositionAndRotation(new Vector3(-0.4f, 1.62f, -0.6f), Quaternion.Euler(0f, 24f, 0f));
+            Gear.Rifle(new Scenery(world, MapBuilder.LoadMap(), "Assets/_Game/Art/Scans/CornerHands.asset"), eye);
             Soldiers.Repose("before saving");
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -257,9 +260,8 @@ namespace Game.EditorTools
             camera.nearClipPlane = 0.05f; camera.farClipPlane = 600f; camera.clearFlags = CameraClearFlags.Skybox;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             DynamicGI.UpdateEnvironment();
-            GameObject own = GameObject.Find("Player body"), soldier = GameObject.Find("Soldier");
+            GameObject soldier = GameObject.Find("Soldier"), own = GameObject.Find("Player eye"); own.SetActive(false);
             Transform Bone(GameObject who, HumanBodyBones b) => who.GetComponent<Animator>().GetBoneTransform(b);
-            Transform rifle = own.GetComponentsInChildren<Transform>().First(t => t.name == "Rifle");
             // SHOT_LEVEL picks one level: both in one run need more memory than this PC has
             string only = Environment.GetEnvironmentVariable("SHOT_LEVEL");
             foreach (int level in string.IsNullOrEmpty(only) ? new[] { 0, 2 } : new[] { int.Parse(only) })
@@ -267,7 +269,6 @@ namespace Game.EditorTools
                 Game.Art.GraphicsLevel.Apply(level);
                 EditorUtility.UnloadUnusedAssetsImmediate();
                 string name = level == 0 ? "low" : "high";
-                own.SetActive(false);
                 Take("warm up", 64, 64, 50f, new Vector3(-1f, 1.65f, -4f), new Vector3(2f, 0.9f, 6f));
                 Take("wide_" + name, 1600, 720, 38f, new Vector3(-2.6f, 1.62f, -3.2f), new Vector3(2.0f, 0.95f, 6f));
                 Take("crates_" + name, 1600, 720, 40f, new Vector3(2.9f, 1.45f, 2.3f), new Vector3(5.2f, 0.55f, 6f));
@@ -275,19 +276,22 @@ namespace Game.EditorTools
                 Vector3 face = Bone(soldier, HumanBodyBones.Head).position;
                 Take("soldier_" + name, 1600, 720, 26f, face + soldier.transform.rotation * new Vector3(0.75f, -0.02f, 2.6f), face + new Vector3(0f, -0.30f, 0f));
                 own.SetActive(true);
-                Vector3 eye = rifle.position + rifle.rotation * new Vector3(-0.10f, 0.275f, -0.23f);
-                Take("hands_" + name, 1600, 720, 55f, eye, eye + rifle.forward * 5f + rifle.right * 0.25f);
-                Take("handsup_" + name, 720, 1600, 76f, eye + rifle.up * 0.03f - rifle.forward * 0.04f, eye + rifle.forward * 5f + rifle.right * 0.45f);
+                var held = own.GetComponentInChildren<Game.Weapons.RifleView>(); Transform eye = own.transform;
+                held.Apply(true); Take("hands_" + name, 1600, 720, 48f, eye.position, eye.position + eye.forward);
+                held.transform.SetLocalPositionAndRotation(new Vector3(0f, -0.037f, 0.30f - 0.052f), Quaternion.identity); Take("aimed_" + name, 1600, 720, 38f, eye.position, eye.position + eye.forward);
+                held.Apply(false); Take("handsup_" + name, 720, 1600, 78f, eye.position, eye.position + eye.forward);
                 own.SetActive(false);
                 Take("upright_" + name, 720, 1600, 62f, new Vector3(1.0f, 1.62f, -0.6f), new Vector3(3.6f, 0.8f, 6f));
             }
-            own.SetActive(true);
             int faces = UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Sum(f => (int)(f.sharedMesh.GetIndexCount(0) / 3)) + UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None).Sum(s => s.sharedMesh.triangles.Length / 3);
             Debug.Log($"[MapBuilder] corner has {faces} triangles in all");
             Game.Art.GraphicsLevel.Apply(1);
 
             void Take(string name, int width, int height, float field, Vector3 from, Vector3 to)
             {
+                // SHOT_ONLY picks pictures by the start of their name
+                string wanted = Environment.GetEnvironmentVariable("SHOT_ONLY");
+                if (name != "warm up" && !string.IsNullOrEmpty(wanted) && !wanted.Split(',').Any(w => name.StartsWith(w))) return;
                 var target = new RenderTexture(width, height, 24) { antiAliasing = 4 };
                 camera.fieldOfView = field; camera.transform.position = from; camera.transform.LookAt(to);
                 camera.targetTexture = target; camera.Render();
@@ -297,6 +301,7 @@ namespace Game.EditorTools
                 RenderTexture.active = null; camera.targetTexture = null;
                 if (name != "warm up") File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(picture); target.Release(); UnityEngine.Object.DestroyImmediate(target);
+                GC.Collect(); EditorUtility.UnloadUnusedAssetsImmediate();
             }
         }
     }
