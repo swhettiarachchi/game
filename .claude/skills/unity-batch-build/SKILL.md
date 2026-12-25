@@ -45,6 +45,8 @@ While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -F
 - This PC cannot read ASTC pictures, so the editor unpacks them: one 2K picture takes about 22 MB. Props use 1K, ground and walls 2K.
 - Release scan pictures with `Resources.UnloadAsset` between steps. `UnloadUnusedAssetsImmediate` also destroys the mesh library in use.
 
+- `tools/playtests.sh` wants the full class name (`RotationTests`). With a wrong name it ran nothing; now it fails.
+
 ## Final check
 
 Exit code 0, no `error CS` in the log, and for an APK, the file exists with a new timestamp.

@@ -89,6 +89,7 @@ namespace Game.EditorTools
                 {
                     float length = c.length;
                     Place($"Container {length}", () => Props.Container(length, size.width, size.height), level == 1 ? "ContainerRed" : paint[c.id % 3], new Vector3(c.x, level * size.height, c.z), c.rot + (c.id % 2 == 0 ? 180f : 0f));
+                    Place($"Container steel {length}", () => Props.ContainerFittings(length, size.width, size.height), "PipeSteel", new Vector3(c.x, level * size.height, c.z), c.rot + (c.id % 2 == 0 ? 180f : 0f));
                 }
 
             foreach (MapData.Block b in map.cover)
@@ -106,7 +107,7 @@ namespace Game.EditorTools
                     Scan("concrete_road_barrier_02", 18, at, turn + (kind % 2) * 180f, new Vector3(length, b.h, depth));
                 else if (b.kind == "barrier")
                 {
-                    foreach (int s in new[] { -1, 1 }) Scan("wooden_military_crate", 40, at + Turn(s * 0.61f, 0f, turn), turn + s * 90f - 90f + kind % 5 - 2, new Vector3(1.18f, b.h, 0.8f));
+                    foreach (int s in new[] { -1, 1 }) Scan("wooden_military_crate", 26, at + Turn(s * 0.61f, 0f, turn), turn + s * 90f - 90f + kind % 5 - 2, new Vector3(1.18f, b.h, 0.8f));
                 }
                 else CargoStack(at, turn, kind);
             }
@@ -147,7 +148,8 @@ namespace Game.EditorTools
             foreach (MapData.Block b in map.perimeterWalls)
             {
                 float length = Max(b.w, b.d), turn = b.d > b.w ? 90f : 0f;
-                Place($"Wall wire {length}", () => Wire(length), "DarkMetal", new Vector3(b.x, b.h, b.z), turn, shadows: false);
+                Place($"Wall wire {length}", () => Wire(length), "DarkMetal", new Vector3(b.x, b.h + 0.1f, b.z), turn, shadows: false);
+                Facade.YardWall(this, new Vector3(b.x, 0f, b.z), length, b.h, turn);
             }
         }
 
@@ -162,7 +164,7 @@ namespace Game.EditorTools
             // Three wide, two high: scanned army boxes, each turned a little
             for (int i = -1; i <= 1; i++)
                 for (int level = 0; level < 2; level++)
-                    Scan((kind + i + level) % 3 == 0 ? "wooden_military_crate" : "old_military_crate", 40, at + Turn(i * 1.66f, level * 1.18f, turn), turn + ((kind + i * 3 + level * 5) % 5 - 2) * 1.2f + (i + level) % 2 * 180f, new Vector3(1.6f, 1.2f, 1.14f), Closed);
+                    Scan((kind + i + level) % 3 == 0 ? "wooden_military_crate" : "old_military_crate", 26, at + Turn(i * 1.66f, level * 1.18f, turn), turn + ((kind + i * 3 + level * 5) % 5 - 2) * 1.2f + (i + level) % 2 * 180f, new Vector3(1.6f, 1.2f, 1.14f), Closed);
         }
 
         static bool Closed(string part) => part.StartsWith("wooden") || (part.EndsWith("_a") && !part.Contains("cloth"));
@@ -302,6 +304,7 @@ namespace Game.EditorTools
                 return k;
             }, "Concrete", Vector3.zero);
 
+            Facade.Dress(this, west, east, south, north);
             Place("Window frames", () =>
             {
                 var k = new MeshKit();
@@ -520,6 +523,13 @@ namespace Game.EditorTools
         /// <summary>Where a person stands on the ridge.</summary>
         public static readonly Vector3 RidgeTop = new Vector3(3f, 11f, -26f);
 
+        public void Fir(Vector3 at, int shape, float turn, float size, bool near)
+        {
+            string key = near ? $"Fir {shape} near" : $"Fir {shape}";
+            if (!meshes.TryGetValue(key, out Mesh mesh)) { mesh = TreeBaker.Sheets(shape, near); AssetDatabase.AddObjectToAsset(mesh, library); meshes[key] = mesh; }
+            Place(key, null, "Tree", at, turn, null, near, size);
+        }
+
         public void Forest()
         {
             var taken = new List<Vector3>();
@@ -565,9 +575,7 @@ namespace Game.EditorTools
                 int shape = random.Next(TreeBaker.Kinds);
                 float size = Range(0.85f, 1.55f), turn = Range(0f, 360f);
                 bool near = Abs(x) < 60f && z > -20f && z < 185f;
-                string key = near ? $"Fir {shape} near" : $"Fir {shape}";
-                if (!meshes.TryGetValue(key, out Mesh mesh)) { mesh = TreeBaker.Sheets(shape, near); AssetDatabase.AddObjectToAsset(mesh, library); meshes[key] = mesh; }
-                Place(key, null, "Tree", at, turn, null, near, size);
+                Fir(at, shape, turn, size, near);
                 if (solid) Solid(at + Vector3.up * 2f, new Vector3(0.45f, 4f, 0.45f));
             }
             float Range(float a, float b) => a + (float)random.NextDouble() * (b - a);

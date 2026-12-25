@@ -8,6 +8,7 @@ c=$1; size=${2:-20}; total=0; good=0; missing=0
 # Every method below [UnityTest] or [Test]
 names=($(node -e "const fs=require('fs'),d='unity/Assets/_Game/Tests/PlayMode/',s=fs.readdirSync(d).filter(f=>f==='$c.cs'||f.startsWith('$c.')&&f.endsWith('.cs')).map(f=>fs.readFileSync(d+f,'utf8')).join(' ');for(const m of s.matchAll(/\[(?:UnityTest|Test)\b[\s\S]*?public\s+(?:IEnumerator|void)\s+(\w+)/g))console.log('Game.Tests.$c.'+m[1])"))
 [ -n "$ONLY" ] && names=($ONLY) # ONLY="Game.Tests.X.A Game.Tests.X.B" repeats single tests
+[ ${#names[@]} -eq 0 ] && { echo "FAILED: no tests found for $c"; exit 1; }
 for ((i=0; i<${#names[@]}; i+=size)); do
   part=("${names[@]:i:size}"); filter=$(IFS=';'; echo "${part[*]}")
   for try in 1 2; do

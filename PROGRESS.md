@@ -9,10 +9,10 @@ My Base and My Log, first version (scene `MyBase`, skill `my-base`). It is the f
 - Not built yet: 3D Claire and Noor, free walking, lock, export and backup, sharing, week in review, monthly view, search, camera, outfit change, conversations.
 
 Whole game check
-- BROKEN.md: 66 found, 27 fixed, 10 removed, 29 open (6 A).
-- Next: containers, fence net, outside walls, mountains, remaining rooms, training room, then interface faults, a new picture tour and the phone.
+- BROKEN.md: 66 found, 31 fixed, 10 removed, 25 open (0 A, 22 B, 3 C). Mountains and big rooms went from A to B, not to fixed.
+- Next: **make the views lighter (see below)**, then interface faults, a new picture tour and the phone.
 - Phone textures: LastSignal 131 MB, MyBase 82 MB, FeelRoom 85 MB (budget 350), counted from the import settings.
-- Whole mission map 484,728 triangles; what is on screen was not measured again after the new furniture.
+- Whole mission map 543,574 triangles. OVER BUDGET on screen (PC count, with shadows; budget 300,000 and 150 draw calls): yard landscape 983,533 and 286 draws (was 868,921 and 248), forest landscape 811,642 and 341, best view 343,266 and 119. Numbers in `Logs/view-cost.csv`, written by `RotationTests.MeasureBothDirections`.
 
 Tests: Play Mode 82 of 82, Edit Mode 115 of 115. This PC runs out of memory, so use `bash tools/playtests.sh <Class> <tests per run>`.
 APK: `unity/Builds/game-dev.apk`, 190 MB, starts in My Base. Built, never started on a phone.

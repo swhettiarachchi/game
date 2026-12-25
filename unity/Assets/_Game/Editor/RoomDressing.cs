@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 
 namespace Game.EditorTools
 {
-    /// <summary>Everything that breaks up the straight lines of the training room: caps, posts, pipes, cables, barrels, sandbags, numbers, tower and trees behind the walls.</summary>
+    /// <summary>Everything that breaks up the straight lines of the training room: caps, posts, pipes, cables, barrels, sandbags and trees behind the walls.</summary>
     public static class RoomDressing
     {
         /// <summary>A box with enough points for baked shade. Real size, so textures keep their scale.</summary>
@@ -127,26 +127,14 @@ namespace Game.EditorTools
             scenery.Place("Small case", null, "Crate", new Vector3(5.1f, 0.89f, line - 0.5f), -14f);
             kit.Box(world, "Bench", new Vector3(4.6f, 0.45f, line - 0.55f), new Vector3(2.6f, 0.9f, 0.62f), hidden);
 
-            // Distances on the left wall: painted plates
-            for (int tens = 1; tens <= 3; tens++)
-            {
-                int number = tens;
-                var at = new Vector3(-half + 0.95f, 3.55f, line + tens * 10f + 0.6f);
-                scenery.Place("Number plate", () => { var k = new MeshKit(); k.Bevel(Vector3.zero, new Vector3(0.05f, 0.90f, 1.30f), 0.01f); return k; }, "SignWhite", at, 90f);
-                scenery.Place($"Number {tens}0", () => { var k = new MeshKit(); Digit(k, number, -0.31f); Digit(k, 0, 0.31f); return k; }, "SignRed", at + Vector3.back * 0.028f, 90f, null, false);
-            }
-
-            // Behind the walls: tower, mast, trees
-            scenery.Watchtower(new Vector3(17.5f, 0f, 251f));
+            // Behind the walls: a mast and real firs
             scenery.Place("Room mast", () => Props.Mast(17f, 0.6f, 0.28f), "DarkMetal", new Vector3(-17f, 0f, 256f));
             var random = new System.Random(7);
             for (int i = 0; i < 26; i++)
             {
                 float t = i / 25f, a = Lerp(-78f, 78f, t) * Deg2Rad, far = 23f + (float)random.NextDouble() * 13f;
                 var at = new Vector3(Sin(a) * far * 1.15f, -1f, 226f + Cos(a) * (far + 6f));
-                if (Abs(at.x - 17.5f) < 4f && Abs(at.z - 251f) < 5f) continue;
-                int shape = i % 3;
-                scenery.Place($"Pine {shape}", () => Props.Pine(9f, shape + 3, 9, 10), "Pine", at, i * 47f, null, true, 0.95f + (float)random.NextDouble() * 0.75f);
+                scenery.Fir(at, i % TreeBaker.Kinds, i * 47f, 0.95f + (float)random.NextDouble() * 0.75f, false);
             }
 
             void Cap(Vector3 at, float length, float turn) =>
@@ -181,21 +169,6 @@ namespace Game.EditorTools
             for (int i = 0; i < line.Length - 1; i++) k.Tube(new Vector3(0f, line[i].y, 0f), new Vector3(0f, line[i + 1].y + (line[i].y == line[i + 1].y ? 0.0005f : 0f), 0f), line[i].r, line[i + 1].r, 18, false);
             k.Tube(new Vector3(0.17f, 0.86f, 0f), new Vector3(0.17f, 0.89f, 0f), 0.035f, 0.035f, 10);
             return k;
-        }
-
-        /// <summary>A stencil number on a plate that faces +x. The middle of the number is at z.</summary>
-        static void Digit(MeshKit k, int digit, float z)
-        {
-            const float w = 0.17f, h = 0.29f, t = 0.085f;
-            // Bars: top, middle, bottom, upper left, upper right, lower left, lower right
-            string on = new[] { "1011111", "0000101", "1110110", "1110101" }[digit];
-            Bar(0, 0f, h, true); Bar(1, 0f, 0f, true); Bar(2, 0f, -h, true);
-            Bar(3, -w, h * 0.5f, false); Bar(4, w, h * 0.5f, false); Bar(5, -w, -h * 0.5f, false); Bar(6, w, -h * 0.5f, false);
-            void Bar(int n, float across, float up, bool flat)
-            {
-                // The plate is turned to the shooter, so his right is +z
-                if (on[n] == '1') k.Box(new Vector3(0f, up, z + across), flat ? new Vector3(0.004f, t, w * 2f - t * 0.5f) : new Vector3(0.004f, h - t * 0.7f, t));
-            }
         }
 
         /// <summary>A steel shooting target seen from the front: shoulders and a neck, about 1 m high.</summary>

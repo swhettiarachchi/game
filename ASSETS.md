@@ -54,7 +54,7 @@ Every file we did not make must be listed here before it is used. See the `asset
 | Art/Scans/wooden_table_02 | https://polyhaven.com/a/wooden_table_02 | Serhii Khromov (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used, made lighter |
 | Art/Scans/wall_clock | https://polyhaven.com/a/wall_clock | PierreB3D (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used, made lighter, names painted out with `tools/clean-logos.ps1` |
 | Art/Scans/vintage_electric_kettle | https://polyhaven.com/a/vintage_electric_kettle | SV Garip (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used, made lighter |
-| Art/Scans/rollershutter_door | https://polyhaven.com/a/rollershutter_door | MP (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used |
+| Art/Scans/rollershutter_door | https://polyhaven.com/a/rollershutter_door | MP (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used |
 | Art/Scans/old_bed_frame | https://polyhaven.com/a/old_bed_frame | Luca B (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used |
 | Art/Scans/hanging_picture_frame_01 | https://polyhaven.com/a/hanging_picture_frame_01 | James Ray Cock (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used |
 | Art/Scans/korean_fire_extinguisher_01 | https://polyhaven.com/a/korean_fire_extinguisher_01 | UM JOORIN (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used |

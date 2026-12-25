@@ -88,7 +88,7 @@ namespace Game.EditorTools
         static readonly Dictionary<string, Scan> Scanned = new Dictionary<string, Scan>
         {
             ["Ground"] = new Scan { From = "asphalt_snow", Metres = 2f, Fade = 0.6f, Tint = new Color(0.80f, 0.84f, 0.88f), Ground = true },
-            ["Mountain"] = new Scan { From = "rock_face_03", Metres = 38f, Fade = 0.85f, Tint = new Color(0.42f, 0.46f, 0.54f), Snow = 0.86f, Dull = 0.7f },
+            ["Mountain"] = new Scan { From = "rock_face_03", Metres = 60f, Fade = 0.45f, Tint = new Color(0.27f, 0.28f, 0.31f), Snow = 0.95f, Dull = 0.7f },
             ["Rock"] = new Scan { From = "rock_face_03", Metres = 3.5f, Fade = 0.75f, Tint = new Color(0.72f, 0.76f, 0.82f), Snow = 0.95f, Dull = 0.5f },
             ["Concrete"] = new Scan { From = "concrete_wall_008", Metres = 3f, Fade = 0.7f, Tint = new Color(0.80f, 0.84f, 0.90f), Damp = 0.9f },
             ["ConcreteYard"] = new Scan { From = "concrete_wall_007", Metres = 2.16f, Fade = 0.45f, Tint = new Color(0.88f, 0.91f, 0.95f), Damp = 0.9f },
@@ -99,9 +99,9 @@ namespace Game.EditorTools
             ["Stairs"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(0.85f, 0.86f, 0.88f), Snow = 0f },
             ["PadBase"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.45f },
             ["Dome"] = new Scan { From = "painted_plaster_wall", Metres = 4f, Fade = 0.7f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.8f },
-            ["ContainerRed"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.52f, 0.20f, 0.16f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
-            ["ContainerOlive"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.34f, 0.37f, 0.30f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
-            ["ContainerBlue"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.34f, 0.42f, 0.50f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+            ["ContainerRed"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.98f, 0.36f, 0.27f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+            ["ContainerOlive"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.62f, 0.70f, 0.52f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+            ["ContainerBlue"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.56f, 0.74f, 0.92f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
         };
 
         static readonly Dictionary<string, (Color tint, float fade, float snow, float dull)> Things = new Dictionary<string, (Color, float, float, float)>
@@ -128,6 +128,8 @@ namespace Game.EditorTools
             ["wooden_table_02"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
             ["wall_clock"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
             ["vintage_electric_kettle"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["rollershutter_door"] = (new Color(0.72f, 0.75f, 0.78f), 0.4f, 0.3f, 0f),
+            ["industrial_wall_lamp"] = (new Color(0.85f, 0.85f, 0.85f), 0.3f, 0.3f, 0f),
             ["covered_car"] = (new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.9f, 0f),
         };
 

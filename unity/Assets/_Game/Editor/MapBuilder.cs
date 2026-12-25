@@ -271,8 +271,12 @@ namespace Game.EditorTools
             Piece(b.x[0], holeWest, StairSouth, StairNorth);
             Piece(holeEast, b.x[1], StairSouth, StairNorth);
 
-            void Piece(float x0, float x1, float z0, float z1) =>
-                kit.Box(root, name, new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab, z1 - z0), topY < b.roofY ? "Floor" : Concrete);
+            void Piece(float x0, float x1, float z0, float z1)
+            {
+                kit.Box(root, name, new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.25f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab * 0.5f, z1 - z0), topY < b.roofY ? "Floor" : Concrete);
+                // The room below sees painted plaster, not the floor from underneath
+                kit.Box(root, name + " ceiling", new Vector3((x0 + x1) * 0.5f, topY - Slab * 0.75f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, Slab * 0.5f, z1 - z0), Steel);
+            }
         }
 
         static void BuildBoundaries(Transform world, MapData map)

@@ -9,6 +9,27 @@ namespace Game.EditorTools
     public static class Props
     {
         /// <summary>Ribbed cargo container, long side on X.</summary>
+        /// <summary>The bare steel on the door end: lock bars with cams and guides, handles, hinges and the rubber between the doors.</summary>
+        public static MeshKit ContainerFittings(float length, float width, float height)
+        {
+            var k = new MeshKit();
+            float x = length * 0.5f, door = (width - 0.32f) * 0.5f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                foreach (float at in new[] { 0.26f, 0.76f })
+                {
+                    float z = side * door * at;
+                    k.Tube(new Vector3(x + 0.03f, 0.10f, z), new Vector3(x + 0.03f, height - 0.10f, z), 0.021f, 0.021f, 8);
+                    foreach (float y in new[] { 0.10f, height - 0.10f }) k.Box(new Vector3(x + 0.025f, y, z), new Vector3(0.07f, 0.09f, 0.13f));
+                    foreach (float y in new[] { 0.55f, 1.55f, height - 0.55f }) k.Box(new Vector3(x + 0.01f, y, z), new Vector3(0.08f, 0.06f, 0.11f));
+                    k.Box(new Vector3(x + 0.055f, 1.12f, z - side * 0.17f), new Vector3(0.022f, 0.045f, 0.40f));
+                    k.Box(new Vector3(x + 0.03f, 1.12f, z - side * 0.33f), new Vector3(0.05f, 0.14f, 0.07f));
+                }
+                foreach (float y in new[] { 0.42f, 1.0f, 1.62f, height - 0.42f }) k.Box(new Vector3(x - 0.005f, y, side * (door + 0.02f)), new Vector3(0.05f, 0.14f, 0.12f));
+            }
+            return k;
+        }
+
         public static MeshKit Container(float length, float width, float height)
         {
             var k = new MeshKit();
@@ -33,12 +54,6 @@ namespace Game.EditorTools
             foreach (int side in new[] { -1, 1 })
             {
                 k.Bevel(new Vector3(hx - 0.06f, height * 0.5f, side * door * 0.5f), new Vector3(0.06f, height - 0.3f, door - 0.02f), 0.015f);
-                foreach (float at in new[] { 0.28f, 0.74f })
-                {
-                    float z = side * door * at;
-                    k.Tube(new Vector3(hx - 0.005f, 0.2f, z), new Vector3(hx - 0.005f, height - 0.2f, z), 0.02f, 0.02f, 6);
-                    k.Box(new Vector3(hx + 0.01f, 1.1f, z + side * 0.1f), new Vector3(0.03f, 0.05f, 0.28f));
-                }
             }
             k.Box(new Vector3(0f, height - 0.05f, 0f), new Vector3(length - 0.1f, 0.05f, width - 0.1f));
             foreach (int z in new[] { -1, 1 }) k.Box(new Vector3(hx - 0.05f, z < 0 ? 0.08f : height - 0.08f, 0f), new Vector3(0.1f, 0.15f, width - 0.2f));

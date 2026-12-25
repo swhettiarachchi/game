@@ -44,7 +44,7 @@ namespace Game.EditorTools
             scenery.Cargo();
             Scenery.Light(world, reuse: true, day: true);
             MeshFilter[] shapes = world.GetComponentsInChildren<MeshFilter>();
-            BakedShade.Bake(shapes.Where(s => s.GetComponent<MeshRenderer>().sharedMaterial.name != "Pine"), 1.7f, 0.10f, shapes.Where(s => s.GetComponent<MeshRenderer>().shadowCastingMode != ShadowCastingMode.Off && s.GetComponent<MeshRenderer>().sharedMaterial.name != "Pine"));
+            BakedShade.Bake(shapes.Where(s => s.GetComponent<MeshRenderer>().sharedMaterial.name != "Tree"), 1.7f, 0.10f, shapes.Where(s => s.GetComponent<MeshRenderer>().shadowCastingMode != ShadowCastingMode.Off && s.GetComponent<MeshRenderer>().sharedMaterial.name != "Tree"));
             MapBuilder.BakeNavMesh(world, "Assets/_Game/Scenes/FeelRoom_NavMesh.asset");
             Boards(kit, scenery);
 

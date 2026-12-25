@@ -82,7 +82,7 @@ Material:
     - _Drift: 0
     - _Dull: 0.7
     - _Facets: 0
-    - _Fade: 0.85
+    - _Fade: 0.45
     - _Gather: 0
     - _Gloss: 0
     - _Ground: 0
@@ -95,10 +95,10 @@ Material:
     - _Painted: 0
     - _Panel: 0
     - _Smoothness: 0.2
-    - _Snow: 0.86
+    - _Snow: 0.95
     - _Stain: 0.6
     - _Stripe: 0
-    - _Tile: 38
+    - _Tile: 60
     - _Tiling: 0.018
     m_Colors:
     - _BaseColor: {r: 0.18039216, g: 0.1764706, b: 0.2, a: 1}
@@ -108,6 +108,6 @@ Material:
     - _IndoorMin: {r: -17.9, g: -1, b: 90.1, a: 0}
     - _MaskArea: {r: -60, g: -20, b: 120, a: 205}
     - _StainColor: {r: 0.10980392, g: 0.105882354, b: 0.1254902, a: 1}
-    - _Tint: {r: 0.42, g: 0.46, b: 0.54, a: 1}
+    - _Tint: {r: 0.27, g: 0.28, b: 0.31, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

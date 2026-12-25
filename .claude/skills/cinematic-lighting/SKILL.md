@@ -34,5 +34,10 @@ Everything is written by the `Map` action. Run `Setup` first only when pipeline 
 - Squared ridge noise makes needle peaks. Use a wide first layer.
 - Snow particles follow the player, so the particle shader hides them inside the building box.
 
+- Outside walls are dressed in `Facade.cs`, rooms in `Rooms.cs` (`Furnish`, `Finish`). A scan put on a wall needs its depth checked in a picture: the roller door was sunk in the concrete.
+- A scan used both inside and outside must not be in `SceneryCombiner.Indoor`, or the outside one disappears.
+- Less snow on far mountains looks like mist. Dark rock with full snow, cut by the rock picture, looks real.
+- After adding things run `-Action Triangles`: a small crate copied 85 times was a quarter of the map.
+
 ## Final check
 `Shots`, then the `visual-review` skill, then both test sets.

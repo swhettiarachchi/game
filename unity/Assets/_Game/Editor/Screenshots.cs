@@ -25,7 +25,15 @@ namespace Game.EditorTools
             ("11_ridge", Scenery.RidgeTop + new Vector3(0f, 1.9f, 0f), Scenery.RidgeTop + new Vector3(-15.2f, -4.6f, 45f)),
             ("12_car", new Vector3(-3.2f, 1.6f, 82.5f), new Vector3(3f, 0.9f, 87f)),
             ("15_allied_squad", Soldiers.AlliedAt + new Vector3(-1.1f, 1.05f, 3.5f), Soldiers.AlliedAt + new Vector3(0.1f, 1.30f, 0f)),
-            ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f))
+            ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f)),
+            ("20_container", new Vector3(-7.5f, 1.66f, 53.6f), new Vector3(-12f, 1.3f, 57f)),
+            ("21_fence", new Vector3(-7.5f, 1.66f, 39.5f), new Vector3(-16f, 1.5f, 34f)),
+            ("22_front_wall", new Vector3(8f, 1.66f, 80.5f), new Vector3(13f, 3.6f, 90f)),
+            ("23_alley", new Vector3(21.6f, 1.66f, 92f), new Vector3(18.6f, 2.6f, 106f)),
+            ("24_server_room", new Vector3(-4f, 1.66f, 100f), new Vector3(-16f, 1.1f, 110f)),
+            ("25_office", new Vector3(6f, 1.66f, 100.5f), new Vector3(14f, 1.0f, 108f)),
+            ("26_hall", new Vector3(8f, 1.66f, 94.4f), new Vector3(-6f, 1.2f, 93f)),
+            ("27_upper_room", new Vector3(11f, 5.66f, 100f), new Vector3(17f, 5f, 107f))
         };
 
         public static void Capture() => Capture("look", 1);
@@ -67,7 +75,7 @@ namespace Game.EditorTools
             {
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(name.StartsWith)) continue;
                 camera.fieldOfView = name.StartsWith("11") || name.StartsWith("15") || name.StartsWith("16") ? 64f : 78f; // the ridge shot uses a longer lens, like a film camera
-                rifle.SetActive(!name.StartsWith("1"));
+                rifle.SetActive(!name.StartsWith("1") && !name.StartsWith("2"));
                 holder.transform.position = position;
                 holder.transform.LookAt(lookAt);
                 snow.position = position + holder.transform.forward * 7f + Vector3.up * 5f;

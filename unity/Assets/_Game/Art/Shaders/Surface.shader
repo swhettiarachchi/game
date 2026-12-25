@@ -232,6 +232,11 @@ Shader "SilentRadar/Surface"
                 shape *= saturate(1.2 - distance(p, _WorldSpaceCameraPos) / 90.0) * 0.8 + 0.2;
             #else
                 half lie = smoothstep(0.50, 0.72, n.y + (mask.r - 0.5) * 0.55 + (broad.r - 0.5) * 0.35) * _Snow;
+            #if _MAPPED
+                // Far rock faces: snow lies in the cracks and on the ledges of the rock picture, with a sharp edge
+                half ledge = n.y + (0.5 - dot(map.rgb, half3(0.7, 0.7, 0.7))) * 0.55 + (broad.r - 0.5) * 0.5 + (mask.r - 0.5) * 0.3;
+                lie = lerp(lie, smoothstep(0.60, 0.70, ledge) * _Snow, _BlendAxes);
+            #endif
                 // On cleared ground snow only stays in corners and in broad patches
                 #if _MAPPED
                 half grain = (map.g - 0.5) * 0.9;
