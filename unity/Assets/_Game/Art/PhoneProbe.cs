@@ -45,7 +45,20 @@ namespace Game.Art
             bool real = wanted == "places" || wanted == "fight";
             GraphicsKeeper.Steady = !real;
             Application.targetFrameRate = !real ? 120 : Application.targetFrameRate;
-            if (wanted == "fight") yield return Fight(body);
+            if (wanted == "room")
+            {
+                GraphicsKeeper.Steady = false;
+                Application.targetFrameRate = GraphicsLevel.Level == 0 ? 30 : 60;
+                foreach (var (at, turn) in new[] { (new Vector3(-1f, 0.1f, 203f), 350f), (new Vector3(-8f, 0.1f, 207f), 0f), (new Vector3(9.5f, 0.1f, 215f), 340f), (new Vector3(-2f, 0.1f, 216f), 20f) })
+                {
+                    body.enabled = false;
+                    body.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, turn, 0f));
+                    body.enabled = true;
+                    yield return new WaitForSecondsRealtime(4f);
+                    yield return Measure($"room {at.x:0} {at.z:0}");
+                }
+            }
+            else if (wanted == "fight") yield return Fight(body);
             else if (wanted == "things") yield return Things(body);
             else if (wanted == "parts")
             {

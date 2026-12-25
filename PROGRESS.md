@@ -1,6 +1,28 @@
 # Progress
 
-## Now: Phase 2, one rifle and a thinking enemy. Waiting for a phone test
+## Now: studio upgrade, step B. Branch `studio-upgrade`
+
+Step A is done: `DESIGN.md` (research with links), `REVIEW.md`, `PLAN.md`.
+
+Step B, the feel test room (`FeelRoom` scene, `FeelRoomBuilder.cs`)
+- Boards at 10, 20 and 30 m that fall and stand up, cover, one patrolling guard, a new guard 8 s after the last fell. The far door leads to the mission.
+- New: an arc round the crosshair shows a guard beginning to notice the player. Guards walk back to their post after a search.
+- New: crouching is 1.05 m high, was 1.15 m. Before, a near guard could see the head over 1.1 m cover.
+- Red arrows for enemies outside the view no longer lie on top of each other. The crosshair has a dark rim.
+- Tests: Edit Mode 101 of 101, Play Mode 62 of 62. Pictures in `Screenshots/feel`.
+
+Speed, enemies, sound
+- Graphics levels Low, Medium, High and automatic choice. The Galaxy M04 takes Low.
+- Mission on the Galaxy M04: was 17 FPS, now 28 to 30 (goal 30) in seven places and in a one-minute fight, both directions. Battery 29.5 to 32.4 degrees. A few views are just under 30.
+- 30 enemies in 7 groups come from different sides, two shoot at once. New shots, steps, wind and three layers of music. The bell was removed as the user asked.
+- Auto shoot and auto reload as in `docs/AUTO_SHOOT.md`, for the rifle.
+
+Not tested: 30 minutes of heat, any sound by ear, feel and fun by a person, auto shoot with other weapons, glass, smoke and co-op (they do not exist yet).
+Comes later: auto shoot question in the tutorial (step E), moving and hiding its button (step G).
+
+Over the budget, counted on the PC: draw calls forest 203 / 331, escape 220 / 287, yard landscape 201 (goal 150). Triangles landscape forest 469,000, escape 342,000 (goal 300,000).
+
+## Earlier: Phase 2, one rifle and a thinking enemy. 
 
 Checked in the editor with a pretend phone and real touch events
 - Rifle: fire, aim, reload (31 rounds with one in the chamber), recoil pattern, spread, same rate at 30 and 60 FPS, flash, shells, tracers, impacts, hit marker.
@@ -78,8 +100,7 @@ Bugs fixed in Phase 1
 
 ## Next
 
-1. Make a Low quality level with automatic choice and dynamic resolution, and measure again on the Galaxy M04. The user does the hand tests in both directions.
-2. Tune the rifle and the enemies from what the user says.
-3. Phase 3: other weapons, grenade, rusher, sniper, heavy, ragdoll.
-4. Bring the landscape views in the forest and at the escape under budget.
-5. Ask again where the reference images came from, before any of them is used in the game or store.
+1. The user plays the feel test on the phone. Tune step B from the answers.
+2. Step C: guard senses, alarm network, cameras, tablet, binoculars.
+3. Bring forest and escape under the draw call budget.
+4. Ask again where the reference images came from, before any of them is used in the game or store.

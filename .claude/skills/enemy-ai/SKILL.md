@@ -27,6 +27,8 @@ Steps
 - Dressing a soldier in the editor (adding parts, saving meshes) puts most bones back in the T-pose. `Soldiers.Repose` writes the poses again; call it before measuring and before saving.
 - A test that waits for a picture must wait one more frame: the texture shows the frame before.
 - Tests that walk past enemies start a fight. Switch every `Squad` off in tests that are about something else.
+- Hiding must be tested: put the player behind each cover height and check `ITarget.Notice` while a guard walks past (`FeelRoomTests`). A crouched head at 1.1 m is not hidden by 1.1 m cover.
+- `Scenery.Cargo` only draws. `MapBuilder.CargoSolids` makes the colliders. A new scene needs both, or eyes and bullets go through.
 - A ray that starts inside a collider does not hit it, but a friend in front does.
 
 ## Final check

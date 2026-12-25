@@ -100,6 +100,19 @@ namespace Game.EditorTools
             }
         }
 
+        /// <summary>One guard for a small scene, in his own group.</summary>
+        public static void One(Scenery scenery, Transform weapon, string group, Vector3 at, float facing, Vector3 patrol)
+        {
+            held.Clear();
+            poses.Clear();
+            Groups.Clear();
+            Patrols.Clear();
+            Transform person = Dress(scenery, weapon, "Enemy", "idle aiming", 0.15f, Blockout.Group("Soldiers"));
+            person.SetPositionAndRotation(at, Quaternion.Euler(0f, facing, 0f));
+            Groups[group] = new List<Animator> { person.GetComponent<Animator>() };
+            Patrols[person] = patrol;
+        }
+
         static Transform Dress(Scenery scenery, Transform weapon, string body, string move, float time, Transform parent)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierImport.Folder}/{body}.fbx");

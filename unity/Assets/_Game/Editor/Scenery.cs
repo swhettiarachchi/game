@@ -28,14 +28,14 @@ namespace Game.EditorTools
 
         public static Vector3 ToSun => Quaternion.Euler(-SunHeight, SunAzimuth, 0f) * Vector3.forward;
 
-        public Scenery(Transform world, MapData map)
+        public Scenery(Transform world, MapData map, string libraryPath = LibraryPath)
         {
             this.map = map;
             root = Blockout.Group("Scenery", world);
             Directory.CreateDirectory(ArtTextures.Folder);
-            AssetDatabase.DeleteAsset(LibraryPath);
+            AssetDatabase.DeleteAsset(libraryPath);
             library = ScriptableObject.CreateInstance<MeshLibrary>();
-            AssetDatabase.CreateAsset(library, LibraryPath);
+            AssetDatabase.CreateAsset(library, libraryPath);
         }
 
         public Transform Root => root;
@@ -66,7 +66,8 @@ namespace Game.EditorTools
             return item;
         }
 
-        public void Yard()
+        /// <summary>Containers and cover, as the map says.</summary>
+        public void Cargo()
         {
             MapData.ContainerSize size = map.container;
             string[] paint = { "ContainerOlive", "ContainerBlue", "ContainerRed" };
@@ -99,6 +100,11 @@ namespace Game.EditorTools
                 else CargoStack(at, turn, kind);
             }
 
+        }
+
+        public void Yard()
+        {
+            Cargo();
             foreach (Vector3 at in new[] { new Vector3(-15.5f, 0f, 40f), new Vector3(9.5f, 0f, 49f), new Vector3(-20f, 0f, 64f), new Vector3(13f, 0f, 80f), new Vector3(-13f, 0f, 87f), new Vector3(-9f, 0f, 134f), new Vector3(11f, 0f, 134f) })
                 Lamp(at);
             foreach (Vector3 at in new[] { new Vector3(-39f, 0f, 43f), new Vector3(39f, 0f, 43f) }) Watchtower(at);
@@ -633,8 +639,8 @@ namespace Game.EditorTools
             return p;
         }
 
-        /// <summary>Sun, sky, reflections and the film grade.</summary>
-        public static void Light(Transform world)
+        /// <summary>Sun, sky, reflections and the film grade. A second scene uses the files that the mission wrote.</summary>
+        public static void Light(Transform world, bool reuse = false)
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
@@ -651,8 +657,9 @@ namespace Game.EditorTools
             RenderSettings.ambientGroundColor = new Color(0.24f, 0.26f, 0.34f);
             RenderSettings.fog = false; // the surface shader adds its own layered haze
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = ArtTextures.Reflection();
+            RenderSettings.customReflectionTexture = reuse ? AssetDatabase.LoadAssetAtPath<Cubemap>(ArtTextures.Folder + "/SkyReflection.asset") : ArtTextures.Reflection();
 
+            if (reuse) { Film(AssetDatabase.LoadAssetAtPath<VolumeProfile>(LookPath)); return; }
             AssetDatabase.DeleteAsset(LookPath);
             var look = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(look, LookPath);
@@ -662,10 +669,15 @@ namespace Game.EditorTools
             SplitToning split = Add<SplitToning>(); split.shadows.Override(new Color(0.40f, 0.48f, 0.62f)); split.highlights.Override(new Color(0.62f, 0.52f, 0.42f)); split.balance.Override(-10f);
             Vignette edge = Add<Vignette>(); edge.intensity.Override(0.27f); edge.smoothness.Override(0.5f);
             EditorUtility.SetDirty(look);
-            var volume = new GameObject("Film look").AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.sharedProfile = look;
-            PlayerBuilder.Set(volume.gameObject.AddComponent<Game.Art.GraphicsKeeper>(), "look", volume);
+            Film(look);
+
+            static void Film(VolumeProfile profile)
+            {
+                var volume = new GameObject("Film look").AddComponent<Volume>();
+                volume.isGlobal = true;
+                volume.sharedProfile = profile;
+                PlayerBuilder.Set(volume.gameObject.AddComponent<Game.Art.GraphicsKeeper>(), "look", volume);
+            }
 
             T Add<T>() where T : VolumeComponent
             {

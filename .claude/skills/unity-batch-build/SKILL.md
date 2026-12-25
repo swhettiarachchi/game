@@ -28,6 +28,8 @@ While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -F
 - Low memory: this PC has 8 GB. The script stops under 3 GB free. If the user is away, `-MinFreeGB 0.8` worked for Setup and Apk; it is slower, and the script kills only its own Unity run if total memory gets below 1 GB. Never close the user's apps.
 - If `unity install-modules` says a module "can't be checked against the current Unity release data", run it again with `--retries 5`. That worked.
 - C: is nearly full. Keep `Library` (junction) and Gradle files on E:.
+- `WaitForEndOfFrame` never comes in batch mode tests. Wait two frames instead.
+- When the player falls in a test, time stops and a loop over `Time.deltaTime` never ends. Check `Time.timeScale` inside the loop.
 - `-runTests` must not be combined with `-quit`, or tests may not finish.
 - Never edit `.unity`, `.prefab` or `.meta` files as text. Change the editor script and run it again.
 

@@ -12,20 +12,25 @@ namespace Game.EditorTools
     {
         const string ApkPath = "Builds/game-dev.apk";
 
-        public static void DevelopmentApk()
+        public static void DevelopmentApk() => Build(ApkPath, false);
+
+        /// <summary>Starts in the feel test room. Its far door leads to the mission.</summary>
+        public static void FeelApk() => Build("Builds/feel-dev.apk", true);
+
+        static void Build(string path, bool roomFirst)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
             EditorUserBuildSettings.buildAppBundle = false;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-                locationPathName = ApkPath,
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).OrderBy(s => (s == FeelRoomBuilder.ScenePath) != roomFirst).ToArray(),
+                locationPathName = path,
                 target = BuildTarget.Android,
                 options = BuildOptions.Development
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new Exception($"Android build failed: {report.summary.totalErrors} errors");
-            Debug.Log($"[AndroidBuild] {ApkPath} {new System.IO.FileInfo(ApkPath).Length / 1048576} MB in {report.summary.totalTime}");
+            Debug.Log($"[AndroidBuild] {path} {new System.IO.FileInfo(path).Length / 1048576} MB in {report.summary.totalTime}");
         }
     }
 }

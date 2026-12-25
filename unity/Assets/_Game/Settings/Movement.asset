@@ -20,7 +20,7 @@ MonoBehaviour:
   slideStartSpeed: 8.5
   slideDuration: 0.75
   standHeight: 1.8
-  crouchHeight: 1.15
+  crouchHeight: 1.05
   eyeBelowTop: 0.14
   crouchChangeSpeed: 5
   gravity: -20

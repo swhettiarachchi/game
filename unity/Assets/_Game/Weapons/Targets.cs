@@ -11,6 +11,8 @@ namespace Game.Weapons
         bool Fighting { get; }
         /// <summary>False for somebody who surrenders. Auto shoot never fires at him.</summary>
         bool Hostile { get; }
+        /// <summary>0 has seen nothing, 1 is sure. Only counted before the fight.</summary>
+        float Notice { get; }
         Vector3 AimPoint { get; }
     }
 

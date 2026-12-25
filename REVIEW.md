@@ -1,5 +1,23 @@
 # Reviews
 
+## Step B, feel test room, 2026-12-25
+
+| View | Judgement |
+|---|---|
+| Game director | Clear in seconds: boards left, guard right, light at the far door. Not exciting, and it need not be |
+| Level designer | One way in to the guard, by choice. Three routes start in step E |
+| Combat designer | Rate, spread and board falls are right in tests. Feel is not judged by a person |
+| AI engineer | He notices slowly, forgets, searches and walks his round again. He does not hear steps yet (step C) |
+| Art director | Same sky and materials as the mission. Concrete repeats, boards are plain |
+| Sound designer | Not heard by Claude. A board makes no sound of its own when it falls |
+| Performance engineer | PHONEROOM |
+| New player | The arc says that somebody looks. Nothing explains the arc in words yet (tutorial, step E) |
+
+Three worst problems, fixed and tested again
+1. A crouched head was visible over low cover. Crouch is lower now.
+2. Nothing told the player that a guard was noticing. The arc does.
+3. Arrows for enemies outside the view hid each other. They keep a distance now.
+
 ## Project review before the studio upgrade, 2026-12-25
 
 **Good, keep it**

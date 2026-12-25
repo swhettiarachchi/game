@@ -24,6 +24,11 @@ Steps
 - `SceneryCombiner` joins static shapes by material and area when a scene is built or enters Play Mode. The saved scene keeps separate objects.
 - `MeasureBothDirections` writes `Logs/view-cost.csv`; `tools/unity.ps1 -Action Triangles` lists the costly shapes and materials.
 
+## Second scene
+
+`FeelRoomBuilder` runs at the end of `Map`. It gives `Scenery` its own mesh file and calls `Scenery.Light(world, reuse: true)`, because the sky, reflection and film look files are made new for the mission and the old links would break.
+`-Action FeelApk` builds an APK that starts in the room and also contains the mission.
+
 ## Common mistakes
 
 - Changing `mesh.indexFormat` after the triangles are set. Unity deletes them silently and the shapes vanish. Choose the format first. A sudden huge drop in triangles means something is missing: open the picture.

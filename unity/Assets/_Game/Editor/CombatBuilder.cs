@@ -19,7 +19,7 @@ namespace Game.EditorTools
     {
         static readonly string[] Ways = { "forward", "forward right", "right", "backward right", "backward", "backward left", "left", "forward left" };
 
-        public static void Build(Scenery scenery, MapData map, Transform world, Transform eye, Transform weapon)
+        public static void Build(Scenery scenery, MapData map, Transform world, Transform eye, Transform weapon, (string name, Vector3 from, Vector3 to, float hearing, bool rooms)[] groups = null)
         {
             SoundMaker.WriteAll();
             NameSurfaces(world);
@@ -51,7 +51,7 @@ namespace Game.EditorTools
             Set(reload, "rifle", rifle);
             Set(reload, "eye", eye.GetComponent<Camera>());
 
-            Enemies(map, motor, rifle, effects);
+            Enemies(map, motor, rifle, effects, groups ?? GroupPlan);
             Sounds(motor, effects.GetComponent<StepSounds>());
         }
 
@@ -128,7 +128,7 @@ namespace Game.EditorTools
             ("Escape", new Vector3(-40f, 6f, 90f), new Vector3(40f, 20f, 122f), 1f, false)
         };
 
-        static void Enemies(MapData map, PlayerMotor motor, Rifle rifle, ShotEffects effects)
+        static void Enemies(MapData map, PlayerMotor motor, Rifle rifle, ShotEffects effects, (string name, Vector3 from, Vector3 to, float hearing, bool rooms)[] groups)
         {
             var root = new GameObject("Enemy groups");
             var cover = root.AddComponent<CoverMap>();
@@ -140,7 +140,7 @@ namespace Game.EditorTools
             rooms.closest = 4f; rooms.farthest = 24f; rooms.coverSearch = 14f; rooms.calmRange = 15f; rooms.sightRange = 30f; rooms.noticeNear = 0.4f;
             EditorUtility.SetDirty(rooms);
             int people = 0;
-            foreach (var plan in GroupPlan)
+            foreach (var plan in groups)
             {
                 if (!Soldiers.Groups.TryGetValue(plan.name, out List<Animator> group)) group = new List<Animator>(); // the Mixamo files are missing
                 people += group.Count;
@@ -155,7 +155,7 @@ namespace Game.EditorTools
                 data.ApplyModifiedPropertiesWithoutUndo();
                 SetAll(squad, "members", group.Select(e => (Object)Enemy(e, plan.rooms ? rooms : outside, squad, effects)).ToArray());
             }
-            Debug.Log($"[MapBuilder] {people} enemies in {GroupPlan.Length} groups");
+            Debug.Log($"[MapBuilder] {people} enemies in {groups.Length} groups");
         }
 
         static EnemyBrain Enemy(Animator person, EnemySettings settings, Squad squad, ShotEffects effects)

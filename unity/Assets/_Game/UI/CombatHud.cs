@@ -27,6 +27,8 @@ namespace Game.UI
         [SerializeField] Image hurtEdge;
         [SerializeField] RectTransform[] hurtArcs;
         [SerializeField] RectTransform[] edgeMarkers;
+        [SerializeField, Tooltip("Turns towards the guard who begins to notice the player")] RectTransform noticeTurn;
+        [SerializeField] Image noticeArc;
         [SerializeField] Text inGun, spare;
         [SerializeField] Image reloadRing;
         [SerializeField] Image[] fireFills;
@@ -125,6 +127,7 @@ namespace Game.UI
             ShowAmmo();
             foreach (Image fill in fireFills) SetAlpha(fill, controls.Fire ? 0.45f : 0.16f);
             ShowEdgeMarkers();
+            ShowNotice();
         }
 
         float Turn(Vector3 direction) => Vector3.SignedAngle(Vector3.ProjectOnPlane(eye.transform.forward, Vector3.up), direction, Vector3.up);
@@ -148,9 +151,33 @@ namespace Game.UI
             reloadRing.fillAmount = rifle.ReloadPart;
         }
 
+        /// <summary>An arc that points at the guard and grows from pale to red until he is sure. It is the time left to hide.</summary>
+        void ShowNotice()
+        {
+            float most = 0f;
+            Vector3 place = Vector3.zero;
+            for (int i = 0; i < Targets.All.Count; i++)
+            {
+                ITarget target = Targets.All[i];
+                if (!target.Alive || target.Notice <= most) continue;
+                most = target.Notice;
+                place = target.AimPoint;
+            }
+            bool show = most > 0.02f;
+            if (noticeTurn.gameObject.activeSelf != show) noticeTurn.gameObject.SetActive(show);
+            if (!show) return;
+            noticeTurn.localRotation = Quaternion.Euler(0f, 0f, -Turn(place - eye.transform.position));
+            float width = Mathf.Lerp(14f, 80f, most);
+            noticeArc.fillAmount = width / 360f;
+            noticeArc.rectTransform.localRotation = Quaternion.Euler(0f, 0f, width * 0.5f);
+            noticeArc.color = most < 0.5f ? Color.Lerp(Color.white, Got, most * 2f) : Color.Lerp(Got, Low, most * 2f - 1f);
+        }
+
         void ShowEdgeMarkers()
         {
+            const float Apart = 30f;
             int used = 0;
+            float left = float.MaxValue, right = float.MaxValue;
             Vector2 size = (Vector2)ScreenInfo.Size / canvas.scaleFactor;
             Rect safe = ScreenInfo.SafeArea;
             var middle = (safe.center - (Vector2)ScreenInfo.Size * 0.5f) / canvas.scaleFactor;
@@ -167,7 +194,10 @@ namespace Game.UI
                 float side = Mathf.Sign(angle), down = Mathf.InverseLerp(Mathf.PI * 0.35f, Mathf.PI, Mathf.Abs(angle));
                 RectTransform marker = edgeMarkers[used++];
                 if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
-                marker.anchoredPosition = middle + new Vector2(side * half.x, half.y * Mathf.Lerp(0.30f, 0f, down));
+                float y = half.y * Mathf.Lerp(0.30f, 0f, down);
+                // Never on top of each other: the next one goes below
+                if (side < 0f) left = y = Mathf.Min(y, left - Apart); else right = y = Mathf.Min(y, right - Apart);
+                marker.anchoredPosition = middle + new Vector2(side * half.x, y);
                 marker.localScale = new Vector3(side, 1f, 1f);
             }
             for (int i = used; i < edgeMarkers.Length; i++) if (edgeMarkers[i].gameObject.activeSelf) edgeMarkers[i].gameObject.SetActive(false);

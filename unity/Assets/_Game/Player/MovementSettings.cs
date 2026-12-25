@@ -18,7 +18,7 @@ namespace Game.Player
 
         [Header("Body")]
         public float standHeight = 1.8f;
-        public float crouchHeight = 1.15f;
+        public float crouchHeight = 1.05f;
         public float eyeBelowTop = 0.14f;
         public float crouchChangeSpeed = 5f;
         public float gravity = -20f;

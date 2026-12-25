@@ -157,6 +157,13 @@ namespace Game.EditorTools
                 arcImage.fillAmount = 48f / 360f;
                 arcs[i] = arc;
             }
+            RectTransform noticeTurn = Rect("Noticed by", hud), noticePiece = Rect("Arc", noticeTurn);
+            noticePiece.sizeDelta = new Vector2(148f, 148f);
+            Image noticeArc = AddImage(noticePiece, ring, 0.95f);
+            noticeArc.type = Image.Type.Filled;
+            noticeArc.fillMethod = Image.FillMethod.Radial360;
+            noticeArc.fillOrigin = (int)Image.Origin360.Top;
+            noticeTurn.gameObject.SetActive(false);
             var markers = new Object[4];
             for (int i = 0; i < markers.Length; i++)
             {
@@ -295,6 +302,14 @@ namespace Game.EditorTools
             Set(combat, "hurtEdge", edgeImage);
             SetAll(combat, "hurtArcs", arcs);
             SetAll(combat, "edgeMarkers", markers);
+            Set(combat, "noticeTurn", noticeTurn);
+            Set(combat, "noticeArc", noticeArc);
+            foreach (RectTransform bar in crossBars)
+            {
+                var rim = bar.gameObject.AddComponent<Outline>(); // seen on snow and on lamps
+                rim.effectColor = new Color(0f, 0f, 0f, 0.55f);
+                rim.effectDistance = Vector2.one;
+            }
             Set(combat, "inGun", inGun.GetComponent<Text>());
             Set(combat, "spare", spare.GetComponent<Text>());
             Set(combat, "reloadRing", reloadRing);

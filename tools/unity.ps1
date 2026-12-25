@@ -1,7 +1,7 @@
 # Runs Unity in batch mode and summarises its log.
 # -Filter runs only the tests whose full name contains the text. Always run all of them before a commit.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|ShotsLow|Test|PlayTest|Apk|Triangles|Soldiers
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','ShotsLow','Test','PlayTest','Apk','Triangles','Soldiers')][string]$Action, [double]$MinFreeGB = 3, [string]$Filter = '')
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','ShotsLow','Test','PlayTest','Apk','Triangles','Soldiers','FeelApk')][string]$Action, [double]$MinFreeGB = 3, [string]$Filter = '')
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -35,6 +35,7 @@ switch ($Action) {
     'PlayTest' { $unityArgs += '-runTests', '-testPlatform', 'PlayMode', '-testResults', "`"$repo\Logs\playtests.xml`"" }
     'Triangles' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SceneryCombiner.Report' }
     'Soldiers' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SoldierImport.Import' }
+    'FeelApk' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.FeelApk' }
     'Apk'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.DevelopmentApk' }
 }
 # DirectX 12 lost the small graphics chip of this PC when 38 soldiers were on screen (25 Dec 2026)

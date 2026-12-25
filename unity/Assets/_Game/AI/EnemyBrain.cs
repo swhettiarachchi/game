@@ -25,7 +25,8 @@ namespace Game.AI
         float nextThink, notice, seenFor, sinceSeen = 100f, until, leaveAt, nextShot, reloadEnd, nextFlinch;
         int place = -1, burst, shot;
         bool told, reloading, onTheWay;
-        Vector3 known, post;
+        Vector3 known, post, postFacing;
+        bool away;
         float walked;
 
         public State Current { get; private set; }
@@ -50,6 +51,7 @@ namespace Game.AI
         {
             agent.updateRotation = false;
             post = transform.position;
+            postFacing = transform.forward;
             health.Died += OnDied; // also while the brain is switched off
             nextThink = Time.time + Random.value * settings.thinkInterval;
         }
@@ -83,6 +85,7 @@ namespace Game.AI
                 Look(settings.thinkInterval);
             }
             health.Fighting = InContact;
+            health.Notice = Current == State.Guard || Current == State.Search ? Mathf.Clamp01(notice) : 0f;
             if (reloading && Time.time >= reloadEnd) { reloading = false; gun.Refill(); }
             switch (Current)
             {
@@ -127,7 +130,8 @@ namespace Game.AI
 
         void UpdateGuard()
         {
-            if (!patrols || agent.pathPending) return;
+            if (agent.pathPending) return;
+            if (!patrols) { if (away) WalkBack(); return; }
             if (Time.time < until) { body.Hold(); return; }
             if (!agent.hasPath)
             {
@@ -145,6 +149,27 @@ namespace Game.AI
                 Halt();
                 until = Time.time + Random.Range(2.5f, 7f);
             }
+        }
+
+        /// <summary>A guard without a patrol returns to his post after a search.</summary>
+        void WalkBack()
+        {
+            if (Near(post, 0.5f))
+            {
+                Halt();
+                Face(postFacing);
+                body.Hold();
+                away = Vector3.Angle(transform.forward, postFacing) > 3f;
+                return;
+            }
+            if (!agent.hasPath)
+            {
+                agent.speed = body.WalkSpeed;
+                agent.SetDestination(post);
+                return;
+            }
+            Face(agent.desiredVelocity);
+            Walk(false);
         }
 
         /// <summary>Moves the legs and makes the steps heard.</summary>
@@ -169,7 +194,7 @@ namespace Game.AI
             Halt();
             Face(known - transform.position);
             body.Hold();
-            if (Time.time > until) { Current = State.Guard; told = false; }
+            if (Time.time > until) { Current = State.Guard; told = false; away = true; }
         }
 
         void UpdateRun()

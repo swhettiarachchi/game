@@ -44,7 +44,7 @@ namespace Game.EditorTools
             scenery.Forest();
             SimpleShadows(scenery, map);
             Scenery.Light(world);
-            BakeNavMesh(world);
+            BakeNavMesh(world, NavMeshPath);
             Transform eye = PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
             scenery.Weather(eye);
             Transform weapon = Gear.Rifle(scenery, eye);
@@ -55,12 +55,13 @@ namespace Game.EditorTools
             Soldiers.Repose("after wiring");
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true), new EditorBuildSettingsScene(FeelRoomBuilder.ScenePath, true) };
             AssetDatabase.SaveAssets();
             long triangles = 0;
             foreach (MeshFilter part in world.GetComponentsInChildren<MeshFilter>())
                 if (part.sharedMesh != null) triangles += part.sharedMesh.triangles.LongLength / 3;
             Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes, {triangles} triangles in the whole map");
+            FeelRoomBuilder.Build(); // uses the sky and film look written above
         }
 
         /// <summary>Crates, containers and barriers throw the shadow of a plain box. It looks the same and costs a hundredth.</summary>
@@ -101,6 +102,17 @@ namespace Game.EditorTools
             Fence(fence.x[0], gapLeft);
             Fence(gapRight, fence.x[1]);
 
+            CargoSolids(kit, yard, map);
+            foreach (MapData.Block b in map.perimeterWalls)
+                kit.Box(yard, "Perimeter", new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), "ConcreteYard");
+
+            void Fence(float from, float to) =>
+                kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Hidden);
+        }
+
+        /// <summary>What stops bodies, bullets and eyes. Scenery.Cargo draws the same things.</summary>
+        public static void CargoSolids(Blockout kit, Transform yard, MapData map)
+        {
             foreach (MapData.Container c in map.containers)
             {
                 bool turned = Mathf.Abs(c.rot - 90f) < 1f;
@@ -110,11 +122,6 @@ namespace Game.EditorTools
             }
             foreach (MapData.Block b in map.cover)
                 kit.Box(yard, b.kind, new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), Hidden);
-            foreach (MapData.Block b in map.perimeterWalls)
-                kit.Box(yard, "Perimeter", new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), "ConcreteYard");
-
-            void Fence(float from, float to) =>
-                kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Hidden);
         }
 
         /// <summary>Every doorway inside the building. Enemies use both sides of them as cover.</summary>
@@ -258,7 +265,7 @@ namespace Game.EditorTools
                 Blockout.InvisibleWall(root, new Vector3(0f, 6f, z + (z < 80f ? -0.5f : 0.5f)), new Vector3(a.x[1] - a.x[0] + 2f, 14f, 1f));
         }
 
-        static void BakeNavMesh(Transform world)
+        public static void BakeNavMesh(Transform world, string path)
         {
             var surface = world.gameObject.AddComponent<NavMeshSurface>();
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
@@ -267,8 +274,8 @@ namespace Game.EditorTools
             surface.BuildNavMesh();
             Retry.Write(() =>
             {
-                AssetDatabase.DeleteAsset(NavMeshPath);
-                AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(surface.navMeshData, path);
             });
         }
     }
