@@ -47,6 +47,7 @@ namespace Game.EditorTools
             scenery.Weather(eye);
             Transform weapon = Gear.Rifle(scenery, eye);
             foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
+            Soldiers.Stand(scenery, weapon);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

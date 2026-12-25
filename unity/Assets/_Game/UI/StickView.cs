@@ -19,15 +19,11 @@ namespace Game.UI
             float size = controls.StickRadiusPixels * 2f / canvas.scaleFactor;
             ring.sizeDelta = new Vector2(size, size);
             knob.sizeDelta = new Vector2(size * 0.42f, size * 0.42f);
-            ring.position = OnCanvas(controls.StickOrigin);
-            knob.position = OnCanvas(controls.StickThumb);
+            ring.anchoredPosition = FromCentre(controls.StickOrigin);
+            knob.anchoredPosition = FromCentre(controls.StickThumb);
         }
 
-        Vector3 OnCanvas(Vector2 screenPoint)
-        {
-            Camera eye = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)canvas.transform, screenPoint, eye, out Vector3 world);
-            return world;
-        }
+        /// <summary>Plain arithmetic instead of a camera ray, so a moving camera can never shift the stick.</summary>
+        Vector2 FromCentre(Vector2 screenPoint) => (screenPoint - (Vector2)ScreenInfo.Size * 0.5f) / canvas.scaleFactor;
     }
 }

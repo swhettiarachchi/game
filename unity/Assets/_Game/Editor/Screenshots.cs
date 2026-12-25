@@ -24,7 +24,9 @@ namespace Game.EditorTools
             ("11_ridge", Scenery.RidgeTop + new Vector3(0f, 1.9f, 0f), Scenery.RidgeTop + new Vector3(-15.2f, -4.6f, 45f)),
             ("12_truck", Scenery.TruckAt + new Vector3(-5.5f, 1.8f, -5.5f), Scenery.TruckAt + new Vector3(0f, 1.3f, 0f)),
             ("13_forklift", Scenery.ForkliftAt + new Vector3(3.2f, 1.6f, -3.6f), Scenery.ForkliftAt + new Vector3(0f, 1.1f, 0f)),
-            ("14_attack_helicopter", new Vector3(-14f, 19f, 96f), new Vector3(-27f, 26f, 118f))
+            ("14_attack_helicopter", new Vector3(-14f, 19f, 96f), new Vector3(-27f, 26f, 118f)),
+            ("15_allied_squad", Soldiers.AlliedAt + new Vector3(-1.1f, 1.05f, 3.5f), Soldiers.AlliedAt + new Vector3(0.1f, 1.30f, 0f)),
+            ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f))
         };
 
         public static void Capture()
@@ -50,7 +52,7 @@ namespace Game.EditorTools
             GameObject.Find("Rifle").SetActive(false);
             foreach (var (name, position, lookAt) in Shots)
             {
-                camera.fieldOfView = name.StartsWith("11") ? 64f : 78f; // the ridge shot uses a longer lens, like a film camera
+                camera.fieldOfView = name.StartsWith("11") || name.StartsWith("15") || name.StartsWith("16") ? 64f : 78f; // the ridge shot uses a longer lens, like a film camera
                 rifle.SetActive(!name.StartsWith("1"));
                 holder.transform.position = position;
                 holder.transform.LookAt(lookAt);

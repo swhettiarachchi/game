@@ -33,7 +33,7 @@ Download settings: FBX for Unity, 30 frames per second. Body once with skin, ani
 
 ## Download list (names read on mixamo.com, 2026-12-25)
 
-Status: waiting for the user's OK. The site does not show file sizes.
+Status: downloaded on 2026-12-25 with the user's OK, except Rifle Death (the pack already has six deaths). Total about 263 MB.
 
 | Mixamo name | Description on the site | Use |
 |---|---|---|
@@ -48,7 +48,13 @@ Status: waiting for the user's OK. The site does not show file sizes.
 | Hit Reaction | Hit Reaction From Rifle Crouched | Hit feedback in cover |
 | Rifle Death | Dying Reaction While Standing Holding A Rifle | Death |
 
-No badge was visible in the small pictures of both characters. Check the textures again after the download.
+Checked after the download: the Gas Mask body had SWAT on the back, POLICE on the chest and a SWAT sleeve badge. `SoldierSkins` paints clean cloth over them in the colour and the normal map. The Swat Guy body has one small mark, also covered.
+
+## How it gets into the game
+
+1. Put `Ally.fbx` (Swat Guy), `Enemy.fbx` (Gas Mask) and all moves in `Moves/` under the target folder. Short names: fire, hit and reload each in `standing` and `crouching`.
+2. `tools/unity.ps1 -Action Soldiers` imports them, removes the words, sets squad colours and makes three light bodies (about 12,000, 7,000 and 4,000 triangles; the originals have 41,000 to 46,000).
+3. `-Action Map` stands both squads in the map with our own rifle, packs and red bands. Without the files the map is built without soldiers and says so.
 
 ## Licence, checked 2026-12-25
 

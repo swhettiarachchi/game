@@ -25,7 +25,7 @@ namespace Game.EditorTools
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new Exception($"Android build failed: {report.summary.totalErrors} errors");
-            Debug.Log($"[AndroidBuild] {ApkPath} {report.summary.totalSize / 1048576} MB in {report.summary.totalTime}");
+            Debug.Log($"[AndroidBuild] {ApkPath} {new System.IO.FileInfo(ApkPath).Length / 1048576} MB in {report.summary.totalTime}");
         }
     }
 }

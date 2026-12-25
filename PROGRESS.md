@@ -1,6 +1,25 @@
 # Progress
 
-## Now: first film look built, waiting for a phone test
+## Now: portrait and landscape, and both squads. Waiting for a phone test
+
+Portrait and landscape (section 13), checked on 2026-12-25
+- Turning works in the editor with a pretend phone and real touch events: running goes on, no stuck stick, no view jump, pause menu stays open, "Tap to continue" in a fight, layout back within 0.3 s.
+- Two layouts for what exists today: HUD, pause menu with Auto / Portrait only / Landscape only, tap prompt. Pictures at six sizes in `Screenshots/rotation`, all opened.
+- Not built yet, on the plan: fire, aim and reload buttons, second fire button, aim assist and their rotation tests (Phase 2); cutscenes and mission end (Phase 4); main menu, full settings, loading, tutorial, button editor (Phase 6).
+- `FightState.Active` is only switched on by tests. Enemies will do it in Phase 2.
+- The user's own prompt file in Downloads still says portrait. `docs/BRIEF.md` is changed.
+
+Squads
+- Allied and enemy squads from Mixamo stand in the map with our rifle, packs and red bands. They breathe and aim. They do not walk, shoot or react until Phase 2.
+
+Cost of a view, counted on the PC (`Logs/view-cost.csv`). Budget: 150 draw calls, 300,000 triangles
+- Before joining shapes the worst view had 743 draw calls and 476,000 triangles.
+- Now with eight soldiers: portrait 83 to 204 draw calls, 130,000 to 307,000 triangles. Landscape 136 to 324 and 174,000 to 492,000.
+- STILL OVER BUDGET, mostly landscape in the forest and at the escape. Next steps: occlusion, one material per soldier, fewer shadow casters.
+
+Tests: Edit Mode 27 of 27, Play Mode 21 of 21.
+
+## Earlier: first film look
 
 Film look, checked on 2026-12-25
 - Every texture, mesh and material is made by our own code (`ArtTextures`, `ArtMaterials`, `Props`, `Gear`, `Scenery`). Nothing was downloaded.
@@ -40,6 +59,7 @@ Bugs fixed in Phase 1
 
 ## Next
 
-1. User connects a phone with USB debugging. Install the newest APK, do the five hand tests, measure frame rate.
-2. Phase 2: one rifle and one enemy. Create the skills `weapon-feel` and `enemy-ai` first.
-3. Ask again where the ten reference images came from, before any of them is used in the game or store.
+1. User connects a phone with USB debugging. Install `unity/Builds/rotate2.apk`, do the hand tests in both directions, measure frame rate.
+2. Bring the forest and escape views under budget.
+3. Phase 2: shooting and the first thinking enemy. Create the skills `weapon-feel` and `enemy-ai` first.
+4. Ask again where the reference images came from, before any of them is used in the game or store.

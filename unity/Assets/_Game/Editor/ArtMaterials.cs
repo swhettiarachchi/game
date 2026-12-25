@@ -56,6 +56,8 @@ namespace Game.EditorTools
             ["TruckPaint"] = Paint("454B36"),
             ["ForkliftPaint"] = Paint("B07A1C"),
             ["Canvas"] = new Look { Colour = "565B44", Stain = "33372A", Tiling = 0.9f, StainAmount = 0.8f, Bump = 0.7f, Smooth = 0.12f, Snow = 0.8f },
+            ["RedCloth"] = new Look { Colour = "A3161A", Stain = "4A1012", Tiling = 6f, StainAmount = 0.6f, Bump = 0.5f, Smooth = 0.12f, Snow = 0f, Local = 1f },
+            ["PackCloth"] = new Look { Colour = "4A5040", Stain = "2B2F25", Tiling = 4f, StainAmount = 0.8f, Bump = 0.6f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
             ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 1.6f, Snow = 0f, StainAmount = 0.6f },
             ["LampCold"] = new Look { Colour = "DCE8FF", Emission = "D6E6FF", Glow = 4.5f, Snow = 0f, StainAmount = 0f },

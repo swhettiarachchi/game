@@ -186,6 +186,7 @@ namespace Game.Tests
                 phone.Touch(5, TouchPhase.Moved, thumb + new Vector2(30f, 45f));
                 yield return Frames(20);
                 Save(folder, $"{size.x}x{size.y}_1_playing");
+                CheckStick(thumb + new Vector2(30f, 45f));
                 phone.Touch(5, TouchPhase.Ended, thumb);
                 yield return Frames(2);
                 Press("Pause");
@@ -211,7 +212,7 @@ namespace Game.Tests
             var report = new StringBuilder("place,direction,draw calls,set pass,triangles,draw calls without shadow,triangles without shadow\n");
             (string name, Vector3 at, float turn)[] places =
             {
-                ("forest", new Vector3(0f, 0.1f, 5f), 338f), ("yard", new Vector3(-8f, 0.1f, 64f), 345f), ("yard east", new Vector3(8f, 0.1f, 64f), 300f),
+                ("forest", new Vector3(0f, 0.1f, 5f), 338f), ("yard", new Vector3(-8f, 0.1f, 64f), 345f), ("allied squad", new Vector3(-7.5f, 0.1f, 22f), 165f), ("yard east", new Vector3(8f, 0.1f, 64f), 300f),
                 ("roof", new Vector3(12f, 8.1f, 93f), 313f), ("escape", new Vector3(6f, 0.1f, 158f), 196f)
             };
             var body = motor.GetComponent<CharacterController>();
@@ -268,11 +269,25 @@ namespace Game.Tests
             Assert.IsNotEmpty(used);
         }
 
+        void CheckStick(Vector2 thumb)
+        {
+            string where = $"{ScreenInfo.Size.x}x{ScreenInfo.Size.y}";
+            Assert.IsTrue(controls.StickActive, $"{where}: the stick did not start");
+            var view = Object.FindFirstObjectByType<StickView>();
+            var group = view.GetComponentInChildren<CanvasGroup>();
+            Assert.AreEqual(1f, group.alpha, 0.01f, $"{where}: stick is faded");
+            Rect knob = OnScreen((RectTransform)group.transform.Find("Knob"));
+            Assert.Less(Vector2.Distance(knob.center, thumb), 3f, $"{where}: the knob is at {knob.center}, the thumb at {thumb}");
+        }
+
         static Rect OnScreen(RectTransform rect)
         {
             var corners = new Vector3[4];
             rect.GetWorldCorners(corners);
-            Vector2 low = Camera.main.WorldToScreenPoint(corners[0]), high = Camera.main.WorldToScreenPoint(corners[2]);
+            // Measured inside the canvas: the camera may already have moved on in this frame
+            Canvas canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            Vector2 low = Pixel(corners[0]), high = Pixel(corners[2]);
+            Vector2 Pixel(Vector3 world) => (Vector2)canvas.transform.InverseTransformPoint(world) * canvas.scaleFactor + (Vector2)ScreenInfo.Size * 0.5f;
             return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
