@@ -277,7 +277,7 @@ namespace Game.EditorTools
                 own.SetActive(true);
                 Vector3 eye = rifle.position + rifle.rotation * new Vector3(-0.10f, 0.275f, -0.23f);
                 Take("hands_" + name, 1600, 720, 55f, eye, eye + rifle.forward * 5f + rifle.right * 0.25f);
-                Take("handsup_" + name, 720, 1600, 76f, eye, eye + rifle.forward * 5f + rifle.right * 0.1f);
+                Take("handsup_" + name, 720, 1600, 76f, eye + rifle.up * 0.03f - rifle.forward * 0.04f, eye + rifle.forward * 5f + rifle.right * 0.45f);
                 own.SetActive(false);
                 Take("upright_" + name, 720, 1600, 62f, new Vector3(1.0f, 1.62f, -0.6f), new Vector3(3.6f, 0.8f, 6f));
             }

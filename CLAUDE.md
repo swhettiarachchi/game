@@ -6,7 +6,7 @@ These rules override the Claude Code Game Studios template in `.claude/`, includ
 
 ## Realism first (rule from the user, 2026-12-25, wins over everything below)
 
-`docs/REALISM_BRIEF.md` is the current work. No new features until the user says yes to the finished corner. Keep gameplay code, replace the art.
+**Now: `docs/SOLDIER_BRIEF.md`, the soldier first.** `docs/REALISM_BRIEF.md` is the current work. No new features until the user says yes to the finished corner. Keep gameplay code, replace the art.
 - Visible art is never built from cubes, cylinders or code. Only scanned or professionally made assets with a checked licence in `ASSETS.md`.
 - Interface pictures are renders of our real 3D models. Thin white icons, one serious condensed font, one red accent.
 - One 15 by 15 metre corner first. Show it and wait for a yes before the rest of the map.

@@ -21,7 +21,7 @@ namespace Game.EditorTools
         static readonly (string part, string maps, int far, int own)[] Parts =
         {
             ("Head", "Head", 2800, 0), ("Eye", "Eyeball", 900, 0), ("Cap", "Cap", 900, 0), ("Bulletproof", "Vest", 7000, 0),
-            ("Shirt_RolledUp", "Shirt", 3600, 3600), ("Quantum_Arms", "Arms", 3000, 6000), ("Jeans_Tactic", "Trousers", 4700, 0)
+            ("Shirt_RolledUp", "Shirt", 4000, 9000), ("Quantum_Arms", "Arms", 3000, 6000), ("Jeans_Tactic", "Trousers", 4700, 0)
         };
 
         public static void Import()
@@ -222,13 +222,58 @@ namespace Game.EditorTools
             // The left hand lies under the guard, palm up, fingers across
             Vector3 fingers = (rifle.forward * 0.5f + rifle.right * 0.8f + rifle.up * 0.25f).normalized, palm = Vector3.ProjectOnPlane(rifle.up + rifle.right * 0.35f, fingers).normalized;
             Transform hand = Bone(HumanBodyBones.LeftHand);
-            Reach(Bone(HumanBodyBones.LeftUpperArm), Bone(HumanBodyBones.LeftLowerArm), hand, rifle.TransformPoint(new Vector3(0f, 0.104f, 0.33f)) - fingers * 0.042f - palm * 0.034f);
+            Reach(Bone(HumanBodyBones.LeftUpperArm), Bone(HumanBodyBones.LeftLowerArm), hand, rifle.TransformPoint(new Vector3(0f, 0.104f, 0.33f)) - fingers * 0.036f - palm * 0.040f);
             Vector3 wrist = hand.position, index = Bone(HumanBodyBones.LeftIndexProximal).position - wrist, little = Bone(HumanBodyBones.LeftLittleProximal).position - wrist;
             hand.rotation = Quaternion.LookRotation(fingers, palm) * Quaternion.Inverse(Quaternion.LookRotation(index + little, Vector3.Cross(index, little))) * hand.rotation;
+            Hinge(animator, "Left", "l"); Hinge(animator, "Right", "r");
             Soldiers.Remember(person);
             rifle.SetParent(Bone(HumanBodyBones.RightHand), true);
             Debug.Log($"[Fighter] {person.name}: hands {Vector3.Distance(left, right):0.00} m apart, head at {Bone(HumanBodyBones.Head).position:0.00}, rifle at {rifle.position:0.00} looking {rifle.forward:0.00}");
+            if (own) Stretched(person.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name == "Shirt_RolledUp"));
             return person.transform;
+        }
+
+        /// <summary>Says which bones pull the cloth apart: edges much longer than at rest.</summary>
+        static void Stretched(SkinnedMeshRenderer skin)
+        {
+            Mesh rest = skin.sharedMesh; var now = new Mesh(); skin.BakeMesh(now, true);
+            Vector3[] a = rest.vertices, b = now.vertices; int[] f = rest.triangles; BoneWeight[] w = rest.boneWeights;
+            // Rest and baked pictures may differ in unit, so compare with the usual change
+            var change = Enumerable.Range(0, f.Length).Select(i => (from: f[i], to: f[i % 3 == 2 ? i - 2 : i + 1])).Select(e => (e.from, e.to, times: Vector3.Distance(b[e.from], b[e.to]) / Mathf.Max(1e-6f, Vector3.Distance(a[e.from], a[e.to])))).ToArray();
+            float usual = change.OrderBy(c => c.times).ElementAt(change.Length / 2).times;
+            var bad = change.Where(c => c.times > usual * 2.5f).ToArray();
+            string Bones(int i) => $"{skin.bones[w[i].boneIndex0].name} {w[i].weight0:0.00} {skin.bones[w[i].boneIndex1].name} {w[i].weight1:0.00} {skin.bones[w[i].boneIndex2].name} {w[i].weight2:0.00}";
+            Debug.Log($"[Stretch] {bad.Length} of {change.Length} edges");
+            foreach (var c in bad.OrderByDescending(c => c.times).Take(14)) Debug.Log($"[Stretch] {c.times / usual:0.0}x: {Bones(c.from)} | {Bones(c.to)}");
+            foreach (string n in new[] { "lowerarm_correctiveRoot_l", "upperarm_correctiveRoot_l", "lowerarm_bck_l", "upperarm_twist_01_l", "upperarm_twist_02_l", "upperarm_bicep_l", "lowerarm_twist_01_l", "lowerarm_twist_02_l", "wrist_inner_l" })
+                Debug.Log($"[Stretch] {n} hangs on {skin.bones.FirstOrDefault(t => t.name == n)?.parent.name}");
+            UnityEngine.Object.DestroyImmediate(now);
+        }
+
+        /// <summary>A real elbow only bends. Takes the roll out of the elbow and spreads it along the forearm; elbow and hand stay where they are.</summary>
+        static void Hinge(Animator animator, string side, string end)
+        {
+            Transform Now(string n) => animator.GetBoneTransform(Enum.Parse<HumanBodyBones>(side + n));
+            Transform upper = Now("UpperArm"), lower = Now("LowerArm"), hand = Now("Hand");
+            var still = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "/SKM_Character.fbx").GetComponentsInChildren<Transform>();
+            Transform Rest(string n) => still.First(t => t.name == n + "_" + end);
+            Transform u = Rest("upperarm"), l = Rest("lowerarm"), h = Rest("hand");
+            Vector3 restUp = l.position - u.position, restLow = h.position - l.position, restAxis = Vector3.Cross(restUp, restLow);
+            Vector3 up = lower.position - upper.position, low = hand.position - lower.position, axis = Vector3.Cross(up, low);
+            Quaternion held = hand.rotation;
+            upper.rotation = Quaternion.LookRotation(up, axis) * Quaternion.Inverse(Quaternion.LookRotation(restUp, restAxis)) * u.rotation;
+            lower.rotation = Quaternion.LookRotation(low, axis) * Quaternion.Inverse(Quaternion.LookRotation(restLow, restAxis)) * l.rotation;
+            hand.rotation = held;
+            // How far the hand is rolled around the forearm, compared with rest
+            Quaternion straight = lower.rotation * Quaternion.Inverse(l.rotation) * h.rotation;
+            Vector3 way = low.normalized, across = Vector3.ProjectOnPlane(straight * Vector3.up, way);
+            if (across.sqrMagnitude < 0.1f) across = Vector3.ProjectOnPlane(straight * Vector3.right, way);
+            Vector3 mark = Quaternion.Inverse(straight) * across;
+            float roll = Vector3.SignedAngle(across, Vector3.ProjectOnPlane(held * mark, way), way);
+            foreach (Transform t in lower.GetComponentsInChildren<Transform>())
+                if (t.name == "lowerarm_twist_01_" + end || t.name == "lowerarm_twist_02_" + end)
+                    t.rotation = Quaternion.AngleAxis(roll * (t.name.Contains("_01_") ? 0.75f : 0.35f), way) * t.rotation;
+            Debug.Log($"[Fighter] {side} hand rolled {roll:0} degrees");
         }
 
         /// <summary>Turns shoulder and elbow so the hand arrives at the target. The elbow stays on its side.</summary>
