@@ -43,6 +43,14 @@ namespace Game.EditorTools
             Set(help, "controls", controls);
             Set(help, "rifle", rifle);
 
+            var auto = eye.gameObject.AddComponent<AutoShoot>();
+            Set(auto, "rifle", rifle);
+            Set(auto, "motor", motor);
+            Set(combat, "autoShoot", auto);
+            var reload = eye.gameObject.AddComponent<AutoReload>();
+            Set(reload, "rifle", rifle);
+            Set(reload, "eye", eye.GetComponent<Camera>());
+
             Enemies(map, motor, rifle, effects);
             Sounds(motor, effects.GetComponent<StepSounds>());
         }

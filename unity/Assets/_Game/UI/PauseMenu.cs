@@ -25,6 +25,13 @@ namespace Game.UI
         [SerializeField] PlayerHealth health;
         [SerializeField] GameObject downPrompt;
         [SerializeField] Button downButton;
+        [SerializeField, Tooltip("Second page of the menu")] GameObject shootingPage;
+        [SerializeField] Button shooting;
+        [SerializeField] Button back;
+        [SerializeField] Button autoShoot;
+        [SerializeField] Button autoHidden;
+        [SerializeField] Button autoDelay;
+        [SerializeField] Button autoReload;
         [SerializeField] Button aimHelp;
         [SerializeField] Button secondFire;
         [SerializeField] Button graphicsLevel;
@@ -37,6 +44,9 @@ namespace Game.UI
         const string SecondFireKey = "second.fire";
         static readonly string[] HelpWords = { "Aim help: off", "Aim help: low", "Aim help: full" };
 
+        static readonly string[] AutoWords = { "Auto shoot: off", "Auto shoot: when aiming", "Auto shoot: always" };
+        static readonly string[] DelayWords = { "Auto shoot delay: normal", "Auto shoot delay: none", "Auto shoot delay: 0.1 s", "Auto shoot delay: 0.2 s", "Auto shoot delay: 0.3 s", "Auto shoot delay: 0.4 s" };
+        static readonly string[] ReloadWords = { "Auto reload: off", "Auto reload: when empty", "Auto reload: when safe" };
         static readonly string[] MusicWords = { "Music: off", "Music: low", "Music: full" };
         static readonly string[] LevelWords = { "low", "medium", "high" };
 
@@ -52,6 +62,12 @@ namespace Game.UI
                 var mode = (ScreenChoice.Mode)i;
                 choices[i].onClick.AddListener(() => { ScreenChoice.Save(mode); ShowChoice(); });
             }
+            shooting.onClick.AddListener(() => { ShowChoice(); Turn(true); });
+            back.onClick.AddListener(() => Turn(false));
+            autoShoot.onClick.AddListener(() => { ShootingChoice.Shoot = (ShootingChoice.Auto)(((int)ShootingChoice.Shoot + 1) % 3); ShowChoice(); });
+            autoHidden.onClick.AddListener(() => { ShootingChoice.WhileHidden = !ShootingChoice.WhileHidden; ShowChoice(); });
+            autoDelay.onClick.AddListener(() => { ShootingChoice.Delay = ShootingChoice.Delay == ShootingChoice.LongestDelay ? ShootingChoice.NormalDelay : ShootingChoice.Delay + 1; ShowChoice(); });
+            autoReload.onClick.AddListener(() => { ShootingChoice.Reloading = (ShootingChoice.Reload)(((int)ShootingChoice.Reloading + 1) % 3); ShowChoice(); });
             aimHelp.onClick.AddListener(() => { AimAssist.Level = (AimAssist.Level + 1) % 3; ShowChoice(); });
             graphicsLevel.onClick.AddListener(() => { GraphicsLevel.Save((GraphicsLevel.Choice)(((int)GraphicsLevel.Current + 1) % 4)); ShowChoice(); });
             music.onClick.AddListener(() => { MusicChoice.Level = (MusicChoice.Level + 1) % 3; ShowChoice(); });
@@ -94,12 +110,23 @@ namespace Game.UI
             controls.enabled = playing; // switching off lets go of every finger, so nothing stays pressed
             hud.SetActive(playing);
             menu.SetActive(next == State.Menu);
+            shootingPage.SetActive(false);
             tapPrompt.SetActive(next == State.TapToContinue);
             downPrompt.SetActive(next == State.Down);
         }
 
+        void Turn(bool toShooting)
+        {
+            menu.SetActive(!toShooting);
+            shootingPage.SetActive(toShooting);
+        }
+
         void ShowChoice()
         {
+            Write(autoShoot, AutoWords[(int)ShootingChoice.Shoot]);
+            Write(autoHidden, ShootingChoice.WhileHidden ? "Auto shoot while hidden: on" : "Auto shoot while hidden: off");
+            Write(autoDelay, DelayWords[ShootingChoice.Delay + 1]);
+            Write(autoReload, ReloadWords[(int)ShootingChoice.Reloading]);
             aimHelp.GetComponentInChildren<Text>(true).text = HelpWords[AimAssist.Level];
             string level = LevelWords[Mathf.Clamp(GraphicsLevel.Level, 0, 2)];
             graphicsLevel.GetComponentInChildren<Text>(true).text = GraphicsLevel.Current == GraphicsLevel.Choice.Auto ? $"Graphics: auto ({level})" : $"Graphics: {level}";
@@ -114,5 +141,7 @@ namespace Game.UI
                 choices[i].GetComponentInChildren<Text>(true).color = chosen ? chosenText : Color.white;
             }
         }
+
+        static void Write(Button button, string words) => button.GetComponentInChildren<Text>(true).text = words;
     }
 }

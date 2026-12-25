@@ -35,6 +35,8 @@ namespace Game.Weapons
         float kick, kickSpeed, twist, sprint, wall, step, breath;
         int reloadSound, lastShot;
 
+        float reloadTilt;
+
         void OnEnable()
         {
             rifle.Fired += OnFired;
@@ -120,12 +122,17 @@ namespace Game.Weapons
         void Reload(ref Vector3 position, ref Quaternion turn)
         {
             Vector3 arm = Vector3.zero, clip = Vector3.zero;
-            if (rifle.Reloading)
+            if (!rifle.Reloading)
+            {
+                // After a stopped reload the hand and the gun go back quickly, without a jump
+                reloadTilt = Mathf.MoveTowards(reloadTilt, 0f, Time.deltaTime * 6f);
+                arm = Vector3.MoveTowards(leftArm.localPosition, arm, Time.deltaTime * 2f);
+                clip = Vector3.MoveTowards(magazine.localPosition, clip, Time.deltaTime * 2f);
+            }
+            else
             {
                 float end = rifle.EmptyReload ? 0.74f : 0.94f, t = rifle.ReloadPart / end; // the rest is the bolt
-                float tilt = Bump(rifle.ReloadPart, 0f, 0.14f, 0.86f, 1f);
-                position += new Vector3(-0.035f, -0.015f, -0.02f) * tilt;
-                turn *= Quaternion.Euler(-9f * tilt, 7f * tilt, -24f * tilt);
+                reloadTilt = Bump(rifle.ReloadPart, 0f, 0.14f, 0.86f, 1f);
                 float reach = Bump(t, 0.02f, 0.16f, 0.88f, 1f), away = Bump(t, 0.20f, 0.42f, 0.50f, 0.74f);
                 arm = new Vector3(0.020f, -0.105f, -0.215f) * reach + new Vector3(-0.05f, -0.26f, -0.03f) * away;
                 clip = new Vector3(-0.05f, -0.26f, -0.03f) * away;
@@ -140,6 +147,8 @@ namespace Game.Weapons
                     arm = Vector3.Lerp(arm, new Vector3(-0.03f, 0.07f, -0.24f), Bump(rifle.ReloadPart, 0.72f, 0.80f, 0.90f, 1f));
                 }
             }
+            position += new Vector3(-0.035f, -0.015f, -0.02f) * reloadTilt;
+            turn *= Quaternion.Euler(-9f * reloadTilt, 7f * reloadTilt, -24f * reloadTilt);
             leftArm.localPosition = arm;
             magazine.localPosition = clip;
         }

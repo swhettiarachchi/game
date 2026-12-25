@@ -9,6 +9,8 @@ namespace Game.Weapons
         bool Alive { get; }
         /// <summary>True while this enemy fights the player.</summary>
         bool Fighting { get; }
+        /// <summary>False for somebody who surrenders. Auto shoot never fires at him.</summary>
+        bool Hostile { get; }
         Vector3 AimPoint { get; }
     }
 

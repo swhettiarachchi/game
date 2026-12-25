@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace Game.Weapons
 {
+    public enum FireStyle { Automatic, Single, Shotgun, Sniper }
+
     [CreateAssetMenu(menuName = "Silent Radar/Weapon Settings")]
     public sealed class WeaponSettings : ScriptableObject
     {
@@ -42,6 +44,17 @@ namespace Game.Weapons
         [Tooltip("1 is no zoom")] public float aimZoom = 1.35f;
         public float aimLookScale = 0.62f;
         public float aimWalkScale = 0.6f;
+
+        [Header("Auto shoot")]
+        public FireStyle style = FireStyle.Automatic;
+        [Tooltip("Seconds an enemy must be in the crosshair")] public float autoDelay = 0.12f;
+        [Tooltip("Metres. Beyond this auto shoot stays quiet")] public float autoRange = 60f;
+        [Tooltip("Automatic guns: bursts beyond this, continuous fire below")] public float autoBurstFrom = 18f;
+        public int autoBurstRounds = 4;
+        [Tooltip("Seconds between bursts, or between single shots")] public float autoPause = 0.32f;
+
+        /// <summary>Rounds before auto shoot rests. 0 never rests.</summary>
+        public int AutoBurst(float distance) => style != FireStyle.Automatic ? 1 : distance > autoBurstFrom ? autoBurstRounds : 0;
 
         public Vector2 Recoil(int shot) => pattern[shot < pattern.Length ? shot : pattern.Length - 10 + (shot - pattern.Length) % 10];
         public float DamageAt(float distance) => damage * Mathf.Lerp(1f, farDamage, Mathf.InverseLerp(range * 0.25f, range, distance));

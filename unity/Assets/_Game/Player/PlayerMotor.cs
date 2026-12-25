@@ -31,6 +31,7 @@ namespace Game.Player
         public MovementSettings Settings => settings;
         /// <summary>The weapon asks for this while it is aimed or firing.</summary>
         public bool HoldSprint { get; set; }
+        public bool Sprinting => Current == Stance.Stand && WantsSprint;
         public float SpeedScale { get; set; } = 1f;
         bool WantsSprint => input.Sprint && !HoldSprint;
 

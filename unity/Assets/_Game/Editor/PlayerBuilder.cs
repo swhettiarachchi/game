@@ -116,6 +116,13 @@ namespace Game.EditorTools
             spare.anchoredPosition = new Vector2(34f, -2f);
             Bar(ammo, Vector2.zero, 20f, 70f);
 
+            RectTransform auto = Rect("Auto shoot switch", hudSafe);
+            Place(auto, lowRight, new Vector2(-134f, 215f), new Vector2(50f, 50f), lowRight, new Vector2(-213f, 164f), new Vector2(50f, 50f));
+            Image autoArea = AddImage(auto, ring, 0.85f);
+            autoArea.raycastTarget = true;
+            RectTransform autoWord = Label("Word", auto, "AUTO", 13, TextAnchor.MiddleCenter);
+            autoWord.sizeDelta = new Vector2(50f, 24f);
+
             // Middle of the screen
             RectTransform cross = Rect("Crosshair", hud);
             var crossGroup = cross.gameObject.AddComponent<CanvasGroup>();
@@ -183,12 +190,26 @@ namespace Game.EditorTools
                 Place((RectTransform)choices[i].transform, middle, new Vector2(0f, 116f - i * 60f), new Vector2(292f, 54f), middle, new Vector2(165f, 66f - i * 62f), new Vector2(250f, 54f));
             }
 
-            Button aimHelp = Press("Aim help", menuSafe, "Aim help: full", new Color(1f, 1f, 1f, 0.14f), Color.white), secondFire = Press("Second fire", menuSafe, "Second fire button: on", new Color(1f, 1f, 1f, 0.14f), Color.white);
-            Place((RectTransform)aimHelp.transform, middle, new Vector2(0f, -76f), new Vector2(292f, 54f), middle, new Vector2(-165f, -20f), new Vector2(250f, 54f));
-            Place((RectTransform)secondFire.transform, middle, new Vector2(0f, -136f), new Vector2(292f, 54f), middle, new Vector2(-165f, -82f), new Vector2(250f, 54f));
-            Button graphicsLevel = Press("Graphics", menuSafe, "Graphics: auto (medium)", new Color(1f, 1f, 1f, 0.14f), Color.white), music = Press("Music", menuSafe, "Music: full", new Color(1f, 1f, 1f, 0.14f), Color.white);
-            Place((RectTransform)graphicsLevel.transform, middle, new Vector2(0f, -196f), new Vector2(292f, 54f), middle, new Vector2(-165f, -144f), new Vector2(250f, 54f));
-            Place((RectTransform)music.transform, middle, new Vector2(0f, -256f), new Vector2(292f, 54f), middle, new Vector2(165f, -144f), new Vector2(250f, 54f));
+            Color quiet = new Color(1f, 1f, 1f, 0.14f);
+            Button shooting = Row("Shooting", menuSafe, "Shooting", 0f, -76f, -165f, -20f), graphicsLevel = Row("Graphics", menuSafe, "Graphics: auto (medium)", 0f, -136f, -165f, -82f), music = Row("Music", menuSafe, "Music: full", 0f, -196f, -165f, -144f);
+
+            // Second page of the menu: everything about shooting
+            RectTransform page = Full("Shooting page", content);
+            Shade(page, 0.72f);
+            RectTransform pageSafe = Safe(page);
+            Place(Label("Title", pageSafe, "SHOOTING", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 270f), new Vector2(300f, 48f), middle, new Vector2(0f, 134f), new Vector2(300f, 48f));
+            Button autoShoot = Row("Auto shoot", pageSafe, "Auto shoot: when aiming", 0f, 200f, -165f, 74f), autoHidden = Row("Auto shoot while hidden", pageSafe, "Auto shoot while hidden: off", 0f, 140f, -165f, 12f), autoDelay = Row("Auto shoot delay", pageSafe, "Auto shoot delay: normal", 0f, 80f, -165f, -50f),
+                autoReload = Row("Auto reload", pageSafe, "Auto reload: when empty", 0f, 20f, 165f, 74f), aimHelp = Row("Aim help", pageSafe, "Aim help: full", 0f, -40f, 165f, 12f), secondFire = Row("Second fire", pageSafe, "Second fire button: on", 0f, -100f, 165f, -50f);
+            Button back = Press("Back", pageSafe, "Back", Color.white, Dark);
+            Place((RectTransform)back.transform, middle, new Vector2(0f, -176f), new Vector2(292f, 60f), middle, new Vector2(0f, -124f), new Vector2(250f, 60f));
+
+            Button Row(string name, Transform parent, string words, float x, float y, float wideX, float wideY)
+            {
+                Button row = Press(name, parent, words, quiet, Color.white);
+                row.GetComponentInChildren<Text>().fontSize = 18;
+                Place((RectTransform)row.transform, middle, new Vector2(x, y), new Vector2(292f, 54f), middle, new Vector2(wideX, wideY), new Vector2(260f, 54f));
+                return row;
+            }
 
             // The player is down
             RectTransform down = Full("Down", content);
@@ -214,7 +235,7 @@ namespace Game.EditorTools
             SetAll(controls, "fireButtons", new Object[] { fire, fire2 });
             Set(controls, "aimButton", aim);
             Set(controls, "reloadButton", reload);
-            SetAll(controls, "menuButtons", new Object[] { pause });
+            SetAll(controls, "menuButtons", new Object[] { pause, auto });
             var stickView = stick.gameObject.AddComponent<StickView>();
             Set(stickView, "controls", controls);
             Set(stickView, "ring", stickRing);
@@ -231,6 +252,12 @@ namespace Game.EditorTools
             var pauseButton = pause.gameObject.AddComponent<Button>();
             pauseButton.targetGraphic = pauseArea;
             pauseArea.raycastTarget = true;
+            var autoButton = auto.gameObject.AddComponent<Button>();
+            autoButton.targetGraphic = autoArea;
+            autoButton.transition = Selectable.Transition.None; // AutoShootButton colours it
+            var autoSwitch = auto.gameObject.AddComponent<AutoShootButton>();
+            Set(autoSwitch, "button", autoButton);
+            SetAll(autoSwitch, "parts", new Object[] { autoArea, autoWord.GetComponent<Text>() });
             var pauseMenu = root.AddComponent<PauseMenu>();
             Set(pauseMenu, "direction", direction);
             Set(pauseMenu, "controls", controls);
@@ -243,6 +270,13 @@ namespace Game.EditorTools
             SetAll(pauseMenu, "choices", choices);
             Set(pauseMenu, "downPrompt", down.gameObject);
             Set(pauseMenu, "downButton", downButton);
+            Set(pauseMenu, "shootingPage", page.gameObject);
+            Set(pauseMenu, "shooting", shooting);
+            Set(pauseMenu, "back", back);
+            Set(pauseMenu, "autoShoot", autoShoot);
+            Set(pauseMenu, "autoHidden", autoHidden);
+            Set(pauseMenu, "autoDelay", autoDelay);
+            Set(pauseMenu, "autoReload", autoReload);
             Set(pauseMenu, "aimHelp", aimHelp);
             Set(pauseMenu, "secondFire", secondFire);
             Set(pauseMenu, "graphicsLevel", graphicsLevel);
@@ -266,6 +300,7 @@ namespace Game.EditorTools
             Set(combat, "reloadRing", reloadRing);
             SetAll(combat, "fireFills", new Object[] { fireFill, fireFill2 });
             menu.gameObject.SetActive(false);
+            page.gameObject.SetActive(false);
             tap.gameObject.SetActive(false);
             return controls;
 

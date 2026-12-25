@@ -171,6 +171,11 @@ namespace Game.Tests
                 Press("Pause");
                 yield return Frames(3);
                 CheckPlaces("menu");
+                Press("Shooting");
+                yield return Frames(3);
+                CheckPlaces("shooting page");
+                Press("Back");
+                yield return null;
                 Press("Continue");
                 yield return Frames(2);
                 foreach (string screen in new[] { "Fire", "Aim", "Reload" }) Assert.IsNotNull(GameObject.Find(screen), $"{screen} is missing at {size}");
@@ -198,6 +203,10 @@ namespace Game.Tests
                 Press("Pause");
                 yield return Frames(3);
                 Save(folder, $"{size.x}x{size.y}_2_pause");
+                Press("Shooting");
+                yield return Frames(3);
+                Save(folder, $"{size.x}x{size.y}_8_shooting");
+                Press("Back");
                 Press("Continue");
                 FightState.Active = true;
                 phone.Turn(new Vector2Int(size.y, size.x), dpi);

@@ -15,7 +15,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace Game.Tests
 {
     /// <summary>Shooting, reloading and fighting in the real scene, with real touches where the player uses a button.</summary>
-    public sealed class CombatTests
+    public sealed partial class CombatTests
     {
         sealed class Hands : IWeaponInput
         {
@@ -40,6 +40,7 @@ namespace Game.Tests
         [UnitySetUp] public IEnumerator LoadScene()
         {
             foreach (string key in new[] { "screen.direction", "aim.help", "second.fire", "music.level", "graphics.level" }) PlayerPrefs.DeleteKey(key);
+            ShootingChoice.Reset();
             Random.InitState(412);
             AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
@@ -60,6 +61,7 @@ namespace Game.Tests
         [TearDown] public void Restore()
         {
             phone.PutAway();
+            ShootingChoice.Reset();
             Time.captureDeltaTime = 0f;
             foreach (string key in new[] { "screen.direction", "aim.help", "second.fire", "music.level", "graphics.level" }) PlayerPrefs.DeleteKey(key);
         }
@@ -122,7 +124,9 @@ namespace Game.Tests
             yield return Tap("Fire 2", 1);
             Assert.AreEqual(29, rifle.Ammo.InGun);
             Press("Pause");
+            Press("Shooting");
             Press("Second fire");
+            Press("Back");
             Press("Continue");
             yield return null;
             Assert.IsNull(GameObject.Find("Fire 2"));
@@ -343,7 +347,7 @@ namespace Game.Tests
             rifle.UseInput(hands);
             squad.enabled = true;
             yield return Seconds(2f);
-            var parts = new MonoBehaviour[] { controls, rifle, Object.FindFirstObjectByType<RifleView>(), Object.FindFirstObjectByType<AimAssist>(), Object.FindFirstObjectByType<CombatHud>(), squad, enemies[0], enemies[1], motor, Object.FindFirstObjectByType<Game.Sound.MusicPlayer>(), Object.FindFirstObjectByType<Game.Sound.Surroundings>() };
+            var parts = new MonoBehaviour[] { controls, rifle, Object.FindFirstObjectByType<RifleView>(), Object.FindFirstObjectByType<AimAssist>(), Object.FindFirstObjectByType<AutoShoot>(), Object.FindFirstObjectByType<AutoReload>(), Object.FindFirstObjectByType<CombatHud>(), squad, enemies[0], enemies[1], motor, Object.FindFirstObjectByType<Game.Sound.MusicPlayer>(), Object.FindFirstObjectByType<Game.Sound.Surroundings>() };
             foreach (MonoBehaviour part in parts)
             {
                 string call = part.GetType().GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "Update" : "LateUpdate";

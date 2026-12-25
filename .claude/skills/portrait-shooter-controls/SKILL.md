@@ -1,6 +1,6 @@
 ---
 name: portrait-shooter-controls
-description: Touch controls and HUD layout for a first-person shooter played upright (portrait) and sideways (landscape). Use when changing the movement stick, look drag, fire, aim, crouch, reload or pause buttons, thumb reach, sensitivity, aim assist, screen rotation, safe area or HUD positions in Silent Radar.
+description: This is the touch-controls skill. Touch controls and HUD layout for a first-person shooter played upright (portrait) and sideways (landscape). Use when changing the movement stick, look drag, fire, aim, crouch, reload or pause buttons, thumb reach, sensitivity, aim assist, screen rotation, safe area or HUD positions in Silent Radar.
 ---
 
 # Shooter controls, portrait and landscape
@@ -15,6 +15,8 @@ Rules
 - After a turn the finger keeps its id but its coordinates jump: hold the stick push, ignore the first look movement.
 - A turn during a fight (`FightState.Active`) shows "Tap to continue".
 - Buttons sit in the lower right, inside the safe area, at least 48 dp wide with 8 dp between them.
+- A small HUD switch (AUTO) goes in `menuButtons` of `TouchControls`, so a tap on it never turns the camera, and gets a uGUI `Button`. Smallest size is 50 dp, because 48 can be rounded down.
+- The pause menu has two pages. A page holds at most seven rows in portrait and three rows in each column in landscape. Put a new setting on the page it belongs to.
 - Nothing important in the top corners or under the thumbs. Keep the middle of the screen empty.
 
 Steps

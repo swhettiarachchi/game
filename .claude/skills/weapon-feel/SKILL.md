@@ -14,6 +14,11 @@ Rules
 - Effects are emitted from the shared particle systems of `ShotEffects`. Never create objects while playing.
 - Sounds are made by `SoundMaker` (our own, no licence needed). They run again with `Map`.
 
+- Auto shoot: `AutoTrigger` holds the rules (Edit Mode tests), `AutoShoot` looks along the crosshair and only sets `Rifle.AutoPull`. It never touches damage, spread or recoil. A new weapon needs its `style`, `autoDelay`, `autoRange` and `autoPause` in its settings asset.
+- It fires only when the bullet itself would arrive: same ray, same layers. If bullets later pass thin wood or glass, change both together.
+- It is quiet until `FightState.Alert`, never fires at `ITarget.Hostile == false`, and knows nothing about grenades, knife, cameras or barrels.
+- A press of fire or a new sprint stops a reload only while rounds are left. An empty gun goes on, or running to cover would never end the reload.
+
 Steps
 1. Change the settings asset or the code, run `Map`, then `PlayTest` and `Test`.
 2. Open the fight pictures in `Screenshots/rotation` in both directions: does the gun hide the target?
@@ -23,6 +28,9 @@ Steps
 
 - One shot per frame: at 30 FPS the gun becomes slower. Count time and fire as many as are due.
 - `collider.name` or a new string each frame makes garbage.
+
+- Tests that fire for long need full magazines first (`Ammo.Collect` and `Ammo.Reload`), or an automatic reload hides the shots.
+- A stopped reload must bring the hand back smoothly, not in one frame.
 
 ## Final check
 

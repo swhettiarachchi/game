@@ -18,6 +18,7 @@ namespace Game.UI
         [SerializeField] Camera eye;
         [SerializeField] Canvas canvas;
         [SerializeField] TouchControls controls;
+        [SerializeField] AutoShoot autoShoot;
         [SerializeField] CanvasGroup cross;
         [SerializeField, Tooltip("Right, up, left, down")] RectTransform[] crossBars;
         [SerializeField] Image dot;
@@ -35,6 +36,8 @@ namespace Game.UI
         Vector3[] hurtFrom;
         float[] hurtTime;
         CanvasGroup[] arcGroups;
+        Image[] crossInk;
+        float shownReady;
         int nextArc, shownGun = -1, shownSpare = -1;
         float hitTime, edge, gotTime;
 
@@ -47,6 +50,7 @@ namespace Game.UI
             }
             hurtFrom = new Vector3[hurtArcs.Length];
             hurtTime = new float[hurtArcs.Length];
+            crossInk = System.Array.ConvertAll(crossBars, b => b.GetComponent<Image>());
             arcGroups = System.Array.ConvertAll(hurtArcs, a => a.GetComponent<CanvasGroup>());
         }
 
@@ -91,7 +95,15 @@ namespace Game.UI
         {
             float dt = Time.deltaTime;
             float pixelsPerDegree = ScreenInfo.Size.y / canvas.scaleFactor / eye.fieldOfView;
-            float gap = 5f + rifle.Spread * pixelsPerDegree;
+            float ready = autoShoot.Ready;
+            float gap = (5f + rifle.Spread * pixelsPerDegree) * Mathf.Lerp(1f, 0.6f, ready);
+            if (!Mathf.Approximately(ready, shownReady))
+            {
+                // The crosshair closes and turns amber just before auto shoot fires
+                shownReady = ready;
+                foreach (Image bar in crossInk) bar.color = Color.Lerp(Color.white, Got, ready);
+                dot.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, 1.7f, ready);
+            }
             crossBars[0].anchoredPosition = new Vector2(gap, 0f);
             crossBars[1].anchoredPosition = new Vector2(0f, gap);
             crossBars[2].anchoredPosition = new Vector2(-gap, 0f);

@@ -19,7 +19,7 @@ namespace Game.Weapons
         IWeaponInput input;
         float wait, bloom, sinceShot = 10f, reloadLength, reloadClock;
         int burst;
-        bool triggerHeld;
+        bool triggerHeld, fireHeld, sprintAtStart, waitForSprintEnd;
 
         public WeaponSettings Settings => settings;
         public Ammo Ammo { get; private set; }
@@ -30,6 +30,8 @@ namespace Game.Weapons
         /// <summary>0 to 1 during a reload.</summary>
         public float ReloadPart => Reloading ? reloadClock / reloadLength : 0f;
         public bool EmptyReload { get; private set; }
+        /// <summary>Auto shoot holds the trigger. The fire button always works too.</summary>
+        public bool AutoPull { get; set; }
         public float SinceShot => sinceShot;
         public float Spread => Mathf.Lerp(settings.hipSpread + settings.moveSpread * Mathf.Clamp01(motor.PlanarSpeed / motor.Settings.walkSpeed), settings.aimSpread, Aim) + bloom * Mathf.Lerp(1f, 0.25f, Aim);
 
@@ -65,6 +67,7 @@ namespace Game.Weapons
             if (sinceShot > settings.patternReset) burst = 0;
 
             UpdateReload(dt);
+            MayCancelReload();
             if (input.AimPressed) Aiming = !Aiming;
             if (input.ReloadPressed) TryReload();
             UpdateTrigger(dt);
@@ -78,7 +81,7 @@ namespace Game.Weapons
 
         void UpdateTrigger(float dt)
         {
-            bool pull = input.Fire && motor.Current != PlayerMotor.Stance.Vault;
+            bool pull = (input.Fire || AutoPull) && motor.Current != PlayerMotor.Stance.Vault;
             wait -= dt;
             if (!pull || Reloading)
             {
@@ -93,7 +96,7 @@ namespace Game.Weapons
                 {
                     wait = 0f;
                     if (!triggerHeld) DryFired?.Invoke();
-                    TryReload();
+                    if (ShootingChoice.Reloading != ShootingChoice.Reload.Off) TryReload();
                     break;
                 }
                 wait += 60f / settings.roundsPerMinute;
@@ -148,7 +151,26 @@ namespace Game.Weapons
             EmptyReload = Ammo.InGun == 0;
             reloadLength = EmptyReload ? settings.emptyReloadTime : settings.reloadTime;
             reloadClock = 0f;
+            sprintAtStart = motor.Sprinting;
             ReloadStarted?.Invoke(EmptyReload);
+        }
+
+        /// <summary>From auto reload. Not right after a shot, and not when the player has just stopped a reload by running.</summary>
+        public void ReloadByItself()
+        {
+            if (!waitForSprintEnd && (Ammo.InGun == 0 || sinceShot > 1f)) TryReload();
+        }
+
+        /// <summary>A new press of the fire button or a new sprint stops a reload while there are rounds in the gun. An empty gun goes on reloading.</summary>
+        void MayCancelReload()
+        {
+            bool pressed = input.Fire && !fireHeld, sprinting = motor.Sprinting;
+            fireHeld = input.Fire;
+            sprintAtStart &= sprinting;
+            waitForSprintEnd &= sprinting;
+            if (!Reloading || Ammo.InGun == 0 || !pressed && (!sprinting || sprintAtStart)) return;
+            reloadLength = 0f;
+            waitForSprintEnd = sprinting;
         }
 
         void UpdateReload(float dt)
