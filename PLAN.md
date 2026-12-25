@@ -2,6 +2,31 @@
 
 Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story are in `CLAUDE.md`.
 
+## Studio upgrade: order of work now
+
+From 2026-12-25 the steps of `docs/STUDIO_UPGRADE.md` replace the old phases below. What the old phases built stays.
+
+| Step | Build | State |
+|---|---|---|
+| A | Research, `DESIGN.md`, `REVIEW.md` | Done |
+| B | Feel test: one room, one rifle, one guard | Being built, then a phone test decides |
+| C | Guard senses, alarms, cameras, tablet, binoculars | - |
+| D | Beauty corner, 20 by 20 m | - |
+| E | Mission 1 complete | - |
+| F | All weapons, workbench, range | - |
+| G | Survival, menus, saves, store files. Release 1 | - |
+| H | Online version 1 | - |
+| I | Missions 2 to 6 | - |
+| J | Online version 2 | - |
+
+### Step B, thinking first
+- Professional work: a plain room where nothing hides a bad feel. Distances are written on the floor, so a remark can be exact.
+- It can go wrong if the room feels different from the mission. So it uses the same player, rifle and guard, made by the same scripts.
+- Room: 10, 20 and 30 m targets that fall and stand up again, low and high cover, one patrolling guard who notices slowly and can be lost again, steps and a slide lane.
+- Skills: weapon-feel, portrait-shooter-controls, enemy-ai, unity-scene-builder, unity-batch-build, studio-review.
+
+## Old phases
+
 | Phase | Build | Check | State |
 |---|---|---|---|
 | 0 | Tools, project, empty APK | Empty URP project builds an APK | Built, phone test left |
