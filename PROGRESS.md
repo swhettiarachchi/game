@@ -30,7 +30,13 @@ Cost of a view, counted on the PC (`Logs/view-cost.csv`). Budget: 150 draw calls
 - After Phase 2 (simple box shadows, one shadow body for each soldier, joined halos): forest 187 / 274k portrait and 293 / 419k landscape, yard 150 / 164k and 203 / 258k, escape 204 / 268k and 238 / 312k, roof 124 / 121k and 150 / 146k. Triangles are inside the budget except landscape forest and escape. Draw calls are still over it in the forest, at the escape and in the landscape yard.
 
 Tests: Edit Mode 38 of 38, Play Mode 37 of 37 (after Phase 2). Tests run without sound.
-Build: `unity/Builds/phase2.apk`, 65 MB. Never run on a phone.
+Build: `unity/Builds/phase2.apk`, 65 MB. First run on a phone below.
+
+First phone run, 2026-12-25: Samsung Galaxy M04 (4 GB RAM, PowerVR GE8320, 720x1600, Android 14). This is weaker than the 6 GB target phone.
+- Installs, starts in 1.8 s, no errors in the log, looks like the editor pictures (`Screenshots/phone/start.png`). Memory 456 MB.
+- **17 FPS standing at the start in portrait** (104 frames, typical frame 50 ms). Too slow. The goal is never under 30 on low.
+- There is only one quality level (`URP_Medium`: full resolution, 4x MSAA, HDR, soft 2048 shadows). Low, High, dynamic resolution and first-launch detection are not built.
+- Not measured: landscape, a fight, heat over time, whether the processor or the graphics chip is the limit.
 
 ## Earlier: first film look
 
@@ -72,7 +78,7 @@ Bugs fixed in Phase 1
 
 ## Next
 
-1. User connects a phone with USB debugging. Install `unity/Builds/phase2.apk`, do the hand tests in both directions, measure frame rate.
+1. Make a Low quality level with automatic choice and dynamic resolution, and measure again on the Galaxy M04. The user does the hand tests in both directions.
 2. Tune the rifle and the enemies from what the user says.
 3. Phase 3: other weapons, grenade, rusher, sniper, heavy, ragdoll.
 4. Bring the landscape views in the forest and at the escape under budget.
