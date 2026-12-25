@@ -1,6 +1,6 @@
 # Runs Unity in batch mode and summarises its log.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|Test|PlayTest|Apk
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','PlayTest','Apk')][string]$Action, [double]$MinFreeGB = 3)
+# Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|Test|PlayTest|Apk|Triangles
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','PlayTest','Apk','Triangles')][string]$Action, [double]$MinFreeGB = 3)
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -31,6 +31,7 @@ switch ($Action) {
     'Shots'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.Screenshots.Capture' }
     'Test'    { $unityArgs += '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$repo\Logs\tests.xml`"" }
     'PlayTest' { $unityArgs += '-runTests', '-testPlatform', 'PlayMode', '-testResults', "`"$repo\Logs\playtests.xml`"" }
+    'Triangles' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SceneryCombiner.Report' }
     'Apk'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.DevelopmentApk' }
 }
 $process = Start-Process $editor -ArgumentList $unityArgs -PassThru -NoNewWindow

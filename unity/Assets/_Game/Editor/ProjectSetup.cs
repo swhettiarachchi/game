@@ -72,9 +72,8 @@ namespace Game.EditorTools
             EditorUtility.SetDirty(rendererData);
             pipeline.supportsHDR = true;
             pipeline.msaaSampleCount = 4;
-            pipeline.shadowDistance = 85f;
-            pipeline.shadowCascadeCount = 2;
-            pipeline.cascade2Split = 0.22f;
+            pipeline.shadowDistance = 48f;
+            pipeline.shadowCascadeCount = 1;
             pipeline.mainLightShadowmapResolution = 2048;
             pipeline.shadowDepthBias = 0.8f;
             pipeline.shadowNormalBias = 0.6f;

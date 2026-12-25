@@ -412,9 +412,12 @@ namespace Game.EditorTools
         /// <summary>Hills and peaks all round the base, lower where the sun comes over.</summary>
         public void Mountains()
         {
-            Place("Mountains", () =>
+            // Cut like a cake, so the slices behind the player are not drawn
+            const int slices = 10, spokes = 340, rings = 64, perSlice = spokes / slices;
+            for (int slice = 0; slice < slices; slice++) { int first = slice * perSlice; Place($"Mountains {slice}", () => Slice(first), "Mountain", Vector3.zero, 0f, null, false); }
+
+            static MeshKit Slice(int first)
             {
-                const int spokes = 340, rings = 64;
                 var k = new MeshKit();
                 var p = new Vector3[(spokes + 1) * (rings + 1)];
                 for (int r = 0; r <= rings; r++)
@@ -425,7 +428,7 @@ namespace Game.EditorTools
                         p[r * (spokes + 1) + s] = new Vector3(x, Land(x, z), z);
                     }
                 for (int r = 0; r <= rings; r++)
-                    for (int s = 0; s <= spokes; s++)
+                    for (int s = first; s <= first + perSlice; s++)
                     {
                         Vector3 here = p[r * (spokes + 1) + s];
                         Vector3 right = p[r * (spokes + 1) + (s + 1) % spokes] - p[r * (spokes + 1) + (s + spokes - 1) % spokes];
@@ -433,13 +436,15 @@ namespace Game.EditorTools
                         k.Point(here, Vector3.Cross(outward, right).normalized);
                     }
                 for (int r = 0; r < rings; r++)
-                    for (int s = 0; s < spokes; s++)
+                    for (int s = 0; s < perSlice; s++)
                     {
-                        int i = r * (spokes + 1) + s, up = i + spokes + 1;
+                        int full = r * (spokes + 1) + first + s;
+                        if (p[full].y < -0.69f && p[full + 1].y < -0.69f && p[full + spokes + 1].y < -0.69f && p[full + spokes + 2].y < -0.69f) continue; // hidden under the yard
+                        int i = r * (perSlice + 1) + s, up = i + perSlice + 1;
                         k.Index(i, up, up + 1); k.Index(i, up + 1, i + 1);
                     }
                 return k;
-            }, "Mountain", Vector3.zero, 0f, null, false);
+            }
         }
 
         static float Land(float x, float z)
@@ -557,7 +562,8 @@ namespace Game.EditorTools
                 int shape = random.Next(4);
                 float size = Range(0.8f, 1.35f), turn = Range(0f, 360f);
                 bool near = Abs(x) < 60f && z > -20f;
-                Place($"Pine {shape}", () => Props.Pine(9f, shape + 3), "Pine", at, turn, null, near, size);
+                bool far = Abs(x) > 58f || z > 185f || z < -20f; // never seen from close, so half the triangles are enough
+                Place(far ? $"Far pine {shape}" : $"Pine {shape}", () => Props.Pine(9f, shape + 3, far ? 6 : 9, far ? 7 : 10), "Pine", at, turn, null, near, size);
                 Place("Trunk", () => { var k = new MeshKit(); k.Tube(Vector3.zero, new Vector3(0f, 7f, 0f), 0.2f, 0.05f, 7, false); return k; }, "Bark", at, turn, null, false, size);
                 if (solid) Solid(at + Vector3.up * 2f, new Vector3(0.45f, 4f, 0.45f));
             }

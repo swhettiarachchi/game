@@ -121,7 +121,7 @@ namespace Game.EditorTools
         /// <summary>A rock that fills its box, with broken faces and soft normals.</summary>
         public static MeshKit Rock(float w, float h, float d, int seed)
         {
-            const int n = 14;
+            const int n = 10;
             var k = new MeshKit();
             var place = new Dictionary<Vector3Int, int>();
             var points = new List<Vector3>();
@@ -173,11 +173,10 @@ namespace Game.EditorTools
             (PerlinNoise(p.x + o + 50f, p.y + 50f) + PerlinNoise(p.y + 50f, p.z + o + 50f) + PerlinNoise(p.z + 50f, p.x + o + 90f)) / 3f;
 
         /// <summary>Snowy pine: drooping rings of ragged branches.</summary>
-        public static MeshKit Pine(float height, int seed)
+        public static MeshKit Pine(float height, int seed, int tiers, int points)
         {
             var k = new MeshKit();
             var random = new System.Random(seed);
-            const int tiers = 11, points = 11;
             for (int t = 0; t < tiers; t++)
             {
                 float f = t / (float)(tiers - 1);

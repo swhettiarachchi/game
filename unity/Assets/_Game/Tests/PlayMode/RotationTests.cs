@@ -208,13 +208,14 @@ namespace Game.Tests
         /// <summary>Draw calls and triangles from the same places in both directions. The PC counts them, not a phone.</summary>
         [UnityTest] public IEnumerator MeasureBothDirections()
         {
-            var report = new StringBuilder("place,direction,draw calls,set pass,triangles\n");
+            var report = new StringBuilder("place,direction,draw calls,set pass,triangles,draw calls without shadow,triangles without shadow\n");
             (string name, Vector3 at, float turn)[] places =
             {
                 ("forest", new Vector3(0f, 0.1f, 5f), 338f), ("yard", new Vector3(-8f, 0.1f, 64f), 345f), ("yard east", new Vector3(8f, 0.1f, 64f), 300f),
                 ("roof", new Vector3(12f, 8.1f, 93f), 313f), ("escape", new Vector3(6f, 0.1f, 158f), 196f)
             };
             var body = motor.GetComponent<CharacterController>();
+            Light sun = RenderSettings.sun;
             using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
@@ -226,7 +227,11 @@ namespace Game.Tests
                     motor.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, turn, 0f));
                     body.enabled = true;
                     yield return Frames(10);
-                    report.AppendLine($"{name},{(size == Upright ? "portrait" : "landscape")},{draws.LastValue},{passes.LastValue},{triangles.LastValue}");
+                    report.Append($"{name},{(size == Upright ? "portrait" : "landscape")},{draws.LastValue},{passes.LastValue},{triangles.LastValue}");
+                    sun.shadows = LightShadows.None;
+                    yield return Frames(4);
+                    report.AppendLine($",{draws.LastValue},{triangles.LastValue}");
+                    sun.shadows = LightShadows.Soft;
                 }
             File.WriteAllText(Path.Combine(Application.dataPath, "../../Logs/view-cost.csv"), report.ToString());
             Debug.Log("[ViewCost]\n" + report);
