@@ -15,6 +15,9 @@ namespace Game.EditorTools
     {
         /// <summary>Compass direction and height of the low sun, matched to the reference pictures.</summary>
         public const float SunAzimuth = 330f, SunHeight = 7.5f;
+        /// <summary>Height of the block that lifts the radar dome above the roof, so it leads the skyline.</summary>
+        public const float DomeBlock = 3.6f;
+        public static readonly Vector3 TruckAt = new Vector3(3f, 0f, 87f), ForkliftAt = new Vector3(-17f, 0f, 76f);
         const string LibraryPath = ArtTextures.Folder + "/Meshes.asset", LookPath = ArtTextures.Folder + "/FilmLook.asset";
 
         readonly Transform root;
@@ -93,7 +96,10 @@ namespace Game.EditorTools
                 Lamp(at);
             foreach (Vector3 at in new[] { new Vector3(-39f, 0f, 43f), new Vector3(39f, 0f, 43f) }) Watchtower(at);
 
-            Gear.Helicopter(this, root, new Vector3(-31f, 25f, 122f), 118f);
+            Vehicles.AttackHelicopter(this, root, new Vector3(-27f, 26f, 118f), 112f);
+            Gear.Helicopter(this, root, new Vector3(-118f, 44f, 205f), 128f);
+            Vehicles.Truck(this, TruckAt, 0f);
+            Vehicles.Forklift(this, ForkliftAt, 155f);
             Fence();
             foreach (MapData.Block b in map.perimeterWalls)
             {
@@ -273,7 +279,21 @@ namespace Game.EditorTools
 
             // Radar dome on its drum
             MapData.Round d = b.dome;
-            var drum = new Vector3(d.x, d.y, d.z);
+            var drum = new Vector3(d.x, d.y + DomeBlock, d.z);
+            Place("Dome block", () =>
+            {
+                var k = new MeshKit();
+                const float h = DomeBlock;
+                k.Bevel(new Vector3(0f, h * 0.5f, 0f), new Vector3(12.4f, h, 11.4f), 0.08f);
+                k.Bevel(new Vector3(0f, h - 0.1f, 0f), new Vector3(12.9f, 0.26f, 11.9f), 0.04f);
+                foreach (float x in new[] { -5.9f, -2f, 2f, 5.9f }) foreach (int s in new[] { -1, 1 }) k.Bevel(new Vector3(x, h * 0.5f, s * 5.75f), new Vector3(0.7f, h, 0.4f), 0.05f);
+                foreach (float z in new[] { -5.3f, 0f, 5.3f }) foreach (int s in new[] { -1, 1 }) k.Bevel(new Vector3(s * 6.25f, h * 0.5f, z), new Vector3(0.4f, h, 0.7f), 0.05f);
+                return k;
+            }, "Concrete", new Vector3(d.x, d.y, d.z));
+            Place("Block windows", () => { var k = new MeshKit(); foreach (float x in new[] { -3.95f, 0f, 3.95f }) for (int i = 0; i < 2; i++) k.Box(new Vector3(x - 0.62f + i * 1.24f, 2.1f, -5.72f), new Vector3(1.1f, 0.9f, 0.06f)); return k; }, "WindowWarm", new Vector3(d.x, d.y, d.z), 0f, null, false);
+            Place("Block window bars", () => { var k = new MeshKit(); foreach (float x in new[] { -3.95f, 0f, 3.95f }) { foreach (float y in new[] { 1.6f, 2.1f, 2.6f }) k.Box(new Vector3(x, y, -5.76f), new Vector3(2.55f, y == 2.1f ? 0.05f : 0.11f, 0.12f)); foreach (float o in new[] { -1.24f, 0f, 1.24f }) k.Box(new Vector3(x + o, 2.1f, -5.76f), new Vector3(0.10f, 1.05f, 0.12f)); } return k; }, "DarkMetal", new Vector3(d.x, d.y, d.z));
+            Place("Block rail", () => { var k = new MeshKit(); Vector3 a = new Vector3(-6.2f, DomeBlock, -5.7f), b2 = new Vector3(6.2f, DomeBlock, -5.7f), c = new Vector3(6.2f, DomeBlock, 5.7f), e = new Vector3(-6.2f, DomeBlock, 5.7f); Props.Rail(k, a, b2, 1f); Props.Rail(k, b2, c, 1f); Props.Rail(k, c, e, 1f); Props.Rail(k, e, a, 1f); return k; }, "YellowRail", new Vector3(d.x, d.y, d.z));
+            Solid(new Vector3(d.x, d.y + DomeBlock * 0.5f, d.z), new Vector3(12.4f, DomeBlock, 11.4f));
             Place("Dome drum", () =>
             {
                 var k = new MeshKit();
@@ -328,10 +348,10 @@ namespace Game.EditorTools
         public void Rail(string name, Vector3 a, Vector3 b, float height) =>
             Place(name, () => { var k = new MeshKit(); Props.Rail(k, a, b, height); return k; }, "YellowRail", Vector3.zero);
 
-        void Solid(Vector3 centre, Vector3 size)
+        public void Solid(Vector3 centre, Vector3 size, float turn = 0f)
         {
             Transform t = Blockout.Group("Solid", root);
-            t.position = centre;
+            t.SetPositionAndRotation(centre, Quaternion.Euler(0f, turn, 0f));
             t.gameObject.AddComponent<BoxCollider>().size = size;
             t.gameObject.isStatic = true;
         }
@@ -440,6 +460,58 @@ namespace Game.EditorTools
             return -0.7f + hills * Lerp(1f, 0.6f, far) + Pow(ridge / 1.85f, 2.1f) * 205f * far * gate;
         }
 
+        /// <summary>The rocky ridge south of the start: opening shot, menu and store picture.</summary>
+        public void Ridge()
+        {
+            Place("Ridge", () =>
+            {
+                const int nx = 64, nz = 44;
+                var k = new MeshKit();
+                for (int j = 0; j <= nz; j++)
+                    for (int i = 0; i <= nx; i++)
+                    {
+                        float x = Lerp(-34f, 34f, i / (float)nx), z = Lerp(-22f, 22f, j / (float)nz);
+                        var slope = new Vector3(Up(x - 0.4f, z) - Up(x + 0.4f, z), 0.8f, Up(x, z - 0.4f) - Up(x, z + 0.4f));
+                        k.Point(new Vector3(x, Up(x, z), z), slope.normalized);
+                    }
+                for (int j = 0; j < nz; j++)
+                    for (int i = 0; i < nx; i++)
+                    {
+                        int a = j * (nx + 1) + i, b = a + nx + 1;
+                        k.Index(a, b, b + 1); k.Index(a, b + 1, a + 1);
+                    }
+                return k;
+            }, "Rock", RidgeTop - Vector3.up * RidgeTop.y);
+            foreach (var (x, z, turn, size) in new[] { (0.9f, 5.0f, 21f, 0.26f), (-6.6f, 8.4f, 75f, 0.34f), (2.4f, 6.4f, 132f, 0.34f), (6.8f, 7.5f, 53f, 0.6f) })
+                Place($"Rock {(int)turn % 5}", () => Props.Rock(6.5f, 3.1f, 4.4f, (int)turn % 5 + 1), "Rock", new Vector3(RidgeTop.x + x, Up(x, z) - 0.35f, RidgeTop.z + z), turn, null, true, size);
+            Place("Ridge barrier", () => Props.Barrier(2.4f, 1.1f, 0.8f), "BarrierStriped", new Vector3(RidgeTop.x - 4.1f, Up(-4.1f, 7.6f) - 0.2f, RidgeTop.z + 7.6f), 24f);
+            foreach (var (x, z) in new[] { (0.35f, 4.2f), (0.8f, 4.0f), (3.2f, 5.0f), (-3.6f, 4.6f), (1.5f, 5.6f) })
+                Place("Dry bush", () =>
+                {
+                    var k = new MeshKit();
+                    var r = new System.Random(77);
+                    for (int i = 0; i < 15; i++) Grow(Vector3.zero, new Vector3((float)r.NextDouble() - 0.5f, 1.1f, (float)r.NextDouble() - 0.5f).normalized, 0.34f, 0.011f, 3);
+                    return k;
+                    void Grow(Vector3 from, Vector3 way, float length, float thick, int left)
+                    {
+                        Vector3 to = from + way * length * (0.6f + (float)r.NextDouble() * 0.6f);
+                        k.Tube(from, to, thick, thick * 0.6f, 4, false);
+                        if (left <= 0) return;
+                        for (int c = 0; c < (left == 3 ? 1 : 2); c++) Grow(to, (way + new Vector3((float)r.NextDouble() - 0.5f, (float)r.NextDouble() * 0.3f, (float)r.NextDouble() - 0.5f) * 1.2f).normalized, length * 0.72f, thick * 0.6f, left - 1);
+                    }
+                }, "Bark", new Vector3(RidgeTop.x + x, Up(x, z) - 0.05f, RidgeTop.z + z), x * 90f, null, false);
+
+            static float Up(float x, float z)
+            {
+                float mound = Exp(-(x * x) / 300f - (z < 0f ? z * z / 260f : z * z / 210f));
+                float rough = (PerlinNoise(x * 0.55f + 31f, z * 0.55f + 57f) - 0.5f) * 0.9f + (PerlinNoise(x * 0.16f + 3f, z * 0.16f + 7f) - 0.5f) * 2.4f;
+                return RidgeTop.y * mound + rough * mound - (1f - mound) * 1.6f;
+            }
+        }
+
+        /// <summary>Where a person stands on the ridge.</summary>
+        public static readonly Vector3 RidgeTop = new Vector3(3f, 11f, -26f);
+
         public void Forest()
         {
             var taken = new List<Vector3>();
@@ -449,6 +521,7 @@ namespace Game.EditorTools
                 float x = Range(-112f, 112f), z = Range(-62f, 214f);
                 bool inside = Abs(x) < 43f && z > -4f && z < 170f;
                 if (inside || Near(x, z, 3.4f)) continue;
+                if (Abs(x + 2f) < 24f && z < 0f) continue; // the ridge keeps its open view
                 if (PerlinNoise(x * 0.04f + 5f, z * 0.04f + 5f) < 0.36f) continue;
                 Tree(x, z, Max(Land(x, z), -0.05f), false);
             }
@@ -465,6 +538,8 @@ namespace Game.EditorTools
                 bool blocked = false;
                 foreach (MapData.Block b in map.cover)
                     if (Abs(x - b.x) < b.w * 0.5f + 1.6f && Abs(z - b.z) < b.d * 0.5f + 1.6f) blocked = true;
+                float fromRidge = z - RidgeTop.z; // keep the middle of the ridge view open, so the base can be seen
+                if (Abs(x - RidgeTop.x + fromRidge * 0.25f) < 7f) blocked = true;
                 if (blocked) continue;
                 Tree(x, z, 0f, true);
                 added++;
@@ -544,14 +619,14 @@ namespace Game.EditorTools
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.LookRotation(-ToSun);
             sun.color = new Color(1f, 0.60f, 0.33f);
-            sun.intensity = 3.1f;
+            sun.intensity = 2.5f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.97f;
             RenderSettings.sun = sun;
             RenderSettings.skybox = ArtTextures.Sky(ToSun);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.50f, 0.56f, 0.74f);
-            RenderSettings.ambientEquatorColor = new Color(0.45f, 0.44f, 0.55f);
+            RenderSettings.ambientSkyColor = new Color(0.44f, 0.54f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.38f, 0.41f, 0.55f);
             RenderSettings.ambientGroundColor = new Color(0.24f, 0.26f, 0.34f);
             RenderSettings.fog = false; // the surface shader adds its own layered haze
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;

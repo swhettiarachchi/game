@@ -16,6 +16,10 @@ Made from the ten images in `references/`. Hex values are measured from the imag
 | 08_interior_radar-control-room | Desks, radar screens, broken window | Command building |
 | 09_yard_main-gameplay-target | Yard, clear view of hands, gun, light, cover | **Main gameplay target** |
 | 10_base_overview-from-hill | Whole base from the hill | Skyline, menu background |
+| 11_vehicle_attack-helicopter | Attack helicopter | Mood and level of detail only. It is close to a real product, so ours has its own outline |
+| 12, 13, 14_ridge_soldier-* | Soldier on the ridge above the base | Opening shot, menu, loading screen. Camera "11_ridge" |
+| 15_enemies_squad-advance | **Enemy squad** (told by the user) | Enemy models and group staging |
+| 16_allied_squad-advance | **Allied squad** (told by the user) | Player team models, two transport helicopters |
 
 ## Colours
 
@@ -61,10 +65,12 @@ Heavy stepped concrete blocks with one white geodesic dome above them. The dome 
 | Rusher | Hood, scarf, rolled sleeves, light vest |
 | Sniper | Ragged white cape, long rifle |
 | Heavy | Wide armour plates, full face mask, box-fed gun |
-| Player team | Green-grey camouflage, backpack, **no red** |
+| Allied squad | Light grey-green camouflage, helmet, amber goggles, grey half mask, green chest rig, backpack with radio antenna, **no red** |
+| Enemy squad | Near-black clothes and gear, red bands on both arms, hood and scarf or dark helmet |
 
 ## Change, do not copy
 
+- Arm patches in image 16: use our own plain shape.
 - The rifle, holographic sight and helicopter in the images look close to real products. Ours need their own outlines.
 - The dark red banner in image 03: use a plain cloth without a symbol.
 

@@ -33,6 +33,6 @@ Material:
     m_Colors:
     - _IndoorMax: {r: 18, g: 8, b: 120, a: 0}
     - _IndoorMin: {r: -18, g: -1, b: 90, a: 0}
-    - _Tint: {r: 6, g: 2.1, b: 0.5, a: 1}
+    - _Tint: {r: 3.4, g: 0.95, b: 0.18, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

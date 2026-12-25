@@ -20,7 +20,11 @@ namespace Game.EditorTools
             ("07_roof", new Vector3(12f, 9.66f, 93f), new Vector3(-8f, 11f, 112f)),
             ("08_escape", new Vector3(-2f, 1.66f, 124f), new Vector3(0f, 1.5f, 152f)),
             ("09_escape_look_back", new Vector3(6f, 1.66f, 160f), new Vector3(-6f, 8f, 118f)),
-            ("10_overview", new Vector3(-55f, 55f, -25f), new Vector3(0f, 0f, 80f))
+            ("10_overview", new Vector3(-55f, 55f, -25f), new Vector3(0f, 0f, 80f)),
+            ("11_ridge", Scenery.RidgeTop + new Vector3(0f, 1.9f, 0f), Scenery.RidgeTop + new Vector3(-15.2f, -4.6f, 45f)),
+            ("12_truck", Scenery.TruckAt + new Vector3(-5.5f, 1.8f, -5.5f), Scenery.TruckAt + new Vector3(0f, 1.3f, 0f)),
+            ("13_forklift", Scenery.ForkliftAt + new Vector3(3.2f, 1.6f, -3.6f), Scenery.ForkliftAt + new Vector3(0f, 1.1f, 0f)),
+            ("14_attack_helicopter", new Vector3(-14f, 19f, 96f), new Vector3(-27f, 26f, 118f))
         };
 
         public static void Capture()
@@ -46,7 +50,8 @@ namespace Game.EditorTools
             GameObject.Find("Rifle").SetActive(false);
             foreach (var (name, position, lookAt) in Shots)
             {
-                rifle.SetActive(!name.StartsWith("10"));
+                camera.fieldOfView = name.StartsWith("11") ? 64f : 78f; // the ridge shot uses a longer lens, like a film camera
+                rifle.SetActive(!name.StartsWith("1"));
                 holder.transform.position = position;
                 holder.transform.LookAt(lookAt);
                 snow.position = position + holder.transform.forward * 7f + Vector3.up * 5f;
@@ -55,7 +60,8 @@ namespace Game.EditorTools
                 RenderTexture.active = target;
                 picture.ReadPixels(new Rect(0, 0, 1080, 2400), 0, 0);
                 picture.Apply();
-                File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
+                byte[] png = picture.EncodeToPNG();
+                Retry.Write(() => File.WriteAllBytes(Path.Combine(folder, name + ".png"), png));
             }
             RenderTexture.active = null;
             camera.targetTexture = null;

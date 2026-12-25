@@ -10,7 +10,7 @@ namespace Game.EditorTools
         static readonly Quaternion AlongZ = Quaternion.identity;
 
         /// <summary>A smooth skin through oval rings. Each ring is centre, half width, half height, squareness.</summary>
-        static void Loft(MeshKit k, (Vector3 c, float w, float h, float square)[] rings, int sides, float fold = 0f, int seed = 0)
+        public static void Loft(MeshKit k, (Vector3 c, float w, float h, float square)[] rings, int sides, float fold = 0f, int seed = 0)
         {
             var p = new Vector3[rings.Length, sides + 1];
             for (int r = 0; r < rings.Length; r++)
@@ -56,7 +56,7 @@ namespace Game.EditorTools
             Ball(k, joints[0], width);
         }
 
-        static void Ball(MeshKit k, Vector3 centre, float radius)
+        public static void Ball(MeshKit k, Vector3 centre, float radius)
         {
             const int rings = 6, sides = 10;
             int first = -1;

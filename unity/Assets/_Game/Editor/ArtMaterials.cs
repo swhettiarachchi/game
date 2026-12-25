@@ -53,6 +53,9 @@ namespace Game.EditorTools
             ["Sleeve"] = new Look { Colour = "59604A", Stain = "343A2C", ChipColour = "2A2B22", Tiling = 2.2f, StainAmount = 0.9f, Chip = 0.62f, Bump = 0.55f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["HeliBody"] = new Look { Colour = "3B4038", Stain = "24261F", ChipColour = "1E1C1A", Tiling = 0.8f, StainAmount = 0.7f, Chip = 0.2f, Bump = 0.15f, Smooth = 0.42f, Metal = 0.25f, Snow = 0f, Local = 1f },
             ["HeliGlass"] = new Look { Colour = "11151B", Stain = "0A0B0E", Tiling = 0.5f, StainAmount = 0.2f, Bump = 0f, Smooth = 0.94f, Metal = 0.3f, Snow = 0f, Local = 1f },
+            ["TruckPaint"] = Paint("454B36"),
+            ["ForkliftPaint"] = Paint("B07A1C"),
+            ["Canvas"] = new Look { Colour = "565B44", Stain = "33372A", Tiling = 0.9f, StainAmount = 0.8f, Bump = 0.7f, Smooth = 0.12f, Snow = 0.8f },
             ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
             ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 1.6f, Snow = 0f, StainAmount = 0.6f },
             ["LampCold"] = new Look { Colour = "DCE8FF", Emission = "D6E6FF", Glow = 4.5f, Snow = 0f, StainAmount = 0f },
@@ -114,7 +117,7 @@ namespace Game.EditorTools
             Glow("RadarScreen", new Color(0.16f, 0.95f, 0.38f) * 1.1f, 2);
             Particle("SnowFlake", new Color(0.86f, 0.89f, 0.98f, 0.85f), 0f, masks, b);
             Particle("Smoke", Color.white, 1f, masks, b);
-            Particle("Fire", new Color(6f, 2.1f, 0.5f, 1f), 1f, masks, b);
+            Particle("Fire", new Color(3.4f, 0.95f, 0.18f, 1f), 1f, masks, b);
         }
 
         public static Material Asset(string name, string shader)

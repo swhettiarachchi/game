@@ -93,7 +93,8 @@ namespace Game.EditorTools
             picture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             picture.Apply();
             RenderTexture.active = null;
-            File.WriteAllBytes(path, picture.EncodeToPNG());
+            byte[] png = picture.EncodeToPNG();
+            Retry.Write(() => File.WriteAllBytes(path, png));
             Object.DestroyImmediate(picture);
             Object.DestroyImmediate(target);
             Object.DestroyImmediate(bake);
@@ -139,7 +140,8 @@ namespace Game.EditorTools
             Directory.CreateDirectory(Folder);
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             texture.SetPixels(pixels);
-            File.WriteAllBytes(path, texture.EncodeToPNG());
+            byte[] png = texture.EncodeToPNG();
+            Retry.Write(() => File.WriteAllBytes(path, png));
             Object.DestroyImmediate(texture);
         }
 

@@ -39,6 +39,7 @@ namespace Game.EditorTools
             scenery.Yard();
             scenery.Building();
             scenery.Mountains();
+            scenery.Ridge();
             scenery.Forest();
             Scenery.Light(world);
             BakeNavMesh(world);
@@ -171,8 +172,8 @@ namespace Game.EditorTools
 
             // Radar dome on its drum
             MapData.Round dome = b.dome;
-            kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Hidden);
-            kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), Hidden);
+            kit.Shape(PrimitiveType.Cylinder, root, "Dome drum", new Vector3(dome.x, dome.y + Scenery.DomeBlock + 1f, dome.z), new Vector3(dome.radius * 1.5f, 1f, dome.radius * 1.5f), Hidden);
+            kit.Shape(PrimitiveType.Sphere, root, "Radar dome", new Vector3(dome.x, dome.y + Scenery.DomeBlock + 5.5f, dome.z), Vector3.one * (dome.radius * 2f), Hidden);
         }
 
         static void Lamp(Transform parent, Vector3 position)
@@ -225,8 +226,11 @@ namespace Game.EditorTools
             surface.overrideVoxelSize = true;
             surface.voxelSize = 0.1f; // fine enough for 1.6 m doors
             surface.BuildNavMesh();
-            AssetDatabase.DeleteAsset(NavMeshPath);
-            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            Retry.Write(() =>
+            {
+                AssetDatabase.DeleteAsset(NavMeshPath);
+                AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            });
         }
     }
 }
