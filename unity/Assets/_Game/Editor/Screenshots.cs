@@ -22,9 +22,6 @@ namespace Game.EditorTools
             ("09_escape_look_back", new Vector3(6f, 1.66f, 160f), new Vector3(-6f, 8f, 118f)),
             ("10_overview", new Vector3(-55f, 55f, -25f), new Vector3(0f, 0f, 80f)),
             ("11_ridge", Scenery.RidgeTop + new Vector3(0f, 1.9f, 0f), Scenery.RidgeTop + new Vector3(-15.2f, -4.6f, 45f)),
-            ("12_truck", Scenery.TruckAt + new Vector3(-5.5f, 1.8f, -5.5f), Scenery.TruckAt + new Vector3(0f, 1.3f, 0f)),
-            ("13_forklift", Scenery.ForkliftAt + new Vector3(3.2f, 1.6f, -3.6f), Scenery.ForkliftAt + new Vector3(0f, 1.1f, 0f)),
-            ("14_attack_helicopter", new Vector3(-14f, 19f, 96f), new Vector3(-27f, 26f, 118f)),
             ("15_allied_squad", Soldiers.AlliedAt + new Vector3(-1.1f, 1.05f, 3.5f), Soldiers.AlliedAt + new Vector3(0.1f, 1.30f, 0f)),
             ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f))
         };

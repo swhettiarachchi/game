@@ -78,6 +78,70 @@ namespace Game.EditorTools
             ["LampRed"] = new Look { Colour = "FF4030", Emission = "FF2818", Glow = 6f, Snow = 0f, StainAmount = 0f },
         };
 
+        /// <summary>Real scans under the old names. Metres is the size of one picture on the wall.</summary>
+        sealed class Scan
+        {
+            public string From; public float Metres, Fade, Snow = 1f, Damp, Dull, Metal; public Color Tint = Color.white; public bool Ground;
+        }
+
+        static readonly Dictionary<string, Scan> Scanned = new Dictionary<string, Scan>
+        {
+            ["Ground"] = new Scan { From = "asphalt_snow", Metres = 2f, Fade = 0.6f, Tint = new Color(0.80f, 0.84f, 0.88f), Ground = true },
+            ["Mountain"] = new Scan { From = "rock_face_03", Metres = 26f, Fade = 0.8f, Tint = new Color(0.62f, 0.66f, 0.74f), Snow = 1.25f, Dull = 0.7f },
+            ["Rock"] = new Scan { From = "rock_face_03", Metres = 3.5f, Fade = 0.75f, Tint = new Color(0.72f, 0.76f, 0.82f), Snow = 0.95f, Dull = 0.5f },
+            ["Concrete"] = new Scan { From = "concrete_wall_008", Metres = 3f, Fade = 0.7f, Tint = new Color(0.80f, 0.84f, 0.90f), Damp = 0.9f },
+            ["ConcreteYard"] = new Scan { From = "concrete_wall_007", Metres = 2.16f, Fade = 0.45f, Tint = new Color(0.88f, 0.91f, 0.95f), Damp = 0.9f },
+            ["WallBlocks"] = new Scan { From = "concrete_wall_007", Metres = 2.16f, Fade = 0.45f, Tint = new Color(0.88f, 0.91f, 0.95f), Damp = 0.9f },
+            ["Apron"] = new Scan { From = "asphalt_snow", Metres = 2f, Fade = 0.6f, Tint = new Color(0.80f, 0.84f, 0.88f), Snow = 0.5f },
+            ["Interior"] = new Scan { From = "painted_plaster_wall", Metres = 3f, Fade = 0.5f, Tint = new Color(0.50f, 0.55f, 0.58f), Snow = 0f },
+            ["Floor"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0f },
+            ["Stairs"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.5f, 1.5f, 1.5f), Snow = 0f },
+            ["PadBase"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.45f },
+            ["Dome"] = new Scan { From = "painted_plaster_wall", Metres = 4f, Fade = 0.7f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.8f },
+            ["ContainerRed"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.52f, 0.20f, 0.16f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+            ["ContainerOlive"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.34f, 0.37f, 0.30f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+            ["ContainerBlue"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.34f, 0.42f, 0.50f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
+        };
+
+        static readonly Dictionary<string, (Color tint, float fade, float snow, float dull)> Things = new Dictionary<string, (Color, float, float, float)>
+        {
+            ["old_military_crate"] = (new Color(0.52f, 0.54f, 0.54f), 0.35f, 0.52f, 0f),
+            ["wooden_military_crate"] = (new Color(0.62f, 0.62f, 0.62f), 0.45f, 0.62f, 0f),
+            ["concrete_road_barrier_02"] = (new Color(0.66f, 0.69f, 0.72f), 0.6f, 0.8f, 0f),
+            ["boulder_01"] = (new Color(0.80f, 0.84f, 0.90f), 0.7f, 0.95f, 0.4f),
+            ["namaqualand_boulder_04"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
+            ["namaqualand_boulder_05"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
+            ["flood_lights"] = (Color.white, 0.2f, 0.6f, 0f),
+            ["portable_generator"] = (new Color(0.75f, 0.75f, 0.75f), 0.4f, 0.6f, 0f),
+            ["covered_car"] = (new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.9f, 0f),
+        };
+
+        static void WriteScans(MapData.Building b, Texture2D ground, Rect area)
+        {
+            Material snow = Scans.Surface("snow_02", 2f);
+            foreach (var (name, scan) in Scanned)
+            {
+                Material m = Dress(name, Scans.Surface(scan.From, scan.Metres), scan.Tint, scan.Fade, scan.Snow, scan.Dull, scan.Metal);
+                m.SetFloat("_Tile", scan.Metres); m.SetFloat("_Damp", scan.Damp);
+                m.SetFloat("_Boxed", 1f); m.EnableKeyword("_BOXED");
+                m.SetFloat("_Grounded", scan.Ground ? 1f : 0f); if (scan.Ground) m.EnableKeyword("_GROUNDED");
+                m.SetTexture("_GroundMask", ground); m.SetVector("_MaskArea", new Vector4(area.x, area.y, area.width, area.height));
+            }
+            foreach (var (name, (tint, fade, lie, dull)) in Things) Dress("Scan " + name, Scans.Model(name), tint, fade, lie, dull, 1f).SetFloat("_Tile", 0f);
+
+            Material Dress(string name, Material from, Color tint, float fade, float lie, float dull, float metal)
+            {
+                Material m = Asset(name, "SilentRadar/Scanned");
+                m.shaderKeywords = Array.Empty<string>(); m.enableInstancing = true; m.renderQueue = 2000;
+                foreach (string map in new[] { "_BaseMap", "_BumpMap", "_MaskMap" }) m.SetTexture(map, from.GetTexture(map));
+                m.SetTexture("_SnowMap", snow.GetTexture("_BaseMap")); m.SetTexture("_SnowBump", snow.GetTexture("_BumpMap")); m.SetTexture("_SnowMask", snow.GetTexture("_MaskMap"));
+                m.SetColor("_Tint", tint); m.SetFloat("_Fade", fade); m.SetFloat("_Snow", lie); m.SetFloat("_Dull", dull); m.SetFloat("_Metal", metal);
+                m.SetVector("_IndoorMin", new Vector4(b.x[0] + 0.1f, -1f, b.z[0] + 0.1f)); m.SetVector("_IndoorMax", new Vector4(b.x[1] - 0.1f, b.roofY - 0.1f, b.z[1] - 0.1f));
+                EditorUtility.SetDirty(m);
+                return Cache[name] = m;
+            }
+        }
+
         static Look Paint(string colour) => new Look { Colour = colour, Stain = "2A2322", ChipColour = "4A2A1C", Tiling = 0.42f, StainAmount = 0.55f, Chip = 0.5f, Bump = 0.35f, Smooth = 0.42f, Metal = 0.15f, Drift = 0.9f };
 
         public static Material Get(string name) =>
@@ -90,8 +154,10 @@ namespace Game.EditorTools
             var area = new Rect(-60f, -20f, 120f, 205f);
             Texture2D ground = ArtTextures.GroundMask(map, area);
             MapData.Building b = map.building;
+            WriteScans(b, ground, area);
             foreach (var (name, look) in Looks)
             {
+                if (Scanned.ContainsKey(name)) continue;
                 Material m = Asset(name, "SilentRadar/Surface");
                 m.enableInstancing = true;
                 m.shaderKeywords = Array.Empty<string>();

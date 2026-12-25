@@ -61,6 +61,29 @@ namespace Game.EditorTools
         /// <summary>A light copy of a scan for things seen from afar or lying in numbers: near points are joined.</summary>
         public static Mesh Light(string name, int cells) => Light(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}/{name}.fbx").GetComponentInChildren<MeshFilter>().sharedMesh, cells, true);
 
+        /// <summary>All parts of a scanned model as one light mesh: longest side along x, foot at the origin.</summary>
+        public static Mesh Whole(string name, int cells, Func<string, bool> only = null)
+        {
+            var holder = new GameObject("scan");
+            try
+            {
+                Place(holder.transform, name, null, Vector3.zero, Vector3.zero, 1f, only ?? (_ => true));
+                MeshFilter[] parts = holder.GetComponentsInChildren<MeshFilter>();
+                var all = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                all.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToArray(), true, true);
+                Mesh light = all.triangles.Length / 3 > 1500 ? Light(all, cells, false) : all;
+                Vector3[] v = light.vertices, n = light.normals;
+                if (light.bounds.size.z > light.bounds.size.x) for (int i = 0; i < v.Length; i++) { v[i] = new Vector3(v[i].z, v[i].y, -v[i].x); n[i] = new Vector3(n[i].z, n[i].y, -n[i].x); }
+                light.vertices = v; light.RecalculateBounds();
+                Bounds b = light.bounds;
+                light.vertices = v.Select(p => p - new Vector3(b.center.x, b.min.y, b.center.z)).ToArray();
+                light.normals = n; light.RecalculateBounds(); light.RecalculateTangents();
+                Debug.Log($"[MapBuilder] {name}: {all.triangles.Length / 3} triangles, light copy {light.triangles.Length / 3}, {light.bounds.size:0.00}");
+                return light;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(holder); }
+        }
+
         /// <summary>A photographed sky as a skybox. Turn is in degrees.</summary>
         public static Material Sky(string name, float turn)
         {

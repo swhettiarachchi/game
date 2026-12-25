@@ -8,10 +8,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Floor
-  m_Shader: {fileID: 4800000, guid: b04a4f3f7b7079841bcf6eedd7707b94, type: 3}
+  m_Shader: {fileID: 4800000, guid: 3ca64e7da7b75d04abd6078a15668488, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _BOXED
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -23,6 +24,14 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 7a9a80232a2854d468a7db5791f39782, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 42968341d21164b42975a8e8f68a6f78, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Detail:
         m_Texture: {fileID: 2800000, guid: b64304b0960d71b4da07c79c28329219, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -43,28 +52,53 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: c0a2ac9849355f74f8b677943882cf43, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowBump:
+        m_Texture: {fileID: 2800000, guid: c05b434980b25be4a9d2c78e6037a700, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowMap:
+        m_Texture: {fileID: 2800000, guid: 6f3f88be01a0a274583b6103a45f5195, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowMask:
+        m_Texture: {fileID: 2800000, guid: 56e98f83d166c134f8a3a61badbba6a5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaToMask: 0
     - _BlendAxes: 0
+    - _Boxed: 1
     - _Bump: 0.25
     - _Chainlink: 0
     - _Chip: 0
     - _Cull: 2
+    - _Cutoff: 0.5
+    - _Damp: 0
     - _Drift: 0
+    - _Dull: 0
     - _Facets: 0
+    - _Fade: 0.4
     - _Gather: 0
     - _Gloss: 0
     - _Ground: 0
+    - _Grounded: 0
     - _Local: 0
     - _MapTiling: 0.4
     - _Mapped: 0
+    - _Metal: 0
     - _Metallic: 0
+    - _Painted: 0
     - _Panel: 0
     - _Smoothness: 0.72
     - _Snow: 0
     - _Stain: 0.9
     - _Stripe: 0
+    - _Tile: 2
     - _Tiling: 0.45
     m_Colors:
     - _BaseColor: {r: 0.24313726, g: 0.24705882, b: 0.25882354, a: 1}
@@ -74,5 +108,6 @@ Material:
     - _IndoorMin: {r: -17.9, g: -1, b: 90.1, a: 0}
     - _MaskArea: {r: -60, g: -20, b: 120, a: 205}
     - _StainColor: {r: 0.11372549, g: 0.11372549, b: 0.1254902, a: 1}
+    - _Tint: {r: 1.1, g: 1.12, b: 1.15, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

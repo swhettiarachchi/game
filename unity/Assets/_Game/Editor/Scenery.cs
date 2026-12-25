@@ -17,7 +17,6 @@ namespace Game.EditorTools
         public const float SunAzimuth = 330f, SunHeight = 7.5f;
         /// <summary>Height of the block that lifts the radar dome above the roof, so it leads the skyline.</summary>
         public const float DomeBlock = 3.6f;
-        public static readonly Vector3 TruckAt = new Vector3(3f, 0f, 87f), ForkliftAt = new Vector3(-17f, 0f, 76f);
         const string LibraryPath = ArtTextures.Folder + "/Meshes.asset", LookPath = ArtTextures.Folder + "/FilmLook.asset";
 
         readonly Transform root;
@@ -100,20 +99,29 @@ namespace Game.EditorTools
                 int kind = Abs(RoundToInt(b.x * 3f + b.z * 7f));
                 if (b.kind == "high rock")
                 {
-                    int shape = kind % 5;
-                    Place($"Rock {shape}", () => Props.Rock(6.5f, 3.1f, 4.4f, shape + 1), "Rock", at, turn + (kind % 2) * 180f);
+                    string stone = new[] { "boulder_01", "namaqualand_boulder_04", "namaqualand_boulder_05" }[kind % 3];
+                    Scan(stone, stone == "boulder_01" ? 9 : 14, at + Vector3.down * 0.35f, turn + (kind % 2) * 180f, new Vector3(6.9f, 3.5f, 4.9f));
                 }
                 else if (b.kind == "barrier" && kind % 4 != 0)
-                    Place("Road barrier", () => Props.Barrier(length, b.h, depth), kind % 3 == 0 ? "BarrierStriped" : "Barrier", at, turn);
+                    Scan("concrete_road_barrier_02", 14, at, turn + (kind % 2) * 180f, new Vector3(length, b.h, depth));
                 else if (b.kind == "barrier")
                 {
-                    Place("Low pallet", () => Props.Pallet(2.4f, 0.8f), "Wood", at, turn);
-                    Place("Low case", () => Props.Crate(1.18f, 0.95f, 0.78f), "Crate", at + Turn(-0.6f, 0.15f, turn), turn);
-                    Place("Low case", null, "Crate", at + Turn(0.6f, 0.15f, turn), turn + 180f);
+                    foreach (int s in new[] { -1, 1 }) Scan("wooden_military_crate", 40, at + Turn(s * 0.61f, 0f, turn), turn + s * 90f - 90f + kind % 5 - 2, new Vector3(1.18f, b.h, 0.8f));
                 }
                 else CargoStack(at, turn, kind);
             }
 
+        }
+
+        /// <summary>A light copy of a scanned thing, filling the given size, standing on its foot.</summary>
+        public GameObject Scan(string name, int cells, Vector3 at, float turn, Vector3 size, System.Func<string, bool> only = null)
+        {
+            string key = $"Scan {name} {cells}";
+            if (!meshes.TryGetValue(key, out Mesh mesh)) { mesh = Scans.Whole(name, cells, only); mesh.name = key; AssetDatabase.AddObjectToAsset(mesh, library); meshes[key] = mesh; }
+            GameObject item = Place(key, null, "Scan " + name, at, turn);
+            Vector3 own = mesh.bounds.size;
+            item.transform.localScale = new Vector3(size.x / own.x, size.y / own.y, size.z / own.z);
+            return item;
         }
 
         public void Yard()
@@ -121,12 +129,6 @@ namespace Game.EditorTools
             Cargo();
             foreach (Vector3 at in new[] { new Vector3(-15.5f, 0f, 40f), new Vector3(9.5f, 0f, 49f), new Vector3(-20f, 0f, 64f), new Vector3(13f, 0f, 80f), new Vector3(-13f, 0f, 87f), new Vector3(-9f, 0f, 134f), new Vector3(11f, 0f, 134f) })
                 Lamp(at);
-            foreach (Vector3 at in new[] { new Vector3(-39f, 0f, 43f), new Vector3(39f, 0f, 43f) }) Watchtower(at);
-
-            Vehicles.AttackHelicopter(this, root, new Vector3(-27f, 26f, 118f), 112f);
-            Gear.Helicopter(this, root, new Vector3(-118f, 44f, 205f), 128f);
-            Vehicles.Truck(this, TruckAt, 0f);
-            Vehicles.Forklift(this, ForkliftAt, 155f);
             Fence();
             foreach (MapData.Block b in map.perimeterWalls)
             {
@@ -143,14 +145,13 @@ namespace Game.EditorTools
                 Place("Blast wall", () => { var k = new MeshKit(); for (int i = 0; i < 4; i++) { k.Bevel(new Vector3(-1.875f + i * 1.25f, 1.2f, 0f), new Vector3(1.22f, 2.4f, 0.42f), 0.04f); k.Bevel(new Vector3(-1.875f + i * 1.25f, 0.16f, 0f), new Vector3(1.22f, 0.32f, 1.18f), 0.06f); } return k; }, "ConcreteYard", at, turn);
                 return;
             }
-            Place("Tall pallet", () => { var k = new MeshKit(); for (int i = -1; i <= 1; i++) k.Append(Props.Pallet(1.6f, 1.18f), Matrix4x4.Translate(new Vector3(i * 1.66f, 0f, 0f))); return k; }, "Wood", at, turn);
+            // Three wide, two high: scanned army boxes, each turned a little
             for (int i = -1; i <= 1; i++)
-            {
-                string material = (kind + i) % 4 == 0 ? "Wood" : "Crate";
-                Place("Big case", () => Props.Crate(1.6f, 1.12f, 1.14f), material, at + Turn(i * 1.66f, 0.15f, turn), turn);
-                Place("Big case", null, (kind + i) % 5 == 0 ? "Wood" : "Crate", at + Turn(i * 1.64f + 0.03f, 1.27f, turn), turn + (i == 0 ? 180f : 0f));
-            }
+                for (int level = 0; level < 2; level++)
+                    Scan((kind + i + level) % 3 == 0 ? "wooden_military_crate" : "old_military_crate", 40, at + Turn(i * 1.66f, level * 1.18f, turn), turn + ((kind + i * 3 + level * 5) % 5 - 2) * 1.2f + (i + level) % 2 * 180f, new Vector3(1.6f, 1.2f, 1.14f), Closed);
         }
+
+        static bool Closed(string part) => part.StartsWith("wooden") || (part.EndsWith("_a") && !part.Contains("cloth"));
 
         static Vector3 Turn(float along, float up, float turn) => Quaternion.Euler(0f, turn, 0f) * new Vector3(along, up, 0f);
 
@@ -605,7 +606,7 @@ namespace Game.EditorTools
             float Range(float a, float b) => a + (float)random.NextDouble() * (b - a);
         }
 
-        /// <summary>Falling snow, and a burning fuel store behind the west wall.</summary>
+        /// <summary>Falling snow.</summary>
         public void Weather(Transform eye)
         {
             ParticleSystem snow = Particles("Snowfall", "SnowFlake", eye, new Vector3(0f, 5f, 7f));
@@ -617,27 +618,6 @@ namespace Game.EditorTools
             var drift = snow.velocityOverLifetime; drift.enabled = true; drift.space = ParticleSystemSimulationSpace.World;
             drift.x = new ParticleSystem.MinMaxCurve(0.4f, 1.2f); drift.y = new ParticleSystem.MinMaxCurve(-1.4f, -0.8f); drift.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.1f);
             main.prewarm = true;
-
-            var fire = new Vector3(-47f, 0.5f, 106f);
-            ParticleSystem smoke = Particles("Smoke column", "Smoke", root, fire + Vector3.up * 3f);
-            Column(smoke, 11f, 5.5f, 3.6f, 15f, new Color(0.055f, 0.048f, 0.055f, 0.9f), new Color(0.16f, 0.14f, 0.17f, 0f), 4.2f);
-            ParticleSystem flames = Particles("Flames", "Fire", root, fire);
-            Column(flames, 1.5f, 12f, 3.2f, 1.2f, new Color(1f, 0.9f, 0.7f, 0.9f), new Color(0.6f, 0.15f, 0.05f, 0f), 3.4f);
-            Halo(fire + Vector3.up * 3f, 26f, "HaloWarm");
-            PointLight(fire + Vector3.up * 5f, new Color(1f, 0.45f, 0.16f), 160f, 34f);
-
-            void Column(ParticleSystem p, float life, float rate, float from, float to, Color start, Color end, float rise)
-            {
-                var m = p.main; m.startLifetime = life; m.startSpeed = rise; m.maxParticles = 90; m.prewarm = true;
-                m.startSize = from; m.startRotation = new ParticleSystem.MinMaxCurve(0f, PI * 2f);
-                var e = p.emission; e.rateOverTime = rate;
-                var s = p.shape; s.shapeType = ParticleSystemShapeType.Cone; s.angle = 7f; s.radius = 1.6f; s.rotation = new Vector3(-90f, 0f, 0f);
-                var size = p.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, to / from));
-                var v = p.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(1.6f); v.y = new ParticleSystem.MinMaxCurve(0f); v.z = new ParticleSystem.MinMaxCurve(0.4f);
-                var c = p.colorOverLifetime; c.enabled = true;
-                var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(start, 0f), new GradientColorKey(end, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(start.a, 0.08f), new GradientAlphaKey(start.a * 0.75f, 0.55f), new GradientAlphaKey(0f, 1f) });
-                c.color = g;
-            }
         }
 
         public static ParticleSystem Particles(string name, string material, Transform parent, Vector3 at)
@@ -657,21 +637,22 @@ namespace Game.EditorTools
         public static void Light(Transform world, bool reuse = false, bool day = false)
         {
             // Day: the training room. The sun stands behind the player, so what he looks at is lit.
-            Vector3 toSun = day ? Quaternion.Euler(-37f, 199f, 0f) * Vector3.forward : ToSun;
+            // The look of the approved test corner. The photographed sun stands at 0.5999 of the picture's width.
+            float side = day ? 199f : SunAzimuth;
+            Vector3 toSun = Quaternion.Euler(-SunHeight, side, 0f) * Vector3.forward;
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.LookRotation(-toSun);
-            sun.color = day ? new Color(1f, 0.87f, 0.72f) : new Color(1f, 0.60f, 0.33f);
-            sun.intensity = day ? 2.9f : 2.5f;
+            sun.color = new Color(1f, 0.80f, 0.60f);
+            sun.intensity = 3f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.97f;
             RenderSettings.sun = sun;
-            RenderSettings.skybox = ArtTextures.Sky(toSun, day);
+            RenderSettings.skybox = Scans.Sky("stierberg_sunrise", 90f - side + (0.5999f - 0.5f) * 360f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = day ? new Color(0.70f, 0.78f, 0.92f) : new Color(0.44f, 0.54f, 0.78f);
-            RenderSettings.ambientEquatorColor = day ? new Color(0.56f, 0.58f, 0.63f) : new Color(0.38f, 0.41f, 0.55f);
-            RenderSettings.ambientGroundColor = day ? new Color(0.42f, 0.40f, 0.38f) : new Color(0.24f, 0.26f, 0.34f);
-            RenderSettings.fog = false; // the surface shader adds its own layered haze
+            RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.84f).gamma;
+            RenderSettings.ambientEquatorColor = new Color(0.50f, 0.56f, 0.68f).gamma;
+            RenderSettings.ambientGroundColor = new Color(0.40f, 0.42f, 0.49f).gamma;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogDensity = 0.0055f; RenderSettings.fogColor = new Color(0.70f, 0.78f, 0.88f); // the same air is written in Atmosphere.hlsl
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = reuse && !day ? AssetDatabase.LoadAssetAtPath<Cubemap>(ArtTextures.Folder + "/SkyReflection.asset") : ArtTextures.Reflection(day);
 
@@ -680,10 +661,10 @@ namespace Game.EditorTools
             var look = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(look, LookPath);
             Tonemapping tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
-            Bloom bloom = Add<Bloom>(); bloom.threshold.Override(1.0f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.68f); bloom.tint.Override(new Color(1f, 0.86f, 0.74f));
-            ColorAdjustments grade = Add<ColorAdjustments>(); grade.postExposure.Override(0.55f); grade.contrast.Override(10f); grade.saturation.Override(6f);
-            SplitToning split = Add<SplitToning>(); split.shadows.Override(new Color(0.40f, 0.48f, 0.62f)); split.highlights.Override(new Color(0.62f, 0.52f, 0.42f)); split.balance.Override(-10f);
-            Vignette edge = Add<Vignette>(); edge.intensity.Override(0.27f); edge.smoothness.Override(0.5f);
+            Bloom bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f);
+            ColorAdjustments grade = Add<ColorAdjustments>(); grade.postExposure.Override(0.55f); grade.contrast.Override(6f); grade.saturation.Override(-12f);
+            FilmGrain grain = Add<FilmGrain>(); grain.type.Override(FilmGrainLookup.Thin1); grain.intensity.Override(0.22f);
+            Vignette edge = Add<Vignette>(); edge.intensity.Override(0.16f);
             EditorUtility.SetDirty(look);
             Film(look);
 
