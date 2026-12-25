@@ -188,3 +188,6 @@ unity/.utmp/
 # === Licensed raw files: allowed in the game, not for sharing ===
 unity/Assets/_Game/Art/Characters/Mixamo/
 unity/Assets/_Game/Art/Characters/Mixamo.meta
+
+# Left behind when a Play Mode test run crashes
+unity/Assets/InitTestScene*

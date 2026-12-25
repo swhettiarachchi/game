@@ -1,7 +1,7 @@
 # Silent Radar
 
 First-person shooter for Android. SCREEN_ORIENTATION = portrait and landscape. Unity 6.3 LTS (6000.3.31f1), URP, C#. Solo developer on Windows 10.
-Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding.
+Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding. The studio upgrade is `docs/STUDIO_UPGRADE.md`: it adds to the brief, and where they disagree, the upgrade wins. Work through its steps A to J in order. Auto shoot is in `docs/AUTO_SHOOT.md`.
 These rules override the Claude Code Game Studios template in `.claude/`, including its "ask before every write" rule.
 
 ## Identity (decided by the user; do not suggest other names)
@@ -49,6 +49,18 @@ Full text in `docs/BRIEF.md`. Follow section 11 in every art phase and section 1
 - After two failed tries, research official docs and save the lesson in the right skill.
 - Get a yes before installing anything made by other people, including MCP servers.
 - Never put passwords, API keys or the signing key in a skill, this file or Git.
+
+## Skills for all work (rules from the user, 2026-12-25)
+
+1. Before every task, check the skills list and `.claude/skills`. If a skill fits, load it, follow it fully, and tell the user in one line which one is used.
+2. If no skill fits and the work will come again, create `.claude/skills/<skill-name>/SKILL.md` without asking: when to use it, exact steps, tested commands, common mistakes, final check.
+3. Think and research official documentation before writing a skill. Test it on real work here before relying on it.
+4. Studio upgrade skills, created when their step begins. A: game-research. B: weapon-feel, touch-controls (ours is `portrait-shooter-controls`), unity-batch-build. C: guard-senses (improve `enemy-ai`), alarm-network, scouting-tools, mission-test-bot. D: beauty-corner, cinematic-lighting, mobile-performance. E: level-design, story-and-dialogue, cutscene-director, adaptive-music. F: weapon-workbench. G: play-store-release. H: online-coop, network-test. Every step: visual-review, studio-review, asset-licence-check.
+5. If one exists under another name, improve it. No duplicates.
+6. When something fails twice, find the real cause, fix it, and add the lesson to the right skill.
+7. Subagents may do separate jobs (research, testing, review). Never let two of them change the same Unity scene at the same time.
+8. For skills, plugins or MCP servers made by other people: check the maker, the source code and the access they need, explain it in simple English, and wait for a yes.
+9. If a new skill does not load, read its SKILL.md directly and follow it.
 
 ## Section 13 (portrait and landscape)
 
