@@ -36,3 +36,8 @@ While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -F
 ## Final check
 
 Exit code 0, no `error CS` in the log, and for an APK, the file exists with a new timestamp.
+
+## Lessons from the test corner (2026-12-25)
+- `Corner` builds the scene, `CornerShots` takes the pictures. In one run they need too much memory.
+- `CornerShots` can still be stopped by the memory guard. Compare the picture times with the run before trusting them.
+- A 4K HDR sky is imported as RGB9E5. Compressing it (ASTC HDR) was running when the PC first ran out of memory.

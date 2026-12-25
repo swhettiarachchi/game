@@ -18,6 +18,7 @@ Every file we did not make must be listed here before it is used. See the `asset
 | Art/Scans/old_tyre | https://polyhaven.com/a/old_tyre | MP (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | used |
 | Art/Scans/industrial_wall_lamp | https://polyhaven.com/a/industrial_wall_lamp | Kuutti Siitonen (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used yet |
 | Art/Scans/modular_electric_cables | https://polyhaven.com/a/modular_electric_cables | Kuutti Siitonen (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | downloaded, not used yet |
+| Art/Scans/stierberg_sunrise | https://polyhaven.com/a/stierberg_sunrise | Grzegorz Wronkowski (Poly Haven) | CC0, https://polyhaven.com/license. Free | 2026-12-25 | 4K sky, turned to our sun. Chosen by the user |
 | unity/Assets/_Game/Audio/*.wav | made by `Editor/SoundMaker.cs` | Silent Radar | Our own work | 2026-12-25 | Noise and sine waves, no recordings. The music is composed by `Editor/MusicMaker.cs` |
 
 `.claude/` holds development tools only and is not part of the game: Claude Code Game Studios (Donchitos, MIT) and threejs-game-skills (majidmanzarpour, MIT). Their licence files are kept with them.

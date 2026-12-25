@@ -45,3 +45,8 @@ Our story is a snowy dawn, so the sand colour of the film is not taken, only its
 5. The film softens its background and moves; our pictures are sharp and still.
 
 Honest note: the ground and the two walls are simple meshes made by our code that carry the scanned colour, relief and height. All other objects are scanned or artist-made models. About 370,000 triangles are in the corner by adding up the parts, over our 300,000 budget; barriers and stones need lighter copies before the phone test.
+
+## Round 4: the photographed sky
+- Sky: stierberg_sunrise (Poly Haven, CC0), chosen by the user. Our sun comes from the same side as the sun in the photograph, but stands 8 degrees high instead of 3.3. Shade colours follow the measured sky.
+- Lighter copies of the barriers, rocks and rubble: 245,347 triangles in the whole corner (counted by Unity), under the 300,000 budget.
+- Still weak: no people, hands, rifle or container; flat grey snow in shade without boot prints; blurred trees behind a sharp wall; the snow in the photograph is warmer than ours. Not measured on a phone.

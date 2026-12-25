@@ -98,7 +98,7 @@ Shader "SilentRadar/Scanned"
                 b2 = half2(b2.x * 0.81 + b2.y * 0.59, -b2.x * 0.59 + b2.y * 0.81);
                 half2 sb = lerp(b1, b2, mixed);
             #if _PAINTED
-                half lie = i.colour.r;
+                half lie = saturate(i.colour.r + (Noise(p.xz * 5.0) - 0.5) * 0.5 * (1 - abs(i.colour.r * 2 - 1)) + (Noise(p.xz * 17.0) - 0.5) * 0.35 * (1 - abs(i.colour.r * 2 - 1)));
             #else
                 half lie = saturate(n.y * 1.25 - 0.25) * _Snow;
             #endif

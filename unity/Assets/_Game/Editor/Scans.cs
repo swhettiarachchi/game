@@ -22,7 +22,7 @@ namespace Game.EditorTools
         public static Material Model(string name, string maps = null, string rough = "_rough_2k", string metal = "_metal_2k") => Make(name, name + "/textures", (maps ?? name) + "_diff_2k", (maps ?? name) + "_nor_gl_2k", (maps ?? name) + rough, (maps ?? name) + metal, null);
 
         /// <summary>Puts a scanned model on the ground. Length is its longest side in metres.</summary>
-        public static GameObject Place(Transform parent, string name, Material material, Vector3 at, Vector3 turn, float length, Func<string, bool> only = null, Material glass = null)
+        public static GameObject Place(Transform parent, string name, Material material, Vector3 at, Vector3 turn, float length, Func<string, bool> only = null, Material glass = null, Func<Mesh, Mesh> lighter = null)
         {
             string path = $"{Folder}/{name}/{name}.fbx";
             Copy($"{name}/{name}.fbx", path);
@@ -46,6 +46,7 @@ namespace Game.EditorTools
                 foreach (MeshRenderer p in parts.Where(p => !only(p.name)).ToArray()) { UnityEngine.Object.DestroyImmediate(p.GetComponent<MeshFilter>()); UnityEngine.Object.DestroyImmediate(p); }
                 parts = model.GetComponentsInChildren<MeshRenderer>();
             }
+            if (lighter != null) foreach (MeshRenderer part in parts) part.GetComponent<MeshFilter>().sharedMesh = lighter(part.GetComponent<MeshFilter>().sharedMesh);
             foreach (MeshRenderer part in parts) part.sharedMaterials = part.sharedMaterials.Select(_ => glass != null && part.name.Contains("glass") ? glass : material).ToArray();
             Bounds b = Box(parts);
             float scale = length / Mathf.Max(b.size.x, b.size.y, b.size.z);
@@ -58,10 +59,23 @@ namespace Game.EditorTools
         }
 
         /// <summary>A light copy of a scan for things seen from afar or lying in numbers: near points are joined.</summary>
-        public static Mesh Light(string name, int cells)
+        public static Mesh Light(string name, int cells) => Light(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}/{name}.fbx").GetComponentInChildren<MeshFilter>().sharedMesh, cells, true);
+
+        /// <summary>A photographed sky as a skybox. Turn is in degrees.</summary>
+        public static Material Sky(string name, float turn)
         {
-            var filter = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}/{name}.fbx").GetComponentInChildren<MeshFilter>();
-            Mesh from = filter.sharedMesh;
+            string path = $"{Folder}/{name}/{name}.hdr", home = $"{Folder}/{name}/{name}.mat";
+            Copy($"{name}/{name}.hdr", path);
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(home);
+            if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Skybox/Panoramic")), home);
+            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            sky.SetFloat("_Rotation", Mathf.Repeat(turn, 360f)); sky.SetFloat("_Exposure", 0.62f);
+            EditorUtility.SetDirty(sky);
+            return sky;
+        }
+
+        public static Mesh Light(Mesh from, int cells, bool centre)
+        {
             Vector3[] p = from.vertices, n = from.normals; Vector2[] uv = from.uv; int[] f = from.triangles;
             Vector3 low = from.bounds.min; float step = Mathf.Max(from.bounds.size.x, from.bounds.size.y, from.bounds.size.z) / cells;
             var index = new System.Collections.Generic.Dictionary<(int, int, int, int, int), int>();
@@ -76,7 +90,7 @@ namespace Game.EditorTools
             }
             var face = new System.Collections.Generic.List<int>();
             for (int i = 0; i < f.Length; i += 3) { int a = map[f[i]], b = map[f[i + 1]], c = map[f[i + 2]]; if (a != b && b != c && a != c) { face.Add(a); face.Add(b); face.Add(c); } }
-            var m = new Mesh { name = name + " light", vertices = at.Select((v, i) => v / count[i] - from.bounds.center).ToArray(), normals = nn.Select(v => v.normalized).ToArray(), uv = tt.Select((v, i) => v / count[i]).ToArray(), triangles = face.ToArray() };
+            var m = new Mesh { name = from.name + " light", vertices = at.Select((v, i) => v / count[i] - (centre ? from.bounds.center : Vector3.zero)).ToArray(), normals = nn.Select(v => v.normalized).ToArray(), uv = tt.Select((v, i) => v / count[i]).ToArray(), triangles = face.ToArray() };
             m.RecalculateTangents(); m.RecalculateBounds();
             return m;
         }
@@ -162,6 +176,18 @@ namespace Game.EditorTools
             var t = new Texture2D(2, 2);
             t.LoadImage(File.ReadAllBytes(Find(name, "Displacement")));
             return (x, z) => t.GetPixelBilinear(Mathf.Repeat(x / metres, 1f), Mathf.Repeat(z / metres, 1f)).r;
+        }
+    }
+
+    /// <summary>Skies are set up before their first import: compressing a 4K HDR picture takes more memory than this PC has.</summary>
+    class SkyImport : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(Scans.Folder) || !assetPath.EndsWith(".hdr")) return;
+            var t = (TextureImporter)assetImporter;
+            t.maxTextureSize = 4096; t.mipmapEnabled = false; t.wrapModeU = TextureWrapMode.Repeat; t.wrapModeV = TextureWrapMode.Clamp;
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.RGB9E5 });
         }
     }
 }
