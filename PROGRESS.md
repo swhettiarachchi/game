@@ -15,6 +15,7 @@ Whole game check
 - Whole mission map 484,728 triangles; what is on screen was not measured again after the new furniture.
 
 Tests: all Play Mode classes and Edit Mode pass. This PC runs out of memory, so use `bash tools/playtests.sh <Class> <tests per run>`.
+APK: `unity/Builds/game-dev.apk`, 190 MB, starts in My Base. Built, never started on a phone.
 Not tested: the phone, the photo picker, Low pictures, soldiers on slopes.
 Not started in the life and flight plan: flying, Norrhavn, plane, jet, parachute. The door gunner is parked and not compiled.
 

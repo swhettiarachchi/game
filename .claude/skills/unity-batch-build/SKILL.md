@@ -29,6 +29,7 @@ While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -F
 
 - Unity stops for lack of memory: this PC unpacks the phone textures. `bash tools/playtests.sh CombatTests 6` loads them small (2.9 GB became 1.9 GB) and runs a few tests at a time. The half size setting must follow every graphics level change, and `QualitySettings.asset` must be unchanged before a commit or a build.
 - A stopped run leaves the old `playtests.xml`. Delete it before the run, or an old pass looks like a new one.
+- An `Apk` run stopped by the memory guard starts its C++ part again every time. Run `bash tools/compile-native.sh` once with Unity closed (15 minutes), then `-Action Apk` again (2 minutes).
 - `-Action Textures` lists what the textures cost on the phone.
 
 - Low memory: this PC has 8 GB. The script stops under 3 GB free. If the user is away, `-MinFreeGB 0.8` worked for Setup and Apk; it is slower, and the script kills only its own Unity run if total memory gets below 1 GB. Never close the user's apps.

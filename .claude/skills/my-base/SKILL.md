@@ -19,6 +19,7 @@ description: My Base and My Log in Silent Radar - the 3D barrack room, daily ste
 - Missing a day costs nothing. No calories, weight or scores. Food is never good or bad.
 - Hard day, low, or danger words: no task, no score. Danger words also drop the game tone and point to real help.
 - At least 40 answers per type, none repeated within 14 days. Never pretend to have seen a photo.
+- Android's automatic backup is off (`PhotoPickerManifest.cs`). Check `allowBackup` in the finished APK with aapt2.
 - Delete and Delete all need two taps. After deleting, no file may still hold the words.
 - The room must stay inside x -18..18, z 90..120, or the materials put snow on the furniture.
 
