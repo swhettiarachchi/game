@@ -4,6 +4,15 @@ First-person shooter for Android. SCREEN_ORIENTATION = portrait and landscape. U
 Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding. The studio upgrade is `docs/STUDIO_UPGRADE.md`: it adds to the brief, and where they disagree, the upgrade wins. Work through its steps A to J in order. Auto shoot is in `docs/AUTO_SHOOT.md`. **The newest plan is `docs/LIFE_AND_FLIGHT.md` (one connected game: ground war, air war, My Base, character, My Log). Where files disagree, it wins. Work in the order of its section 7.**
 These rules override the Claude Code Game Studios template in `.claude/`, including its "ask before every write" rule.
 
+## Realism first (rule from the user, 2026-12-25, wins over everything below)
+
+`docs/REALISM_BRIEF.md` is the current work. No new features until the user says yes to the finished corner. Keep gameplay code, replace the art.
+- Visible art is never built from cubes, cylinders or code. Only scanned or professionally made assets with a checked licence in `ASSETS.md`.
+- Interface pictures are renders of our real 3D models. Thin white icons, one serious condensed font, one red accent.
+- One 15 by 15 metre corner first. Show it and wait for a yes before the rest of the map.
+- It is finished when it looks real, not when the code works. Use the `realism-check` skill.
+- The unfinished helicopter door gunner is on branch `parked-door-gunner`.
+
 ## Identity (decided by the user; do not suggest other names)
 
 - Game, app name and title screen: **Silent Radar**. First mission: **Last Signal**.
