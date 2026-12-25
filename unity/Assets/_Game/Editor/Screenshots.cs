@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -22,6 +23,7 @@ namespace Game.EditorTools
             ("09_escape_look_back", new Vector3(6f, 1.66f, 160f), new Vector3(-6f, 8f, 118f)),
             ("10_overview", new Vector3(-55f, 55f, -25f), new Vector3(0f, 0f, 80f)),
             ("11_ridge", Scenery.RidgeTop + new Vector3(0f, 1.9f, 0f), Scenery.RidgeTop + new Vector3(-15.2f, -4.6f, 45f)),
+            ("12_car", new Vector3(-3.2f, 1.6f, 82.5f), new Vector3(3f, 0.9f, 87f)),
             ("15_allied_squad", Soldiers.AlliedAt + new Vector3(-1.1f, 1.05f, 3.5f), Soldiers.AlliedAt + new Vector3(0.1f, 1.30f, 0f)),
             ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f))
         };
@@ -56,10 +58,14 @@ namespace Game.EditorTools
             camera.targetTexture = target;
             DynamicGI.UpdateEnvironment();
             camera.Render(); // warm-up: the first render after loading has wrong ambient light
-            GameObject rifle = Object.Instantiate(GameObject.Find("Rifle"), holder.transform, false);
-            GameObject.Find("Rifle").SetActive(false);
+            GameObject own = Object.FindFirstObjectByType<Game.Player.PlayerMotor>().GetComponentsInChildren<Transform>().First(t => t.name == "Rifle").gameObject; // soldiers carry a "Rifle" too
+            GameObject rifle = Object.Instantiate(own, holder.transform, false);
+            own.SetActive(false);
+            foreach (Transform t in own.transform.parent) if (t.name == "Pistol") t.gameObject.SetActive(false);
+            string only = System.Environment.GetEnvironmentVariable("LOOK_ONLY"); // for example "15,16": this PC can run out of memory on a full set
             foreach (var (name, position, lookAt) in Shots)
             {
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(name.StartsWith)) continue;
                 camera.fieldOfView = name.StartsWith("11") || name.StartsWith("15") || name.StartsWith("16") ? 64f : 78f; // the ridge shot uses a longer lens, like a film camera
                 rifle.SetActive(!name.StartsWith("1"));
                 holder.transform.position = position;

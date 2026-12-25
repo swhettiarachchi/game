@@ -67,7 +67,7 @@ namespace Game.EditorTools
             var holder = new GameObject("scan");
             try
             {
-                Place(holder.transform, name, null, Vector3.zero, Vector3.zero, 1f, only ?? (_ => true));
+                Place(holder.transform, name, null, Vector3.zero, Vector3.zero, 1f, part => !System.Text.RegularExpressions.Regex.IsMatch(part, "_LOD[1-9]") && (only == null || only(part))); // some files hold several detail levels on top of each other
                 MeshFilter[] parts = holder.GetComponentsInChildren<MeshFilter>();
                 var all = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 all.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToArray(), true, true);
@@ -85,12 +85,13 @@ namespace Game.EditorTools
         }
 
         /// <summary>A photographed sky as a skybox. Turn is in degrees.</summary>
-        public static Material Sky(string name, float turn)
+        public static Material Sky(string name, float turn, Vector3 toSun = default)
         {
-            string path = $"{Folder}/{name}/{name}.hdr", home = $"{Folder}/{name}/{name}.mat";
+            string path = $"{Folder}/{name}/{name}.hdr", home = $"{Folder}/{name}/{(toSun == default ? name : name + " " + Mathf.RoundToInt(turn))}.mat";
             Copy($"{name}/{name}.hdr", path);
             var sky = AssetDatabase.LoadAssetAtPath<Material>(home);
-            if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("Skybox/Panoramic")), home);
+            if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find(toSun == default ? "Skybox/Panoramic" : "SilentRadar/PhotoSky")), home);
+            sky.SetVector("_Sun", toSun); sky.SetFloat("_Clear", 38f);
             sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
             sky.SetFloat("_Rotation", Mathf.Repeat(turn, 360f)); sky.SetFloat("_Exposure", 0.62f);
             EditorUtility.SetDirty(sky);
@@ -104,16 +105,19 @@ namespace Game.EditorTools
             var index = new System.Collections.Generic.Dictionary<(int, int, int, int, int), int>();
             var at = new System.Collections.Generic.List<Vector3>(); var nn = new System.Collections.Generic.List<Vector3>(); var tt = new System.Collections.Generic.List<Vector2>(); var count = new System.Collections.Generic.List<int>();
             var map = new int[p.Length];
+            // Both sides of a seam in the texture move to the same point, or the shape would open there
+            var middle = new System.Collections.Generic.Dictionary<(int, int, int), (Vector3 sum, int count)>(); var cell = new System.Collections.Generic.List<(int, int, int)>();
             for (int i = 0; i < p.Length; i++)
             {
                 Vector3 c = (p[i] - low) / step;
                 var key = ((int)c.x, (int)c.y, (int)c.z, (int)(uv[i].x * 5f), (int)(uv[i].y * 5f));
-                if (!index.TryGetValue(key, out int k)) { index[key] = k = at.Count; at.Add(Vector3.zero); nn.Add(Vector3.zero); tt.Add(Vector2.zero); count.Add(0); }
-                at[k] += p[i]; nn[k] += n[i]; tt[k] += uv[i]; count[k]++; map[i] = k;
+                if (!index.TryGetValue(key, out int k)) { index[key] = k = at.Count; at.Add(Vector3.zero); cell.Add((key.Item1, key.Item2, key.Item3)); nn.Add(Vector3.zero); tt.Add(Vector2.zero); count.Add(0); }
+                var here = (key.Item1, key.Item2, key.Item3); middle.TryGetValue(here, out var m0); middle[here] = (m0.sum + p[i], m0.count + 1);
+                nn[k] += n[i]; tt[k] += uv[i]; count[k]++; map[i] = k;
             }
             var face = new System.Collections.Generic.List<int>();
             for (int i = 0; i < f.Length; i += 3) { int a = map[f[i]], b = map[f[i + 1]], c = map[f[i + 2]]; if (a != b && b != c && a != c) { face.Add(a); face.Add(b); face.Add(c); } }
-            var m = new Mesh { name = from.name + " light", vertices = at.Select((v, i) => v / count[i] - (centre ? from.bounds.center : Vector3.zero)).ToArray(), normals = nn.Select(v => v.normalized).ToArray(), uv = tt.Select((v, i) => v / count[i]).ToArray(), triangles = face.ToArray() };
+            var m = new Mesh { name = from.name + " light", vertices = at.Select((v, i) => middle[cell[i]].sum / middle[cell[i]].count - (centre ? from.bounds.center : Vector3.zero)).ToArray(), normals = nn.Select(v => v.normalized).ToArray(), uv = tt.Select((v, i) => v / count[i]).ToArray(), triangles = face.ToArray() };
             m.RecalculateTangents(); m.RecalculateBounds();
             return m;
         }
@@ -154,7 +158,7 @@ namespace Game.EditorTools
         {
             string raw = Find(source, file) ?? throw new FileNotFoundException(source + "/" + file), path = $"{home}/{Path.GetFileName(raw)}";
             Copy(raw, path);
-            Settings(path, type, colour, 2048);
+            Settings(path, type, colour, source.EndsWith("/textures") ? 1024 : 2048); // 2K for ground and walls, 1K for props
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 

@@ -1,7 +1,7 @@
 # Runs Unity in batch mode and summarises its log.
 # -Filter runs only the tests whose full name contains the text. Always run all of them before a commit.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|ShotsLow|Test|PlayTest|Apk|Triangles|Soldiers
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','ShotsLow','Test','PlayTest','Apk','Triangles','Soldiers','FeelApk','Icons','Feel','Realism','Corner','CornerShots','Posture','Tour','Operator','Moves','SoldierCheck')][string]$Action, [double]$MinFreeGB = 3, [string]$Filter = '')
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','ShotsLow','Test','PlayTest','Apk','Triangles','Soldiers','FeelApk','Icons','Feel','Realism','Corner','CornerShots','Posture','Tour','Operator','Moves','SoldierCheck','Trees')][string]$Action, [double]$MinFreeGB = 3, [string]$Filter = '')
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -43,6 +43,7 @@ switch ($Action) {
     'Tour'    { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.GameTour.Run' }
     'Operator' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.OperatorImport.Import' }
     'SoldierCheck'  { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SoldierCheck.Run' }
+    'Trees'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.TreeBaker.Bake' }
     'Moves'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SoldierMoves.Again' }
     'Icons'   { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.IconStudio.Photograph' }
     'FeelApk' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.FeelApk' }

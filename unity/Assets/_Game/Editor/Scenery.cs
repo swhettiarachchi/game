@@ -100,10 +100,10 @@ namespace Game.EditorTools
                 if (b.kind == "high rock")
                 {
                     string stone = new[] { "boulder_01", "namaqualand_boulder_04", "namaqualand_boulder_05" }[kind % 3];
-                    Scan(stone, stone == "boulder_01" ? 9 : 14, at + Vector3.down * 0.35f, turn + (kind % 2) * 180f, new Vector3(6.9f, 3.5f, 4.9f));
+                    Scan(stone, stone == "boulder_01" ? 16 : 14, at + Vector3.down * 0.35f, turn + (kind % 2) * 180f, new Vector3(6.9f, 3.5f, 4.9f));
                 }
                 else if (b.kind == "barrier" && kind % 4 != 0)
-                    Scan("concrete_road_barrier_02", 14, at, turn + (kind % 2) * 180f, new Vector3(length, b.h, depth));
+                    Scan("concrete_road_barrier_02", 18, at, turn + (kind % 2) * 180f, new Vector3(length, b.h, depth));
                 else if (b.kind == "barrier")
                 {
                     foreach (int s in new[] { -1, 1 }) Scan("wooden_military_crate", 40, at + Turn(s * 0.61f, 0f, turn), turn + s * 90f - 90f + kind % 5 - 2, new Vector3(1.18f, b.h, 0.8f));
@@ -129,6 +129,11 @@ namespace Game.EditorTools
             Cargo();
             foreach (Vector3 at in new[] { new Vector3(-15.5f, 0f, 40f), new Vector3(9.5f, 0f, 49f), new Vector3(-20f, 0f, 64f), new Vector3(13f, 0f, 80f), new Vector3(-13f, 0f, 87f), new Vector3(-9f, 0f, 134f), new Vector3(11f, 0f, 134f) })
                 Lamp(at);
+            // The scanned covered car and generator stand where the code-made truck and forklift stood
+            Scan("covered_car", 40, new Vector3(3f, 0f, 87f), 4f, new Vector3(4.6f, 1.5f, 1.95f));
+            Solid(new Vector3(3f, 0.75f, 87f), new Vector3(4.6f, 1.5f, 1.95f), 4f);
+            Scan("portable_generator", 40, new Vector3(-17f, 0f, 76f), 155f, new Vector3(1.0f, 0.8f, 0.7f));
+            Solid(new Vector3(-17f, 0.4f, 76f), new Vector3(1.0f, 0.8f, 0.7f), 155f);
             Fence();
             foreach (MapData.Block b in map.perimeterWalls)
             {
@@ -489,7 +494,7 @@ namespace Game.EditorTools
             if (out_ <= 0f) return -0.7f;
             float angle = Atan2(x, z - 82.5f) * Rad2Deg;
             float fromSun = Abs(DeltaAngle(angle, SunAzimuth));
-            float gate = Lerp(0.20f, 1f, SmoothStep(0f, 1f, (fromSun - 8f) / 34f));
+            float gate = Lerp(0.42f, 1f, SmoothStep(0f, 1f, (fromSun - 8f) / 34f));
             float ridge = 0f, size = 1f, scale = 0.0031f;
             for (int o = 0; o < 7; o++, size *= 0.46f, scale *= 2.05f)
             {
@@ -524,23 +529,7 @@ namespace Game.EditorTools
                 return k;
             }, "Rock", RidgeTop - Vector3.up * RidgeTop.y);
             foreach (var (x, z, turn, size) in new[] { (0.9f, 5.0f, 21f, 0.26f), (-6.6f, 8.4f, 75f, 0.34f), (2.4f, 6.4f, 132f, 0.34f), (6.8f, 7.5f, 53f, 0.6f) })
-                Place($"Rock {(int)turn % 5}", () => Props.Rock(6.5f, 3.1f, 4.4f, (int)turn % 5 + 1), "Rock", new Vector3(RidgeTop.x + x, Up(x, z) - 0.35f, RidgeTop.z + z), turn, null, true, size);
-            Place("Ridge barrier", () => Props.Barrier(2.4f, 1.1f, 0.8f), "BarrierStriped", new Vector3(RidgeTop.x - 4.1f, Up(-4.1f, 7.6f) - 0.2f, RidgeTop.z + 7.6f), 24f);
-            foreach (var (x, z) in new[] { (0.35f, 4.2f), (0.8f, 4.0f), (3.2f, 5.0f), (-3.6f, 4.6f), (1.5f, 5.6f) })
-                Place("Dry bush", () =>
-                {
-                    var k = new MeshKit();
-                    var r = new System.Random(77);
-                    for (int i = 0; i < 15; i++) Grow(Vector3.zero, new Vector3((float)r.NextDouble() - 0.5f, 1.1f, (float)r.NextDouble() - 0.5f).normalized, 0.34f, 0.011f, 3);
-                    return k;
-                    void Grow(Vector3 from, Vector3 way, float length, float thick, int left)
-                    {
-                        Vector3 to = from + way * length * (0.6f + (float)r.NextDouble() * 0.6f);
-                        k.Tube(from, to, thick, thick * 0.6f, 4, false);
-                        if (left <= 0) return;
-                        for (int c = 0; c < (left == 3 ? 1 : 2); c++) Grow(to, (way + new Vector3((float)r.NextDouble() - 0.5f, (float)r.NextDouble() * 0.3f, (float)r.NextDouble() - 0.5f) * 1.2f).normalized, length * 0.72f, thick * 0.6f, left - 1);
-                    }
-                }, "Bark", new Vector3(RidgeTop.x + x, Up(x, z) - 0.05f, RidgeTop.z + z), x * 90f, null, false);
+                Scan("boulder_01", 16, new Vector3(RidgeTop.x + x, Up(x, z) - 0.35f, RidgeTop.z + z), turn, new Vector3(6.5f, 3.6f, 4.4f) * size);
 
             static float Up(float x, float z)
             {
@@ -595,12 +584,12 @@ namespace Game.EditorTools
             {
                 var at = new Vector3(x, y - 0.1f, z);
                 taken.Add(at);
-                int shape = random.Next(4);
-                float size = Range(0.8f, 1.35f), turn = Range(0f, 360f);
-                bool near = Abs(x) < 60f && z > -20f;
-                bool far = Abs(x) > 58f || z > 185f || z < -20f; // never seen from close, so half the triangles are enough
-                Place(far ? $"Far pine {shape}" : $"Pine {shape}", () => Props.Pine(9f, shape + 3, far ? 6 : 9, far ? 7 : 10), "Pine", at, turn, null, near, size);
-                Place("Trunk", () => { var k = new MeshKit(); k.Tube(Vector3.zero, new Vector3(0f, 7f, 0f), 0.2f, 0.05f, 7, false); return k; }, "Bark", at, turn, null, false, size);
+                int shape = random.Next(TreeBaker.Kinds);
+                float size = Range(0.85f, 1.55f), turn = Range(0f, 360f);
+                bool near = Abs(x) < 60f && z > -20f && z < 185f;
+                string key = near ? $"Fir {shape} near" : $"Fir {shape}";
+                if (!meshes.TryGetValue(key, out Mesh mesh)) { mesh = TreeBaker.Sheets(shape, near); AssetDatabase.AddObjectToAsset(mesh, library); meshes[key] = mesh; }
+                Place(key, null, "Tree", at, turn, null, near, size);
                 if (solid) Solid(at + Vector3.up * 2f, new Vector3(0.45f, 4f, 0.45f));
             }
             float Range(float a, float b) => a + (float)random.NextDouble() * (b - a);
@@ -612,7 +601,7 @@ namespace Game.EditorTools
             ParticleSystem snow = Particles("Snowfall", "SnowFlake", eye, new Vector3(0f, 5f, 7f));
             var main = snow.main;
             main.startLifetime = 7f; main.startSpeed = 0f; main.maxParticles = 700; main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.032f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.006f, 0.017f);
             var emission = snow.emission; emission.rateOverTime = 100f;
             var shape = snow.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(18f, 9f, 18f);
             var drift = snow.velocityOverLifetime; drift.enabled = true; drift.space = ParticleSystemSimulationSpace.World;
@@ -647,12 +636,12 @@ namespace Game.EditorTools
             sun.intensity = 3f;
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
-            RenderSettings.skybox = Scans.Sky("stierberg_sunrise", 90f - side + (0.5999f - 0.5f) * 360f);
+            RenderSettings.skybox = Scans.Sky("stierberg_sunrise", 90f - side + (0.5999f - 0.5f) * 360f, toSun);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.84f).gamma;
             RenderSettings.ambientEquatorColor = new Color(0.50f, 0.56f, 0.68f).gamma;
             RenderSettings.ambientGroundColor = new Color(0.40f, 0.42f, 0.49f).gamma;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogDensity = 0.0055f; RenderSettings.fogColor = new Color(0.70f, 0.78f, 0.88f); // the same air is written in Atmosphere.hlsl
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogDensity = 0.0017f; RenderSettings.fogColor = new Color(0.70f, 0.78f, 0.88f); // the same air is written in Atmosphere.hlsl
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = reuse && !day ? AssetDatabase.LoadAssetAtPath<Cubemap>(ArtTextures.Folder + "/SkyReflection.asset") : ArtTextures.Reflection(day);
 

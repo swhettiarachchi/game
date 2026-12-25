@@ -33,6 +33,11 @@ While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -F
 - `-runTests` must not be combined with `-quit`, or tests may not finish.
 - Never edit `.unity`, `.prefab` or `.meta` files as text. Change the editor script and run it again.
 
+- When the memory guard stops a run, the old pictures and the old XML stay. Check their times, or use `tools/look.sh`, which stops when the map fails. `LOOK_ONLY=11,16` takes only those pictures.
+- Run Play Mode tests one class at a time (`-Filter Game.Tests.CombatTests`). The full run can be stopped by low memory.
+- This PC cannot read ASTC pictures, so the editor unpacks them: one 2K picture takes about 22 MB. Props use 1K, ground and walls 2K.
+- Release scan pictures with `Resources.UnloadAsset` between steps. `UnloadUnusedAssetsImmediate` also destroys the mesh library in use.
+
 ## Final check
 
 Exit code 0, no `error CS` in the log, and for an APK, the file exists with a new timestamp.

@@ -73,7 +73,7 @@ namespace Game.EditorTools
             ["RedCloth"] = new Look { Colour = "A3161A", Stain = "4A1012", Tiling = 6f, StainAmount = 0.6f, Bump = 0.5f, Smooth = 0.12f, Snow = 0f, Local = 1f },
             ["PackCloth"] = new Look { Colour = "4A5040", Stain = "2B2F25", Tiling = 4f, StainAmount = 0.8f, Bump = 0.6f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
-            ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 1.6f, Snow = 0f, StainAmount = 0.6f },
+            ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 0.55f, Snow = 0f, StainAmount = 0.6f },
             ["LampCold"] = new Look { Colour = "DCE8FF", Emission = "D6E6FF", Glow = 4.5f, Snow = 0f, StainAmount = 0f },
             ["LampRed"] = new Look { Colour = "FF4030", Emission = "FF2818", Glow = 6f, Snow = 0f, StainAmount = 0f },
         };
@@ -87,15 +87,15 @@ namespace Game.EditorTools
         static readonly Dictionary<string, Scan> Scanned = new Dictionary<string, Scan>
         {
             ["Ground"] = new Scan { From = "asphalt_snow", Metres = 2f, Fade = 0.6f, Tint = new Color(0.80f, 0.84f, 0.88f), Ground = true },
-            ["Mountain"] = new Scan { From = "rock_face_03", Metres = 26f, Fade = 0.8f, Tint = new Color(0.62f, 0.66f, 0.74f), Snow = 1.25f, Dull = 0.7f },
+            ["Mountain"] = new Scan { From = "rock_face_03", Metres = 38f, Fade = 0.85f, Tint = new Color(0.42f, 0.46f, 0.54f), Snow = 0.86f, Dull = 0.7f },
             ["Rock"] = new Scan { From = "rock_face_03", Metres = 3.5f, Fade = 0.75f, Tint = new Color(0.72f, 0.76f, 0.82f), Snow = 0.95f, Dull = 0.5f },
             ["Concrete"] = new Scan { From = "concrete_wall_008", Metres = 3f, Fade = 0.7f, Tint = new Color(0.80f, 0.84f, 0.90f), Damp = 0.9f },
             ["ConcreteYard"] = new Scan { From = "concrete_wall_007", Metres = 2.16f, Fade = 0.45f, Tint = new Color(0.88f, 0.91f, 0.95f), Damp = 0.9f },
             ["WallBlocks"] = new Scan { From = "concrete_wall_007", Metres = 2.16f, Fade = 0.45f, Tint = new Color(0.88f, 0.91f, 0.95f), Damp = 0.9f },
             ["Apron"] = new Scan { From = "asphalt_snow", Metres = 2f, Fade = 0.6f, Tint = new Color(0.80f, 0.84f, 0.88f), Snow = 0.5f },
             ["Interior"] = new Scan { From = "painted_plaster_wall", Metres = 3f, Fade = 0.5f, Tint = new Color(0.50f, 0.55f, 0.58f), Snow = 0f },
-            ["Floor"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0f },
-            ["Stairs"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.5f, 1.5f, 1.5f), Snow = 0f },
+            ["Floor"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(0.62f, 0.64f, 0.66f), Snow = 0f },
+            ["Stairs"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(0.85f, 0.86f, 0.88f), Snow = 0f },
             ["PadBase"] = new Scan { From = "concrete_floor_worn_001", Metres = 2f, Fade = 0.4f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.45f },
             ["Dome"] = new Scan { From = "painted_plaster_wall", Metres = 4f, Fade = 0.7f, Tint = new Color(1.1f, 1.12f, 1.15f), Snow = 0.8f },
             ["ContainerRed"] = new Scan { From = "container_side", Metres = 2.4f, Fade = 1f, Tint = new Color(0.52f, 0.20f, 0.16f), Metal = 0f, Dull = 0.35f, Damp = 0.35f },
@@ -111,7 +111,6 @@ namespace Game.EditorTools
             ["boulder_01"] = (new Color(0.80f, 0.84f, 0.90f), 0.7f, 0.95f, 0.4f),
             ["namaqualand_boulder_04"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
             ["namaqualand_boulder_05"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
-            ["flood_lights"] = (Color.white, 0.2f, 0.6f, 0f),
             ["portable_generator"] = (new Color(0.75f, 0.75f, 0.75f), 0.4f, 0.6f, 0f),
             ["covered_car"] = (new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.9f, 0f),
         };
@@ -127,6 +126,7 @@ namespace Game.EditorTools
                 m.SetFloat("_Grounded", scan.Ground ? 1f : 0f); if (scan.Ground) m.EnableKeyword("_GROUNDED");
                 m.SetTexture("_GroundMask", ground); m.SetVector("_MaskArea", new Vector4(area.x, area.y, area.width, area.height));
             }
+            Cache["Tree"] = TreeBaker.Look();
             foreach (var (name, (tint, fade, lie, dull)) in Things) Dress("Scan " + name, Scans.Model(name), tint, fade, lie, dull, 1f).SetFloat("_Tile", 0f);
 
             Material Dress(string name, Material from, Color tint, float fade, float lie, float dull, float metal)
@@ -206,8 +206,8 @@ namespace Game.EditorTools
                 Cache[name] = m;
             }
             Glow("SunBeam", new Color(1f, 0.52f, 0.22f) * 0.32f, 0);
-            Glow("HaloWarm", new Color(1f, 0.58f, 0.26f) * 0.55f, 1);
-            Glow("HaloRed", new Color(1f, 0.10f, 0.05f) * 0.8f, 1);
+            Glow("HaloWarm", new Color(1f, 0.66f, 0.38f) * 0.16f, 1);
+            Glow("HaloRed", new Color(1f, 0.10f, 0.05f) * 0.3f, 1);
             Glow("RadarScreen", new Color(0.16f, 0.95f, 0.38f) * 1.1f, 2);
             Particle("SnowFlake", new Color(0.86f, 0.89f, 0.98f, 0.85f), 0f, masks, b);
             Particle("Smoke", Color.white, 1f, masks, b);

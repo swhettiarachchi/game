@@ -109,7 +109,7 @@ Shader "SilentRadar/Scanned"
                 {
                     // Water runs down from the top edge
                     float s = uv.x * _Tile;
-                    half run = smoothstep(0.50, 0.90, Noise(float2(s * 2.3, p.y * 0.5)) * 0.45 + Noise(float2(s * 8.7, p.y * 0.4 + 5)) * 0.3 + Noise(float2(s * 31.0, p.y * 0.9 + 7)) * 0.25) * saturate(p.y * 0.55);
+                    half run = smoothstep(0.50, 0.90, Noise(float2(s * 2.3, p.y * 0.5)) * 0.45 + Noise(float2(s * 8.7, p.y * 0.4 + 5)) * 0.3 + Noise(float2(s * 31.0, p.y * 0.9 + 7)) * 0.25) * saturate(p.y * 0.55) * step(abs(n.y), 0.5);
                     albedo *= 1 - run * 0.5; mask.a = max(mask.a, run * 0.45);
                 }
                 albedo *= 1 - damp * 0.55; mask.a = lerp(mask.a, max(mask.a, 0.42), damp);

@@ -16,6 +16,13 @@ description: Change the look of Silent Radar - sun, sky, haze, lamps, snow, mate
 
 Everything is written by the `Map` action. Run `Setup` first only when pipeline settings change, then `Map`.
 
+## Scans in the mission (newest, wins over the table above)
+- Sky, sun, shade and haze come from the approved corner: `Scenery.Light`, `PhotoSky.shader`. The haze density is written twice: there and in `Atmosphere.hlsl`.
+- `ArtMaterials.Scanned` puts a scan under an old material name; `Things` lists scanned models. Shapes without a texture map use `_BOXED`.
+- `Scenery.Scan(name, cells, ...)` places a light copy. More cells means more triangles; keep the whole map near 300,000.
+- Trees: action `Trees` photographs the scanned fir into one picture; `TreeBaker.Sheets` makes the crossed sheets. Run it again only after changing `TreeBaker.cs` or `TreeBake.shader`.
+- Scan files can hold several detail levels (`_LOD1`...) on top of each other: use only LOD0.
+
 ## Rules
 - One low warm sun, cold blue shade. Lamps are warm outside, cold inside.
 - Colliders belong to `MapBuilder`. `Scenery` only draws, except small `Solid` boxes.

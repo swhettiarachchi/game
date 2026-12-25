@@ -17,7 +17,7 @@ namespace Game.EditorTools
     public sealed class SceneryCombiner : IProcessSceneWithReport
     {
         const float Chunk = 48f, TreeChunk = 110f; // metres: large enough to save draw calls, small enough to skip what is off screen
-        static float Size(Material m) => m.name == "Pine" || m.name == "Bark" || m.name.StartsWith("Halo") ? TreeChunk : Chunk; // few triangles, spread wide
+        static float Size(Material m) => m.name == "Tree" || m.name == "Pine" || m.name == "Bark" || m.name.StartsWith("Halo") ? TreeChunk : Chunk; // few triangles, spread wide
 
         static readonly string[] Indoor = { "Interior", "LampCold", "RadarScreen", "SunBeam", "Floor" };
 

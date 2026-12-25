@@ -1,5 +1,12 @@
 # Progress
 
+
+## Whole game check, state 2026-12-25 evening
+- Done: new soldiers, hands and rifle; mission world with photographed sky, scanned snow, asphalt, concrete, rocks, crates, barriers, real firs. Truck, forklift, towers, helicopters and fire removed.
+- BROKEN.md: 66 found, 23 fixed, 8 removed, 35 open (12 A).
+- Next: rooms (doors, desks, screens, stairs), containers, fence, windows, mountains, training room, then interface faults, then the picture tour again and the phone.
+- Life and flight plan: nothing built except the combat uniform; the door gunner is parked and not compiled.
+
 ## Now: studio upgrade, step B. Branch `studio-upgrade`
 
 Step A is done: `DESIGN.md` (research with links), `REVIEW.md`, `PLAN.md`.

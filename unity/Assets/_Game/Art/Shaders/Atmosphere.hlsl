@@ -11,6 +11,6 @@ float3 HorizonColour(float3 dir, float3 sun)
 float3 ApplyAir(float3 colour, float3 positionWS, float3 cameraWS, float3 sun)
 {
     float d = distance(positionWS, cameraWS);
-    return lerp(HorizonColour(positionWS - cameraWS, sun), colour, exp(-d * 0.0055));
+    return lerp(HorizonColour(positionWS - cameraWS, sun), colour, exp(-d * 0.0017));
 }
 #endif

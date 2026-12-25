@@ -29,6 +29,7 @@ namespace Game.EditorTools
             MapData map = LoadMap();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ArtMaterials.WriteAll(map);
+            Free("materials");
             var kit = new Blockout();
             Transform world = Blockout.Group("World");
             var scenery = new Scenery(world, map);
@@ -38,19 +39,23 @@ namespace Game.EditorTools
             BuildBuilding(kit, Blockout.Group("CommandBuilding", world), map, scenery);
             BuildBoundaries(world, map);
             scenery.Yard();
+            Free("yard");
             scenery.Building();
             scenery.Mountains();
             scenery.Ridge();
             scenery.Forest();
             SimpleShadows(scenery, map);
             Scenery.Light(world);
+            Free("light");
             BakeNavMesh(world, NavMeshPath);
             Transform eye = PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
             scenery.Weather(eye);
             Transform weapon = Gear.Rifle(scenery, eye);
+            Free("hands");
             foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
             Soldiers.Stand(scenery, weapon);
             Soldiers.Repose("after dressing");
+            Free("soldiers");
             CombatBuilder.Build(scenery, map, world, eye, weapon, new CombatBuilder.Course
             {
                 Name = "Last Signal", Area = Rect.MinMaxRect(-42f, -4f, 42f, 176f),
@@ -70,7 +75,17 @@ namespace Game.EditorTools
             foreach (MeshFilter part in world.GetComponentsInChildren<MeshFilter>())
                 if (part.sharedMesh != null) triangles += part.sharedMesh.triangles.LongLength / 3;
             Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes, {triangles} triangles in the whole map");
+            Free("saving");
             FeelRoomBuilder.Build(); // uses the sky and film look written above
+        }
+
+        /// <summary>This PC has 8 GB: big scan pictures leave the memory as soon as a step is done.</summary>
+        static void Free(string after)
+        {
+            foreach (Texture2D t in Resources.FindObjectsOfTypeAll<Texture2D>())
+                if (EditorUtility.IsPersistent(t) && AssetDatabase.GetAssetPath(t).StartsWith(Scans.Folder)) Resources.UnloadAsset(t); // comes back by itself when a camera needs it
+            System.GC.Collect();
+            Debug.Log($"[MapBuilder] memory after {after}: {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20} MB");
         }
 
         /// <summary>Crates, containers and barriers throw the shadow of a plain box. It looks the same and costs a hundredth.</summary>
