@@ -114,3 +114,9 @@ Thinking first: the phone showed 17 FPS, so measure before changing. The risk is
 0: unity-batch-build, asset-licence-check. 1: unity-scene-builder, portrait-shooter-controls. 2: weapon-feel. 3: enemy-ai. 4: cutscene-director. 5: cinematic-lighting, visual-review. 7: mobile-performance.
 
 Requested skills: `ui-ux-pro-max` for the HUD in Phase 1 and menus in Phase 6 (its search tool needs Python); `team-audio` in Phase 6; `propagate-design-change` once there are design decisions to update. The Three.js and taste skills target web pages, so only their general layout and game-feel advice applies.
+
+## Modern look (user request, 2026-12-25, before step C)
+
+What professional work looks like: a dense first metre (hands and gun), readable materials, one sun, quiet dark buttons. What can go wrong: too heavy for the Galaxy M04, or a copy of the other game. So: one small area first (the test room), Low first, measure on the phone, our own shapes and icons.
+Order: gloves and rifle, surfaces, light, shapes, play screen, layout editor, three review rounds. Then the user looks at it. After that: the mission map, loadout, briefing, team intro, mission end and main menu.
+Skills: beauty-corner (new), visual-review, portrait-shooter-controls, weapon-feel, cinematic-lighting, mobile-performance.
