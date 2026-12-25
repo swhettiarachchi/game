@@ -202,3 +202,7 @@ unity/Assets/_Game/Art/Scans.meta
 # Film frames for private study only, never shared or built
 references/film-look/
 Screenshots/tour/
+
+# Local copy of the full history, and pictures of other sellers: never published
+/Backups/
+Screenshots/realism/options.png
