@@ -10,6 +10,7 @@ Step B, the feel test room (`FeelRoom` scene, `FeelRoomBuilder.cs`)
 - New: crouching is 1.05 m high, was 1.15 m. Before, a near guard could see the head over 1.1 m cover.
 - Red arrows for enemies outside the view no longer lie on top of each other. The crosshair has a dark rim.
 - Tests: Edit Mode 101 of 101, Play Mode 62 of 62. Pictures in `Screenshots/feel`.
+- Phone (Galaxy M04): installs and starts, no errors, a steady 29.8 FPS in both directions. The app starts in the room now (`unity/Builds/feel-dev.apk`).
 
 Speed, enemies, sound
 - Graphics levels Low, Medium, High and automatic choice. The Galaxy M04 takes Low.

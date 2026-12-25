@@ -9,7 +9,7 @@ From 2026-12-25 the steps of `docs/STUDIO_UPGRADE.md` replace the old phases bel
 | Step | Build | State |
 |---|---|---|
 | A | Research, `DESIGN.md`, `REVIEW.md` | Done |
-| B | Feel test: one room, one rifle, one guard | Being built, then a phone test decides |
+| B | Feel test: one room, one rifle, one guard | Built and tested, the user's phone test decides |
 | C | Guard senses, alarms, cameras, tablet, binoculars | - |
 | D | Beauty corner, 20 by 20 m | - |
 | E | Mission 1 complete | - |
@@ -85,7 +85,7 @@ Thinking first: the phone showed 17 FPS, so measure before changing. The risk is
 - Fallen enemies leave rounds, because more enemies need more ammunition.
 - Own music in three layers that follow the fight, wind, machines, steps, bullets passing, and a different ring of the shot inside and outside.
 - The user asked to remove the bell notes from the calm music. Do not bring them back.
-- The user asked for online play. The brief says no accounts in this version, so the kind of online play must be chosen by the user first.
+- The user asked for online play. `docs/STUDIO_UPGRADE.md` section 8 decides the kind; it comes in step H.
 
 ## Film look, pulled forward from Phase 5
 

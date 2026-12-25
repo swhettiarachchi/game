@@ -10,7 +10,7 @@
 | AI engineer | He notices slowly, forgets, searches and walks his round again. He does not hear steps yet (step C) |
 | Art director | Same sky and materials as the mission. Concrete repeats, boards are plain |
 | Sound designer | Not heard by Claude. A board makes no sound of its own when it falls |
-| Performance engineer | PHONEROOM |
+| Performance engineer | 29.8 FPS (the limit is 30), worst frame 38 ms, all four places, both directions, Galaxy M04 on Low |
 | New player | The arc says that somebody looks. Nothing explains the arc in words yet (tutorial, step E) |
 
 Three worst problems, fixed and tested again
