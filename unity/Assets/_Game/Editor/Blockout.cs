@@ -5,6 +5,8 @@ namespace Game.EditorTools
     /// <summary>Places plain shapes with colliders under a parent. A null material means collider only.</summary>
     public sealed class Blockout
     {
+        /// <summary>When set, every visible box gets this mesh in its real size instead of a stretched cube.</summary>
+        public System.Func<Vector3, Mesh> Fine;
 
         /// <summary>A door opening, measured along the wall.</summary>
         public readonly struct Gap
@@ -37,6 +39,12 @@ namespace Game.EditorTools
                 var solid = shape.AddComponent<MeshCollider>();
                 solid.sharedMesh = shape.GetComponent<MeshFilter>().sharedMesh;
                 solid.convex = true;
+            }
+            if (Fine != null && type == PrimitiveType.Cube && material != null)
+            {
+                shape.transform.localScale = Vector3.one;
+                shape.GetComponent<BoxCollider>().size = size;
+                shape.GetComponent<MeshFilter>().sharedMesh = Fine(size);
             }
             if (material != null) shape.GetComponent<MeshRenderer>().sharedMaterial = ArtMaterials.Get(material);
             else

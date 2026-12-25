@@ -35,6 +35,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: f1d09915790e62440b0f9593cfd76ec9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Map:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MapNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaToMask: 0
@@ -45,8 +53,12 @@ Material:
     - _Cull: 2
     - _Drift: 0
     - _Facets: 0
+    - _Gather: 0
+    - _Gloss: 0
     - _Ground: 0
     - _Local: 0
+    - _MapTiling: 0.4
+    - _Mapped: 0
     - _Metallic: 0.6
     - _Panel: 0
     - _Smoothness: 0.5

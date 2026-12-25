@@ -34,6 +34,7 @@ namespace Game.AI
             Notice = 0f;
             foreach (Collider solid in solids) solid.enabled = false;
             Died?.Invoke(hit);
+            Targets.Fall("Guard");
         }
     }
 }

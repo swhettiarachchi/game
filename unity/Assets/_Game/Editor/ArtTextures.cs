@@ -80,12 +80,13 @@ namespace Game.EditorTools
             return Import(path, false, TextureWrapMode.Clamp, 1024);
         }
 
-        public static Material Sky(Vector3 sun)
+        public static Material Sky(Vector3 sun, bool day = false)
         {
-            string path = Folder + "/DawnSky.png";
+            string path = Folder + (day ? "/DaySky.png" : "/DawnSky.png");
             var bake = new Material(Shader.Find("Hidden/SilentRadar/SkyBake"));
             bake.SetVector("_Sun", sun);
-            const int width = 4096, height = 1024;
+            bake.SetFloat("_Day", day ? 1f : 0f);
+            int width = day ? 2048 : 4096, height = width / 4;
             var target = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Graphics.Blit(Texture2D.whiteTexture, target, bake);
             RenderTexture.active = target;
@@ -98,9 +99,9 @@ namespace Game.EditorTools
             Object.DestroyImmediate(picture);
             Object.DestroyImmediate(target);
             Object.DestroyImmediate(bake);
-            Texture2D painted = Import(path, true, TextureWrapMode.Repeat, 4096, false);
+            Texture2D painted = Import(path, true, TextureWrapMode.Repeat, width, false);
 
-            Material sky = ArtMaterials.Asset("Sky", "SilentRadar/Sky");
+            Material sky = ArtMaterials.Asset(day ? "Sky day" : "Sky", "SilentRadar/Sky");
             sky.SetTexture("_Sky", painted);
             sky.SetVector("_Sun", sun);
             EditorUtility.SetDirty(sky);
@@ -108,7 +109,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>A small blurred copy of the sky for wet ground and metal.</summary>
-        public static Cubemap Reflection()
+        public static Cubemap Reflection(bool day = false)
         {
             var holder = new GameObject("Reflection camera");
             var camera = holder.AddComponent<Camera>();
@@ -119,7 +120,7 @@ namespace Game.EditorTools
             cube.Apply(true);
             cube.SmoothEdges(2);
             Object.DestroyImmediate(holder);
-            string path = Folder + "/SkyReflection.asset";
+            string path = Folder + (day ? "/DayReflection.asset" : "/SkyReflection.asset");
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(cube, path);
             return cube;
@@ -135,7 +136,7 @@ namespace Game.EditorTools
             return Vector2.Distance(p, a + line * t);
         }
 
-        static void Save(string path, Color[] pixels, int width, int height)
+        public static void Save(string path, Color[] pixels, int width, int height)
         {
             Directory.CreateDirectory(Folder);
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
@@ -145,7 +146,7 @@ namespace Game.EditorTools
             Object.DestroyImmediate(texture);
         }
 
-        static Texture2D Import(string path, bool colour, TextureWrapMode wrap, int size, bool mips = true)
+        public static Texture2D Import(string path, bool colour, TextureWrapMode wrap, int size, bool mips = true)
         {
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -160,7 +161,7 @@ namespace Game.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        static void Seed(int seed)
+        public static void Seed(int seed)
         {
             var random = new System.Random(seed);
             shuffle = new int[512];
@@ -170,7 +171,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>Layered noise that repeats without a seam.</summary>
-        static float Fbm(float u, float v, int cells, int octaves, int salt)
+        public static float Fbm(float u, float v, int cells, int octaves, int salt)
         {
             float sum = 0f, size = 0.5f, total = 0f;
             for (int o = 0; o < octaves; o++, cells *= 2, size *= 0.5f)

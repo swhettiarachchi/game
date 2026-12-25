@@ -11,7 +11,9 @@ Material:
   m_Shader: {fileID: 4800000, guid: b04a4f3f7b7079841bcf6eedd7707b94, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _GLOSS
+  - _MAPPED
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -35,32 +37,44 @@ Material:
         m_Texture: {fileID: 2800000, guid: f1d09915790e62440b0f9593cfd76ec9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Map:
+        m_Texture: {fileID: 2800000, guid: f60c41b55f9ee204391a5849e3a8ad8e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MapNormal:
+        m_Texture: {fileID: 2800000, guid: 99668cf575d49994e9c9de7eae7bbc60, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaToMask: 0
     - _BlendAxes: 0
-    - _Bump: 0.1
+    - _Bump: 0.05
     - _Chainlink: 0
-    - _Chip: 0.2
+    - _Chip: 0
     - _Cull: 2
     - _Drift: 0
     - _Facets: 0
+    - _Gather: 0
+    - _Gloss: 1
     - _Ground: 0
     - _Local: 1
-    - _Metallic: 0.1
+    - _MapTiling: 8
+    - _Mapped: 1
+    - _Metallic: 0.05
     - _Panel: 0
-    - _Smoothness: 0.4
+    - _Smoothness: 0.42
     - _Snow: 0
-    - _Stain: 0.5
+    - _Stain: 0.35
     - _Stripe: 0
     - _Tiling: 7
     m_Colors:
-    - _BaseColor: {r: 0.09803922, g: 0.101960786, b: 0.11372549, a: 1}
-    - _ChipColor: {r: 0.24313726, g: 0.23529412, b: 0.22352941, a: 1}
+    - _BaseColor: {r: 0.2901961, g: 0.28627452, b: 0.25882354, a: 1}
+    - _ChipColor: {r: 0.22745098, g: 0.1254902, b: 0.08235294, a: 1}
     - _Emission: {r: 0, g: 0, b: 0, a: 1}
     - _IndoorMax: {r: 17.9, g: 7.9, b: 119.9, a: 0}
     - _IndoorMin: {r: -17.9, g: -1, b: 90.1, a: 0}
     - _MaskArea: {r: -60, g: -20, b: 120, a: 205}
-    - _StainColor: {r: 0.07058824, g: 0.07058824, b: 0.078431375, a: 1}
+    - _StainColor: {r: 0.17254902, g: 0.16862746, b: 0.15686275, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

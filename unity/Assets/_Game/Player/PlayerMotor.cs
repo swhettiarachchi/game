@@ -54,10 +54,25 @@ namespace Game.Player
             transform.Rotate(0f, input.LookDegrees.x, 0f);
             if (Current == Stance.Vault) { UpdateVault(); return; }
             if (input.CrouchPressed) ToggleCrouch();
+            if (input.JumpPressed && Jump()) return;
             if (WantsVault() && TryStartVault()) return;
             UpdatePlanarVelocity();
             UpdateHeight();
             ApplyMove();
+        }
+
+        /// <summary>Over low cover when there is some, up in the air when not. Stands up first from a crouch. True when a vault began.</summary>
+        bool Jump()
+        {
+            if (!body.isGrounded) return false;
+            if (Current != Stance.Stand)
+            {
+                if (HasHeadroom()) Enter(Stance.Stand);
+                return false;
+            }
+            if (TryStartVault()) return true;
+            verticalSpeed = Mathf.Sqrt(-2f * settings.gravity * settings.jumpHeight);
+            return false;
         }
 
         void ToggleCrouch()

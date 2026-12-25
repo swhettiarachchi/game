@@ -12,5 +12,7 @@ namespace Game.Player
         bool Sprint { get; }
         /// <summary>True only on the frame the crouch button goes down.</summary>
         bool CrouchPressed { get; }
+        /// <summary>True only on the frame the jump button goes down.</summary>
+        bool JumpPressed => false;
     }
 }

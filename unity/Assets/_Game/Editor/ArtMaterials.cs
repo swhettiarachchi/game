@@ -16,7 +16,9 @@ namespace Game.EditorTools
         {
             public string Colour = "808080", Stain = "2A2A2C", ChipColour = "3A2015", Emission;
             public float Tiling = 0.4f, StainAmount = 0.6f, Chip, Bump = 0.8f, Smooth = 0.2f, Metal, Snow = 1f, Drift, Panel, Stripe, Glow = 1f, Local;
-            public string Keyword;
+            public string Keyword, Map;
+            public float MapTiling = 0.4f, Gather;
+            public bool Hand;
             public bool TwoSided, Hashed;
         }
 
@@ -29,6 +31,16 @@ namespace Game.EditorTools
             ["ConcreteYard"] = new Look { Colour = "838286", Stain = "45444A", Tiling = 0.35f, StainAmount = 0.7f, Bump = 0.6f, Drift = 1f, Panel = 0.8f },
             ["Barrier"] = new Look { Colour = "908E8A", Stain = "4A484A", Tiling = 0.5f, StainAmount = 0.8f, Bump = 0.7f, Drift = 1f },
             ["BarrierStriped"] = new Look { Colour = "908E8A", Stain = "4A484A", Tiling = 0.5f, StainAmount = 0.8f, Bump = 0.7f, Drift = 1f, Stripe = 1f },
+            ["WallConcrete"] = new Look { Colour = "8C8A86", Stain = "4B4844", ChipColour = "6A5A4C", Tiling = 0.22f, StainAmount = 0.62f, Bump = 0.25f, Smooth = 0.22f, Snow = 0.55f, Map = "Concrete", MapTiling = 0.42f },
+            ["WallBlocks"] = new Look { Colour = "9A958C", Stain = "524C46", ChipColour = "6E5F52", Tiling = 0.25f, StainAmount = 0.6f, Bump = 0.25f, Smooth = 0.18f, Snow = 0.55f, Map = "Blocks", MapTiling = 0.42f },
+            ["Apron"] = new Look { Colour = "7D7C7A", Stain = "3E3D3E", ChipColour = "4A4642", Tiling = 0.16f, StainAmount = 0.7f, Bump = 0.2f, Smooth = 0.34f, Snow = 0.95f, Gather = 1f, Map = "Apron", MapTiling = 0.26f },
+            ["PipeSteel"] = new Look { Colour = "6A6F74", Stain = "4A3328", ChipColour = "5A3524", Tiling = 0.7f, StainAmount = 0.6f, Bump = 0.2f, Smooth = 0.5f, Metal = 0.5f, Snow = 0.6f, Map = "Steel", MapTiling = 0.8f },
+            ["CableBlack"] = new Look { Colour = "1B1C1F", Stain = "101012", StainAmount = 0.3f, Smooth = 0.35f, Snow = 0.2f },
+            ["Sandbag"] = new Look { Colour = "8A7F68", Stain = "4E473A", Tiling = 0.9f, StainAmount = 0.6f, Bump = 0.4f, Smooth = 0.1f, Snow = 0.5f, Map = "Cloth", MapTiling = 3.2f },
+            ["SignWhite"] = new Look { Colour = "D5D6D4", Stain = "8A7A6A", ChipColour = "5A3524", Tiling = 0.8f, StainAmount = 0.35f, Chip = 0.32f, Bump = 0.1f, Smooth = 0.4f, Snow = 0.2f },
+            ["SignRed"] = new Look { Colour = "A81D18", Stain = "5A1412", ChipColour = "C9C8C4", Tiling = 0.9f, StainAmount = 0.3f, Chip = 0.35f, Bump = 0.1f, Smooth = 0.4f, Snow = 0f },
+            ["TargetSteel"] = new Look { Colour = "C4C6C6", Stain = "6A5A4E", ChipColour = "4A3A30", Tiling = 1.1f, StainAmount = 0.5f, Chip = 0.36f, Bump = 0.15f, Smooth = 0.45f, Metal = 0.2f, Snow = 0f, Local = 1f },
+            ["LinePaint"] = new Look { Colour = "D8D4C6", Stain = "6A6660", ChipColour = "6E6C68", Tiling = 0.8f, StainAmount = 0.5f, Chip = 0.5f, Bump = 0.1f, Smooth = 0.35f, Snow = 0f },
             ["Interior"] = new Look { Colour = "56585C", Stain = "2A2A2D", Tiling = 0.4f, StainAmount = 0.8f, Bump = 0.5f, Smooth = 0.3f, Snow = 0f, Panel = 0.8f },
             ["Floor"] = new Look { Colour = "3E3F42", Stain = "1D1D20", Tiling = 0.45f, StainAmount = 0.9f, Bump = 0.25f, Smooth = 0.72f, Snow = 0f },
             ["Stairs"] = new Look { Colour = "55575B", Stain = "2A2624", Tiling = 0.7f, StainAmount = 0.8f, Bump = 0.4f, Smooth = 0.4f, Snow = 0f },
@@ -47,8 +59,9 @@ namespace Game.EditorTools
             ["Chainlink"] = new Look { Colour = "5C5F66", Stain = "3A302C", StainAmount = 0.5f, Smooth = 0.5f, Metal = 0.5f, Snow = 0f, Keyword = "_CHAINLINK", TwoSided = true, Hashed = true },
             ["Pine"] = new Look { Colour = "1D2A22", Stain = "121A16", Tiling = 0.9f, StainAmount = 0.6f, Bump = 1.4f, Smooth = 0.1f, Snow = 1f, TwoSided = true, Keyword = "_BLEND_AXES" },
             ["Bark"] = new Look { Colour = "33281F", Stain = "1A1410", Tiling = 0.9f, StainAmount = 0.7f, Bump = 1.2f, Drift = 1f, Snow = 0f },
-            ["GunMetal"] = new Look { Colour = "1B1C20", Stain = "26221F", ChipColour = "5A5752", Tiling = 4.5f, StainAmount = 0.35f, Chip = 0.27f, Bump = 0.12f, Smooth = 0.56f, Metal = 0.75f, Snow = 0f, Local = 1f },
-            ["GunBody"] = new Look { Colour = "191A1D", Stain = "121214", ChipColour = "3E3C39", Tiling = 7f, StainAmount = 0.5f, Chip = 0.20f, Bump = 0.10f, Smooth = 0.40f, Metal = 0.1f, Snow = 0f, Local = 1f },
+            ["GunMetal"] = new Look { Colour = "2A2B2F", Stain = "1A1A1C", Tiling = 4.5f, StainAmount = 0.35f, Bump = 0.05f, Smooth = 0.62f, Metal = 0.85f, Snow = 0f, Local = 1f, Map = "Gun", MapTiling = 7f, Hand = true },
+            ["GunBody"] = new Look { Colour = "4A4942", Stain = "2C2B28", Tiling = 7f, StainAmount = 0.35f, Bump = 0.05f, Smooth = 0.42f, Metal = 0.05f, Snow = 0f, Local = 1f, Map = "Gun", MapTiling = 8f, Hand = true },
+            ["GunGlass"] = new Look { Colour = "0C1016", Stain = "0A0B0E", StainAmount = 0f, Bump = 0f, Smooth = 0.96f, Metal = 0.2f, Snow = 0f, Local = 1f, Hand = true },
             ["Glove"] = new Look { Colour = "1C1B1E", Stain = "151416", Tiling = 9f, StainAmount = 0.6f, Bump = 0.8f, Smooth = 0.22f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["Sleeve"] = new Look { Colour = "59604A", Stain = "343A2C", ChipColour = "2A2B22", Tiling = 2.2f, StainAmount = 0.9f, Chip = 0.62f, Bump = 0.55f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["HeliBody"] = new Look { Colour = "3B4038", Stain = "24261F", ChipColour = "1E1C1A", Tiling = 0.8f, StainAmount = 0.7f, Chip = 0.2f, Bump = 0.15f, Smooth = 0.42f, Metal = 0.25f, Snow = 0f, Local = 1f },
@@ -68,7 +81,7 @@ namespace Game.EditorTools
         static Look Paint(string colour) => new Look { Colour = colour, Stain = "2A2322", ChipColour = "4A2A1C", Tiling = 0.42f, StainAmount = 0.55f, Chip = 0.5f, Bump = 0.35f, Smooth = 0.42f, Metal = 0.15f, Drift = 0.9f };
 
         public static Material Get(string name) =>
-            Cache.TryGetValue(name, out Material material) && material != null ? material : throw new ArgumentException($"No material called '{name}'");
+            Cache.TryGetValue(name, out Material material) && material != null ? material : AssetDatabase.LoadAssetAtPath<Material>($"{ArtTextures.Folder}/{name}.mat") ?? throw new ArgumentException($"No material called '{name}'");
 
         public static void WriteAll(MapData map)
         {
@@ -86,6 +99,18 @@ namespace Game.EditorTools
                 {
                     m.SetFloat(toggle, look.Keyword == keyword ? 1f : 0f);
                     if (look.Keyword == keyword) m.EnableKeyword(keyword);
+                }
+                m.SetFloat("_Mapped", look.Map != null ? 1f : 0f);
+                m.SetFloat("_Gloss", look.Hand ? 1f : 0f);
+                m.SetFloat("_MapTiling", look.MapTiling);
+                m.SetFloat("_Gather", look.Gather);
+                if (look.Hand) m.EnableKeyword("_GLOSS");
+                if (look.Map != null)
+                {
+                    m.EnableKeyword("_MAPPED");
+                    var (picture, relief) = MaterialPictures.Get(look.Map);
+                    m.SetTexture("_Map", picture);
+                    m.SetTexture("_MapNormal", relief);
                 }
                 m.SetColor("_BaseColor", Hex(look.Colour));
                 m.SetColor("_StainColor", Hex(look.Stain));

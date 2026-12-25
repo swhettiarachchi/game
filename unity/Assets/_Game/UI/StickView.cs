@@ -14,13 +14,13 @@ namespace Game.UI
 
         void LateUpdate()
         {
-            group.alpha = Mathf.MoveTowards(group.alpha, controls.StickActive ? 1f : 0f, Time.unscaledDeltaTime * 8f);
-            if (!controls.StickActive) return;
+            group.alpha = Mathf.MoveTowards(group.alpha, controls.StickActive ? 1f : 0.5f, Time.unscaledDeltaTime * 8f);
             float size = controls.StickRadiusPixels * 2f / canvas.scaleFactor;
             ring.sizeDelta = new Vector2(size, size);
             knob.sizeDelta = new Vector2(size * 0.42f, size * 0.42f);
-            ring.anchoredPosition = FromCentre(controls.StickOrigin);
-            knob.anchoredPosition = FromCentre(controls.StickThumb);
+            Vector2 rest = ScreenInfo.SafeArea.min + new Vector2(ScreenInfo.IsLandscape ? 118f : 92f, ScreenInfo.IsLandscape ? 112f : 164f) * canvas.scaleFactor;
+            ring.anchoredPosition = FromCentre(controls.StickActive ? controls.StickOrigin : rest);
+            knob.anchoredPosition = FromCentre(controls.StickActive ? controls.StickThumb : rest);
         }
 
         /// <summary>Plain arithmetic instead of a camera ray, so a moving camera can never shift the stick.</summary>

@@ -21,7 +21,23 @@ namespace Game.Weapons
         [SerializeField, Tooltip("Concrete, metal, wood, snow, rock")] AudioClip[] impacts;
         [SerializeField, Tooltip("Concrete, metal, wood, snow, rock")] Color[] dustColours;
 
+        [SerializeField] AudioClip explosion;
+
         int next, nextStep;
+
+        /// <summary>Grenade: bright core, thrown dirt, smoke and sparks.</summary>
+        public void Explosion(Vector3 at)
+        {
+            for (int i = 0; i < 6; i++) flash.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.4f + Random.insideUnitSphere * 0.5f, startSize = Random.Range(1.2f, 2.8f), startLifetime = Random.Range(0.06f, 0.16f), rotation = Random.Range(0f, 360f) }, 1);
+            for (int i = 0; i < 34; i++)
+            {
+                Vector3 way = Random.onUnitSphere; way.y = Mathf.Abs(way.y) + 0.35f;
+                float shade = Random.Range(0.14f, 0.34f);
+                dust.Emit(new ParticleSystem.EmitParams { position = at + way * 0.3f, startColor = new Color(shade, shade, shade * 1.05f, 0.8f), startSize = Random.Range(0.6f, 1.7f), startLifetime = Random.Range(0.6f, 1.7f), velocity = way * Random.Range(1.5f, 6f) }, 1);
+            }
+            for (int i = 0; i < 26; i++) sparks.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.2f, velocity = (Random.onUnitSphere + Vector3.up * 0.6f) * Random.Range(5f, 13f) }, 1);
+            Say(explosion, at, 1f);
+        }
 
         public void Muzzle(Vector3 at, Vector3 direction, float size)
         {

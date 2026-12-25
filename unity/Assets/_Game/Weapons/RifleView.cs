@@ -10,8 +10,12 @@ namespace Game.Weapons
     [DefaultExecutionOrder(50)]
     public sealed class RifleView : MonoBehaviour
     {
-        static readonly Vector3 SightPoint = new Vector3(0f, 0.056f, 0.10f);
 
+        [SerializeField, Tooltip("Middle of the sight, in the space of the gun")] Vector3 sightPoint = new Vector3(0f, 0.056f, 0.10f);
+        [SerializeField, Tooltip("0 main gun, 1 second gun")] int slot;
+        [SerializeField] float voicePitch = 1f, voiceVolume = 0.8f;
+        [SerializeField, Tooltip("Slides back with every shot. May be empty")] Transform slide;
+        [SerializeField] Renderer[] parts;
         [SerializeField] Vector3 portraitPosition;
         [SerializeField] Vector3 portraitAngles;
         [SerializeField] Vector3 landscapePosition;
@@ -36,6 +40,7 @@ namespace Game.Weapons
         int reloadSound, lastShot;
 
         float reloadTilt;
+        bool shown = true;
 
         void OnEnable()
         {
@@ -60,22 +65,30 @@ namespace Game.Weapons
 
         void OnFired()
         {
+            if (rifle.Slot != slot) return;
             kickSpeed += 26f;
             twist = Random.Range(-1f, 1f);
-            voice.pitch = Random.Range(0.97f, 1.03f);
+            voice.pitch = Random.Range(0.97f, 1.03f) * voicePitch;
             lastShot = (lastShot + Random.Range(1, shots.Length)) % shots.Length;
-            voice.PlayOneShot(shots[lastShot], 0.8f);
+            voice.PlayOneShot(shots[lastShot], voiceVolume);
             ring.clip = Shelter.Inside ? ringInside : ringOutside;
             ring.pitch = voice.pitch;
             ring.Play();
         }
 
-        void OnDry() => voice.PlayOneShot(dry, 0.7f);
+        void OnDry() { if (rifle.Slot == slot) voice.PlayOneShot(dry, 0.7f); }
         void OnReload(bool empty) => reloadSound = 0;
 
         void LateUpdate()
         {
             float dt = Time.deltaTime;
+            bool seen = rifle.Shown == slot;
+            if (seen != shown)
+            {
+                shown = seen;
+                foreach (Renderer part in parts) part.enabled = seen;
+                if (seen) voice.PlayOneShot(magazineIn, 0.35f);
+            }
             if (applied != ScreenInfo.Size)
             {
                 applied = ScreenInfo.Size;
@@ -101,7 +114,7 @@ namespace Game.Weapons
             bool near = Physics.Raycast(eye.position, eye.forward, out RaycastHit hit, 0.95f, GameLayers.WorldMask, QueryTriggerInteraction.Ignore);
             wall = Mathf.MoveTowards(wall, near ? Mathf.InverseLerp(0.95f, 0.45f, hit.distance) : 0f, dt * 6f);
 
-            Vector3 position = Vector3.Lerp(hipPosition, new Vector3(0f, 0f, sightDistance) - SightPoint, aim);
+            Vector3 position = Vector3.Lerp(hipPosition, new Vector3(0f, 0f, sightDistance) - sightPoint, aim);
             Quaternion turn = Quaternion.Slerp(hipTurn, Quaternion.identity, aim);
             float stride = Mathf.Clamp01(speed / motor.Settings.sprintSpeed) * loose;
             position += new Vector3(Mathf.Sin(step) * 0.011f * stride, -Mathf.Abs(Mathf.Cos(step)) * 0.010f * stride + Mathf.Sin(breath * 1.7f) * 0.0012f * loose, 0f);
@@ -114,7 +127,11 @@ namespace Game.Weapons
             turn = Quaternion.Slerp(turn, turn * Quaternion.Euler(14f, -30f + Mathf.Sin(step) * 3f, 12f), s);
             position += new Vector3(0f, -0.05f, -0.16f) * wall;
             turn *= Quaternion.Euler(22f * wall, -14f * wall, 0f);
+            float away = rifle.Swapping ? Mathf.Sin(rifle.SwapPart * Mathf.PI) : 0f;
+            position += new Vector3(-0.03f, -0.30f, -0.04f) * away;
+            turn *= Quaternion.Euler(38f * away, -10f * away, 12f * away);
             Reload(ref position, ref turn);
+            if (slide != null) slide.localPosition = new Vector3(0f, 0f, rifle.Slot != slot ? 0f : rifle.Ammo.InGun == 0 ? -0.034f : -0.034f * Mathf.Clamp01(1f - rifle.SinceShot / 0.09f));
             transform.SetLocalPositionAndRotation(position, turn);
         }
 
@@ -122,7 +139,7 @@ namespace Game.Weapons
         void Reload(ref Vector3 position, ref Quaternion turn)
         {
             Vector3 arm = Vector3.zero, clip = Vector3.zero;
-            if (!rifle.Reloading)
+            if (!rifle.Reloading || rifle.Slot != slot)
             {
                 // After a stopped reload the hand and the gun go back quickly, without a jump
                 reloadTilt = Mathf.MoveTowards(reloadTilt, 0f, Time.deltaTime * 6f);

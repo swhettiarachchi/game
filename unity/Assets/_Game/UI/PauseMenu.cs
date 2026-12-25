@@ -11,7 +11,7 @@ namespace Game.UI
     /// <summary>Pause screen with the screen direction setting, "Tap to continue" after a turn during a fight, and "Tap to try again" when the player is down.</summary>
     public sealed class PauseMenu : MonoBehaviour
     {
-        public enum State { Playing, Menu, TapToContinue, Down }
+        public enum State { Playing, Menu, TapToContinue, Down, Layout }
 
         [SerializeField] ScreenDirection direction;
         [SerializeField] TouchControls controls;
@@ -26,6 +26,8 @@ namespace Game.UI
         [SerializeField] GameObject downPrompt;
         [SerializeField] Button downButton;
         [SerializeField, Tooltip("Second page of the menu")] GameObject shootingPage;
+        [SerializeField, Tooltip("Moves and resizes the buttons")] GameObject layoutPage;
+        [SerializeField] Button layout, layoutDone;
         [SerializeField] Button shooting;
         [SerializeField] Button back;
         [SerializeField] Button autoShoot;
@@ -34,6 +36,7 @@ namespace Game.UI
         [SerializeField] Button autoReload;
         [SerializeField] Button aimHelp;
         [SerializeField] Button secondFire;
+        [SerializeField] Button hideFire;
         [SerializeField] Button graphicsLevel;
         [SerializeField] Button music;
         [SerializeField] TwoWayRect secondFireButton;
@@ -63,11 +66,14 @@ namespace Game.UI
                 choices[i].onClick.AddListener(() => { ScreenChoice.Save(mode); ShowChoice(); });
             }
             shooting.onClick.AddListener(() => { ShowChoice(); Turn(true); });
+            layout.onClick.AddListener(() => Enter(State.Layout));
+            layoutDone.onClick.AddListener(() => Enter(State.Menu));
             back.onClick.AddListener(() => Turn(false));
             autoShoot.onClick.AddListener(() => { ShootingChoice.Shoot = (ShootingChoice.Auto)(((int)ShootingChoice.Shoot + 1) % 3); ShowChoice(); });
             autoHidden.onClick.AddListener(() => { ShootingChoice.WhileHidden = !ShootingChoice.WhileHidden; ShowChoice(); });
             autoDelay.onClick.AddListener(() => { ShootingChoice.Delay = ShootingChoice.Delay == ShootingChoice.LongestDelay ? ShootingChoice.NormalDelay : ShootingChoice.Delay + 1; ShowChoice(); });
             autoReload.onClick.AddListener(() => { ShootingChoice.Reloading = (ShootingChoice.Reload)(((int)ShootingChoice.Reloading + 1) % 3); ShowChoice(); });
+            hideFire.onClick.AddListener(() => { ShootingChoice.HideFire = !ShootingChoice.HideFire; ShowChoice(); });
             aimHelp.onClick.AddListener(() => { AimAssist.Level = (AimAssist.Level + 1) % 3; ShowChoice(); });
             graphicsLevel.onClick.AddListener(() => { GraphicsLevel.Save((GraphicsLevel.Choice)(((int)GraphicsLevel.Current + 1) % 4)); ShowChoice(); });
             music.onClick.AddListener(() => { MusicChoice.Level = (MusicChoice.Level + 1) % 3; ShowChoice(); });
@@ -108,7 +114,8 @@ namespace Game.UI
             bool playing = next == State.Playing;
             Time.timeScale = playing ? 1f : 0f;
             controls.enabled = playing; // switching off lets go of every finger, so nothing stays pressed
-            hud.SetActive(playing);
+            hud.SetActive(playing || next == State.Layout);
+            layoutPage.SetActive(next == State.Layout);
             menu.SetActive(next == State.Menu);
             shootingPage.SetActive(false);
             tapPrompt.SetActive(next == State.TapToContinue);
@@ -127,6 +134,7 @@ namespace Game.UI
             Write(autoHidden, ShootingChoice.WhileHidden ? "Auto shoot while hidden: on" : "Auto shoot while hidden: off");
             Write(autoDelay, DelayWords[ShootingChoice.Delay + 1]);
             Write(autoReload, ReloadWords[(int)ShootingChoice.Reloading]);
+            Write(hideFire, ShootingChoice.HideFire ? "Hide fire with auto shoot: on" : "Hide fire with auto shoot: off");
             aimHelp.GetComponentInChildren<Text>(true).text = HelpWords[AimAssist.Level];
             string level = LevelWords[Mathf.Clamp(GraphicsLevel.Level, 0, 2)];
             graphicsLevel.GetComponentInChildren<Text>(true).text = GraphicsLevel.Current == GraphicsLevel.Choice.Auto ? $"Graphics: auto ({level})" : $"Graphics: {level}";

@@ -22,6 +22,7 @@ namespace Game.Player
         public float eyeBelowTop = 0.14f;
         public float crouchChangeSpeed = 5f;
         public float gravity = -20f;
+        [Tooltip("Metres")] public float jumpHeight = 0.85f;
 
         [Header("Vault")]
         public float vaultMinHeight = 0.5f;

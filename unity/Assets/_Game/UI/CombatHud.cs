@@ -10,8 +10,7 @@ namespace Game.UI
     public sealed class CombatHud : MonoBehaviour
     {
         static readonly Color Low = new Color(1f, 0.32f, 0.26f);
-        static readonly Color Got = new Color(1f, 0.72f, 0.36f);
-        static string[] numbers;
+        static readonly Color Pale = new Color(1f, 0.60f, 0.54f);
 
         [SerializeField] Rifle rifle;
         [SerializeField] PlayerHealth health;
@@ -29,9 +28,6 @@ namespace Game.UI
         [SerializeField] RectTransform[] edgeMarkers;
         [SerializeField, Tooltip("Turns towards the guard who begins to notice the player")] RectTransform noticeTurn;
         [SerializeField] Image noticeArc;
-        [SerializeField] Text inGun, spare;
-        [SerializeField] Image reloadRing;
-        [SerializeField] Image[] fireFills;
         [SerializeField] AudioSource voice;
         [SerializeField] AudioClip hitSound, headSound, killSound, hurtSound, pickUpSound;
 
@@ -40,16 +36,11 @@ namespace Game.UI
         CanvasGroup[] arcGroups;
         Image[] crossInk;
         float shownReady;
-        int nextArc, shownGun = -1, shownSpare = -1;
-        float hitTime, edge, gotTime;
+        int nextArc;
+        float hitTime, edge;
 
         void Awake()
         {
-            if (numbers == null)
-            {
-                numbers = new string[1000]; // made once, so counting rounds never makes garbage
-                for (int i = 0; i < numbers.Length; i++) numbers[i] = i.ToString();
-            }
             hurtFrom = new Vector3[hurtArcs.Length];
             hurtTime = new float[hurtArcs.Length];
             crossInk = System.Array.ConvertAll(crossBars, b => b.GetComponent<Image>());
@@ -78,11 +69,7 @@ namespace Game.UI
             if (killed && head) voice.PlayOneShot(headSound, 0.6f);
         }
 
-        void OnCollected()
-        {
-            gotTime = 1.2f;
-            voice.PlayOneShot(pickUpSound, 0.7f);
-        }
+        void OnCollected() => voice.PlayOneShot(pickUpSound, 0.7f);
 
         void OnHurt(Vector3 direction)
         {
@@ -101,9 +88,9 @@ namespace Game.UI
             float gap = (5f + rifle.Spread * pixelsPerDegree) * Mathf.Lerp(1f, 0.6f, ready);
             if (!Mathf.Approximately(ready, shownReady))
             {
-                // The crosshair closes and turns amber just before auto shoot fires
+                // The crosshair closes and turns red just before auto shoot fires
                 shownReady = ready;
-                foreach (Image bar in crossInk) bar.color = Color.Lerp(Color.white, Got, ready);
+                foreach (Image bar in crossInk) bar.color = Color.Lerp(Color.white, Low, ready);
                 dot.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, 1.7f, ready);
             }
             crossBars[0].anchoredPosition = new Vector2(gap, 0f);
@@ -124,32 +111,11 @@ namespace Game.UI
                 arcGroups[i].alpha = Mathf.Clamp01(hurtTime[i] * 2f);
                 if (hurtTime[i] > 0f) hurtArcs[i].localRotation = Quaternion.Euler(0f, 0f, -Turn(hurtFrom[i]));
             }
-            ShowAmmo();
-            foreach (Image fill in fireFills) SetAlpha(fill, controls.Fire ? 0.45f : 0.16f);
             ShowEdgeMarkers();
             ShowNotice();
         }
 
         float Turn(Vector3 direction) => Vector3.SignedAngle(Vector3.ProjectOnPlane(eye.transform.forward, Vector3.up), direction, Vector3.up);
-
-        void ShowAmmo()
-        {
-            if (shownGun != rifle.Ammo.InGun)
-            {
-                shownGun = rifle.Ammo.InGun;
-                inGun.text = numbers[Mathf.Min(shownGun, numbers.Length - 1)];
-                inGun.color = shownGun <= rifle.Ammo.Magazine / 5 ? Low : Color.white;
-            }
-            if (shownSpare != rifle.Ammo.Spare)
-            {
-                shownSpare = rifle.Ammo.Spare;
-                spare.text = numbers[Mathf.Min(shownSpare, numbers.Length - 1)];
-            }
-            gotTime = Mathf.Max(0f, gotTime - Time.deltaTime);
-            Color ink = Color.Lerp(Color.white, Got, gotTime);
-            if (spare.color != ink) spare.color = ink;
-            reloadRing.fillAmount = rifle.ReloadPart;
-        }
 
         /// <summary>An arc that points at the guard and grows from pale to red until he is sure. It is the time left to hide.</summary>
         void ShowNotice()
@@ -170,7 +136,7 @@ namespace Game.UI
             float width = Mathf.Lerp(14f, 80f, most);
             noticeArc.fillAmount = width / 360f;
             noticeArc.rectTransform.localRotation = Quaternion.Euler(0f, 0f, width * 0.5f);
-            noticeArc.color = most < 0.5f ? Color.Lerp(Color.white, Got, most * 2f) : Color.Lerp(Got, Low, most * 2f - 1f);
+            noticeArc.color = most < 0.5f ? Color.Lerp(Color.white, Pale, most * 2f) : Color.Lerp(Pale, Low, most * 2f - 1f);
         }
 
         void ShowEdgeMarkers()

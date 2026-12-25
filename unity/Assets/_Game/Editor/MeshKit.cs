@@ -12,6 +12,9 @@ namespace Game.EditorTools
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> triangles = new List<int>();
         public Color32 Tint = new Color32(255, 255, 255, 255);
+        /// <summary>For things in the hands: cut edges carry 1 in the uv, and the shader rubs them bright.</summary>
+        public bool Wear;
+        bool onEdge;
         public int Triangles => triangles.Count / 3;
 
         public Mesh ToMesh(string name)
@@ -28,7 +31,7 @@ namespace Game.EditorTools
 
         public int Point(Vector3 p, Vector3 n, Vector2 uv = default)
         {
-            points.Add(p); normals.Add(n); colours.Add(Tint); uvs.Add(uv);
+            points.Add(p); normals.Add(n); colours.Add(Tint); uvs.Add(Wear ? new Vector2(onEdge ? 1f : 0f, 0f) : uv);
             return points.Count - 1;
         }
         public void Index(int a, int b, int c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
@@ -74,15 +77,19 @@ namespace Game.EditorTools
                 {
                     int u = (axis + 1) % 3, v = (axis + 2) % 3;
                     Facing(Unit(axis, s), Corner(axis, s, u, -1, v, -1), Corner(axis, s, u, -1, v, 1), Corner(axis, s, u, 1, v, 1), Corner(axis, s, u, 1, v, -1));
+                    onEdge = true;
                     for (int t = -1; t <= 1; t += 2) // edge between axis and u
                         Facing(Unit(axis, s) + Unit(u, t), Corner(axis, s, u, t, v, -1), Corner(axis, s, u, t, v, 1), Corner(u, t, axis, s, v, 1), Corner(u, t, axis, s, v, -1));
+                    onEdge = false;
                 }
+            onEdge = true;
             for (int c = 0; c < 8; c++)
             {
                 int x = (c & 1) * 2 - 1, y = (c & 2) - 1, z = (c & 4) / 2 - 1;
                 Vector3 a = Corner(0, x, 1, y, 2, z), b = Corner(1, y, 0, x, 2, z), d = Corner(2, z, 0, x, 1, y);
                 if (Vector3.Dot(Vector3.Cross(b - a, d - a), new Vector3(x, y, z)) > 0f) Triangle(a, b, d); else Triangle(a, d, b);
             }
+            onEdge = false;
             Vector3 Unit(int axis, int s) { Vector3 r = Vector3.zero; r[axis] = s; return r; }
             Vector3 Corner(int axis, int s, int u, int su, int v, int sv)
             {
@@ -93,6 +100,51 @@ namespace Game.EditorTools
             {
                 if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) > 0f) Quad(a, b, c, d); else Quad(a, d, c, b);
             }
+        }
+
+        /// <summary>
+        /// A flat shape with cut edges. The outline is drawn on the plane of right and up, and may be any shape whose middle sees every corner.
+        /// It is pushed out by half to both sides along the third axis.
+        /// </summary>
+        public void Plate(Vector2[] outline, float half, float cut, Vector3 middle, Vector3 right, Vector3 up)
+        {
+            int n = outline.Length;
+            Vector3 deep = Vector3.Cross(right, up);
+            Vector2 centre = Vector2.zero;
+            foreach (Vector2 p in outline) centre += p / n;
+            var inner = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = (outline[i] - outline[(i + n - 1) % n]).normalized, b = (outline[(i + 1) % n] - outline[i]).normalized;
+                Vector2 na = new Vector2(-a.y, a.x), nb = new Vector2(-b.y, b.x);
+                if (Vector2.Dot(na, centre - outline[i]) < 0f && Vector2.Dot(nb, centre - outline[i]) < 0f || Vector2.Dot(na + nb, centre - outline[i]) < 0f) { na = -na; nb = -nb; }
+                inner[i] = outline[i] + (na + nb) * (cut / Mathf.Max(0.4f, 1f + Vector2.Dot(na, nb)));
+            }
+            Vector3 At(Vector2 p, float d) => middle + right * p.x + up * p.y + deep * d;
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                Vector3 outward = right * (outline[i] + outline[j] - centre * 2f).x + up * (outline[i] + outline[j] - centre * 2f).y;
+                Turned(outward, At(outline[i], cut - half), At(outline[j], cut - half), At(outline[j], half - cut), At(outline[i], half - cut));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    onEdge = true;
+                    Turned(outward.normalized + deep * s, At(outline[i], s * (half - cut)), At(outline[j], s * (half - cut)), At(inner[j], s * half), At(inner[i], s * half));
+                    onEdge = false;
+                    Vector3 a = At(centre, s * half), b = At(inner[i], s * half), c = At(inner[j], s * half);
+                    if (Vector3.Dot(Vector3.Cross((b - a).normalized, (c - a).normalized), deep * s) > 0f) Triangle(a, b, c); else Triangle(a, c, b);
+                }
+            }
+            void Turned(Vector3 outward, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                if (Vector3.Dot(Vector3.Cross((b - a).normalized, (c - a).normalized), outward) > 0f) Quad(a, b, c, d); else Quad(a, d, c, b);
+            }
+        }
+
+        /// <summary>A bent tube through points, for cables and pipes.</summary>
+        public void Hose(float radius, int sides, params Vector3[] points)
+        {
+            for (int i = 0; i < points.Length - 1; i++) Tube(points[i], points[i + 1], radius, radius, sides, i == 0 || i == points.Length - 2);
         }
 
         public void Beam(Vector3 from, Vector3 to, float thickness)

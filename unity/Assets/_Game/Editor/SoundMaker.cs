@@ -68,6 +68,12 @@ namespace Game.EditorTools
                 n.Deep(0.028 + 0.012 * Sin(2 * PI * t / 14 * 2)) * (0.7 + 0.3 * Sin(2 * PI * t / 14 * 3 + 1)) * 2.4 + n.Low(0.16 + 0.07 * Sin(2 * PI * t / 14 + 2)) * (0.10 + 0.09 * Sin(2 * PI * t / 14 * 2 + 4)));
             Loop("machines", 8f, 0.4, (t, n) =>
                 Sin(2 * PI * 50 * t) * 0.5 + Sin(2 * PI * 100 * t) * 0.32 + Sin(2 * PI * 150 * t) * 0.10 + Sin(2 * PI * 149.5 * t) * 0.10 + n.Low(0.10) * 0.45 + Sin(2 * PI * 1000 * t) * 0.006 * (0.5 + 0.5 * Sin(2 * PI * t / 2)));
+            for (int k = 1; k <= 2; k++)
+            {
+                double p = k == 1 ? 1 : 0.94;
+                Write($"pistol shot {k}", 0.34f, 0.9, (t, n) => n.High(0.7) * Fall(t, 0.005) * 1.4 + n.Low(0.42 * p) * Fall(t, 0.030) * 1.8 + Sin(2 * PI * (150 * p * t + 3 * (1 - Exp(-t * 60)))) * Fall(t, 0.030) + n.Low(0.10) * Fall(t, 0.09) * 0.9 + Click(t, 0.055, n, 2300) * 0.18, 700 + k);
+            }
+            Write("explosion", 2.2f, 0.98, (t, n) => Tanh(2.2 * (n.High(0.6) * Fall(t, 0.010) + n.Low(0.30) * Fall(t, 0.10) * 1.5 + n.Deep(0.045) * Fall(t, 0.55) * 5 + Sin(2 * PI * (46 * t + 3 * (1 - Exp(-t * 18)))) * Fall(t, 0.28) * 1.3)) + n.High(0.4) * Fall(t - 0.25, 0.5) * 0.05);
             Write("dry click", 0.09f, 0.5, (t, n) => Click(t, 0, n, 2900) + Click(t, 0.028, n, 2100) * 0.5);
             Write("magazine out", 0.30f, 0.6, (t, n) => Click(t, 0, n, 1900) + n.High(0.25) * Bell(t, 0.09, 0.05) * 0.28 + Click(t, 0.17, n, 900) * 0.5);
             Write("magazine in", 0.32f, 0.7, (t, n) => n.High(0.25) * Bell(t, 0.05, 0.03) * 0.3 + Click(t, 0.11, n, 1100) * 1.2 + Click(t, 0.128, n, 2300) * 0.8);

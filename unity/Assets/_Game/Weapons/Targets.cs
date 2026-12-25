@@ -18,9 +18,17 @@ namespace Game.Weapons
 
     public static class Targets
     {
+        /// <summary>Somebody or something fell. The name is shown to the player.</summary>
+        public static event System.Action<string> Fell;
+        public static void Fall(string name) => Fell?.Invoke(name);
+
         public static readonly List<ITarget> All = new List<ITarget>(16);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Clear() => All.Clear();
+        static void Clear()
+        {
+            All.Clear();
+            Fell = null;
+        }
     }
 }

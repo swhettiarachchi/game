@@ -87,7 +87,7 @@ An original thriller in a fictional northern country. Improve it, but keep it si
 - Tell the story through play, radio talk, found recordings and short cutscenes. No long text screens.
 - Each mission has one moment that players will want to record and share.
 - Two endings. Neither depends on a hidden trick.
-- English voice lines with subtitles in English and Sinhala. Use real voice actors or voices with a clear commercial licence. Until then, use subtitles with simple placeholder sound.
+- English voice lines with subtitles in English. Use real voice actors or voices with a clear commercial licence. Until then, use subtitles with simple placeholder sound.
 
 Build Mission 1 to finished quality before starting Mission 2. Mission 1 uses the exact map in the main prompt, with these additions: a scouting hill south-west of the fence, a drainage tunnel into the yard, a cable route onto the command building roof, a camera network with a control room, two alarm buttons and one power room.
 

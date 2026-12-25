@@ -41,7 +41,7 @@ namespace Game.Weapons
             bool steady = Vector3.Angle(lastForward, transform.forward) < SteadyDegrees * dt && motor.PlanarSpeed < SteadySpeed;
             lastForward = transform.forward;
             bool may = AutoTrigger.Allowed(ShootingChoice.Shoot, gun.style, rifle.Aim > 0.95f, steady, FightState.Alert || FightState.Active, ShootingChoice.WhileHidden)
-                && !rifle.Reloading && rifle.Ammo.InGun > 0 && motor.Current != PlayerMotor.Stance.Vault && !motor.Sprinting;
+                && !rifle.Reloading && !rifle.Swapping && rifle.Ammo.InGun > 0 && motor.Current != PlayerMotor.Stance.Vault && !motor.Sprinting;
             trigger.Step(dt, gun, ShootingChoice.SecondsFor(gun), may && EnemyInCrosshair(gun.autoRange), distance);
             rifle.AutoPull = trigger.Pull;
         }

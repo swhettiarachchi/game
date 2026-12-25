@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Game.AI;
 using Game.Mission;
 using Game.Player;
@@ -5,6 +7,7 @@ using Game.Weapons;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using static Game.EditorTools.PlayerBuilder;
 
 namespace Game.EditorTools
@@ -33,19 +36,33 @@ namespace Game.EditorTools
             Transform world = Blockout.Group("World");
             var kit = new Blockout();
             var scenery = new Scenery(world, Plan, ArtTextures.Folder + "/FeelRoomMeshes.asset");
+            var sizes = new Dictionary<Vector3, Mesh>();
+            kit.Fine = size => sizes.TryGetValue(size, out Mesh mesh) ? mesh : sizes[size] = scenery.Keep(RoomDressing.Fine(size).ToMesh($"Box {size}"));
             Walls(kit, world, scenery);
+            RoomDressing.Build(kit, scenery, world, South, North, Half, High, Line, Screen, Divider);
             MapBuilder.CargoSolids(kit, Blockout.Group("Yard", world), Plan);
             scenery.Cargo();
-            Scenery.Light(world, reuse: true);
+            Scenery.Light(world, reuse: true, day: true);
+            MeshFilter[] shapes = world.GetComponentsInChildren<MeshFilter>();
+            BakedShade.Bake(shapes.Where(s => s.GetComponent<MeshRenderer>().sharedMaterial.name != "Pine"), 1.7f, 0.10f, shapes.Where(s => s.GetComponent<MeshRenderer>().shadowCastingMode != ShadowCastingMode.Off && s.GetComponent<MeshRenderer>().sharedMaterial.name != "Pine"));
             MapBuilder.BakeNavMesh(world, "Assets/_Game/Scenes/FeelRoom_NavMesh.asset");
-            Boards(kit);
+            Boards(kit, scenery);
 
             Transform eye = PlayerBuilder.Build(new Vector3(-1f, 0f, 203f), new Vector3(-5f, 0f, 240f));
             Transform weapon = Gear.Rifle(scenery, eye);
             foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
             Soldiers.One(scenery, weapon, "Room guard", new Vector3(3f, 0f, 243f), 180f, new Vector3(9f, 0f, 225f));
             Soldiers.Repose("after dressing");
-            CombatBuilder.Build(scenery, Plan, world, eye, weapon, new[] { ("Room guard", Vector3.zero, Vector3.zero, 1f, false) });
+            CombatBuilder.Build(scenery, Plan, world, eye, weapon, new CombatBuilder.Course
+            {
+                Name = "Feel room", Area = Rect.MinMaxRect(-16f, 196f, 16f, 252f),
+                Goals = new[]
+                {
+                    ("Shoot down five targets", "Target", 5, Vector3.zero, 0f), ("Go to the training yard", "", 0, new Vector3(9.5f, 0f, 215.5f), 2.5f),
+                    ("Take out the guard", "Guard", 1, Vector3.zero, 0f), ("Leave through the far door", "", 0, new Vector3(9f, 0f, 246f), 1f)
+                },
+                Places = new[] { ("FIRING STAND", Rect.MinMaxRect(-14f, 198f, 14f, Line)), ("SHOOTING RANGE", Rect.MinMaxRect(-14f, Line, Divider, 250f)), ("TRAINING YARD", Rect.MinMaxRect(Divider, Line, 14f, 252f)) }
+            }, new[] { ("Room guard", Vector3.zero, Vector3.zero, 1f, false) });
             Soldiers.Repose("after wiring");
             Guards(eye.GetComponentInParent<PlayerMotor>());
 
@@ -57,28 +74,28 @@ namespace Game.EditorTools
         static void Walls(Blockout kit, Transform world, Scenery scenery)
         {
             float middle = (South + North) * 0.5f;
-            kit.Box(world, "Room floor", new Vector3(0f, -0.25f, middle + 2f), new Vector3(Half * 2f + 1f, 0.5f, North - South + 6f), "ConcreteYard");
-            kit.Wall(world, "Room wall", true, -Half, South, North, 0f, High, 0.3f, "Concrete");
-            kit.Wall(world, "Room wall", true, Half, South, North, 0f, High, 0.3f, "Concrete");
-            kit.Wall(world, "Room wall", false, South, -Half, Half, 0f, High, 0.3f, "Concrete");
-            kit.Wall(world, "Room wall", false, North, -Half, Half, 0f, High, 0.3f, "Concrete", new Blockout.Gap(9f, 2f));
-            kit.Wall(world, "Guard wall", false, Screen, Divider, Half, 0f, 3f, 0.3f, "ConcreteYard", new Blockout.Gap(9.5f, 2f));
-            kit.Wall(world, "Range wall", true, Divider, Screen, North, 0f, 3f, 0.3f, "ConcreteYard");
-            kit.Box(world, "Room roof", new Vector3(0f, High + 0.15f, (South + Line) * 0.5f), new Vector3(Half * 2f + 0.3f, 0.3f, Line - South), "Concrete");
+            kit.Box(world, "Room floor", new Vector3(0f, -0.25f, middle + 2f), new Vector3(Half * 2f + 1f, 0.5f, North - South + 6f), "Apron");
+            kit.Wall(world, "Room wall", true, -Half, South, North, 0f, High, 0.3f, "WallConcrete");
+            kit.Wall(world, "Room wall", true, Half, South, North, 0f, High, 0.3f, "WallConcrete");
+            kit.Wall(world, "Room wall", false, South, -Half, Half, 0f, High, 0.3f, "WallConcrete");
+            kit.Wall(world, "Room wall", false, North, -Half, Half, 0f, High, 0.3f, "WallConcrete", new Blockout.Gap(9f, 2f));
+            kit.Wall(world, "Guard wall", false, Screen, Divider, Half, 0f, 3f, 0.3f, "WallBlocks", new Blockout.Gap(9.5f, 2f));
+            kit.Wall(world, "Range wall", true, Divider, Screen, North, 0f, 3f, 0.3f, "WallBlocks");
+            kit.Box(world, "Room roof", new Vector3(0f, High + 0.15f, (South + Line) * 0.5f), new Vector3(Half * 2f + 0.3f, 0.3f, Line - South), "WallConcrete");
 
             // A short passage behind the far door, so nobody looks out of the world
-            foreach (float x in new[] { 7.7f, 10.3f }) kit.Wall(world, "Passage", true, x, North, North + 4f, 0f, 2.6f, 0.3f, "Concrete");
-            kit.Wall(world, "Passage", false, North + 4f, 7.7f, 10.3f, 0f, 2.6f, 0.3f, "Concrete");
-            kit.Box(world, "Passage roof", new Vector3(9f, 2.7f, North + 2f), new Vector3(3f, 0.2f, 4.2f), "Concrete");
+            foreach (float x in new[] { 7.7f, 10.3f }) kit.Wall(world, "Passage", true, x, North, North + 4f, 0f, 2.6f, 0.3f, "WallConcrete");
+            kit.Wall(world, "Passage", false, North + 4f, 7.7f, 10.3f, 0f, 2.6f, 0.3f, "WallConcrete");
+            kit.Box(world, "Passage roof", new Vector3(9f, 2.7f, North + 2f), new Vector3(3f, 0.2f, 4.2f), "WallConcrete");
 
             Lamp(new Vector3(-6f, High - 0.08f, 204f), 14f);
             Lamp(new Vector3(6f, High - 0.08f, 204f), 14f);
             Lamp(new Vector3(9f, 2.52f, North + 1.2f), 6f);
 
-            kit.Box(world, "Firing line", new Vector3((Divider - Half) * 0.5f, 0.005f, Line), new Vector3(Divider + Half - 0.4f, 0.01f, 0.14f), "WindowWarm");
+            kit.Box(world, "Firing line", new Vector3((Divider - Half) * 0.5f, 0.005f, Line), new Vector3(Divider + Half - 0.4f, 0.01f, 0.14f), "LinePaint");
             for (int tens = 1; tens <= 3; tens++)
                 for (int i = 0; i < tens; i++)
-                    kit.Box(world, "Distance line", new Vector3((Divider - Half) * 0.5f, 0.005f, Line + tens * 10f - 0.8f - i * 0.4f), new Vector3(Divider + Half - 0.4f, 0.01f, 0.14f), "WindowWarm");
+                    kit.Box(world, "Distance line", new Vector3((Divider - Half) * 0.5f, 0.005f, Line + tens * 10f - 0.8f - i * 0.4f), new Vector3(Divider + Half - 0.4f, 0.01f, 0.14f), "LinePaint");
 
             void Lamp(Vector3 at, float strength)
             {
@@ -87,9 +104,10 @@ namespace Game.EditorTools
             }
         }
 
-        static void Boards(Blockout kit)
+        static void Boards(Blockout kit, Scenery scenery)
         {
             Transform range = Blockout.Group("Range");
+            Mesh steelBody = scenery.Keep(RoomDressing.SteelBody().ToMesh("Steel body")), steelHead = scenery.Keep(RoomDressing.SteelHead().ToMesh("Steel head"));
             foreach (var (x, distance) in new[] { (-10.8f, 10f), (-9.4f, 10f), (-8.4f, 20f), (-7.2f, 20f), (-6.2f, 30f), (-5.0f, 30f) })
             {
                 Transform board = Blockout.Group("Board", range);
@@ -99,7 +117,8 @@ namespace Game.EditorTools
                 var target = board.gameObject.AddComponent<PracticeTarget>();
                 foreach (bool head in new[] { false, true })
                 {
-                    GameObject part = kit.Box(board, head ? "Head" : "Body", board.position + Vector3.up * (head ? 1.62f : 0.95f), head ? new Vector3(0.24f, 0.28f, 0.05f) : new Vector3(0.48f, 1.0f, 0.05f), head ? "RedCloth" : "Dome");
+                    GameObject part = kit.Box(board, head ? "Head" : "Body", board.position + Vector3.up * (head ? 1.62f : 0.95f), head ? new Vector3(0.24f, 0.28f, 0.05f) : new Vector3(0.48f, 1.0f, 0.05f), head ? "SignRed" : "TargetSteel");
+                    part.GetComponent<MeshFilter>().sharedMesh = head ? steelHead : steelBody;
                     part.isStatic = false;
                     part.layer = GameLayers.Soldier;
                     var area = part.AddComponent<HitArea>();

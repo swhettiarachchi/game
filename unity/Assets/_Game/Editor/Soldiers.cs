@@ -113,6 +113,16 @@ namespace Game.EditorTools
             Patrols[person] = patrol;
         }
 
+        /// <summary>One dressed soldier for a picture. Nothing is saved.</summary>
+        public static Transform Model(Scenery scenery, Transform weapon, string body, string move, float time)
+        {
+            held.Clear();
+            poses.Clear();
+            Transform person = Dress(scenery, weapon, body, move, time, null);
+            Repose("for a picture");
+            return person;
+        }
+
         static Transform Dress(Scenery scenery, Transform weapon, string body, string move, float time, Transform parent)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierImport.Folder}/{body}.fbx");
@@ -130,7 +140,7 @@ namespace Game.EditorTools
                     ArmBand(scenery, person, Bone(arm), Bone(arm == HumanBodyBones.LeftUpperArm ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm));
             else Backpack(scenery, person, Bone(HumanBodyBones.UpperChest) ?? Bone(HumanBodyBones.Chest));
 
-            Pose(move, time);
+            Pose(person, move, time);
             HoldRifle(scenery, weapon, Bone(HumanBodyBones.RightHand), Bone(HumanBodyBones.LeftHand), Bone(HumanBodyBones.RightMiddleProximal), Bone(HumanBodyBones.LeftMiddleProximal));
 
             Lighten(scenery, person, body);
@@ -146,18 +156,30 @@ namespace Game.EditorTools
             solid.center = Vector3.up * solid.height * 0.5f;
             return person.transform;
 
-            void Pose(string name, float moment)
-            {
-                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"{SoldierImport.Folder}/Moves/{name}.fbx").OfType<AnimationClip>().First(c => c.name == name);
-                AnimationMode.StartAnimationMode();
-                AnimationMode.BeginSampling();
-                AnimationMode.SampleAnimationClip(person, clip, moment * clip.length);
-                AnimationMode.EndSampling();
-                var bones = person.GetComponentsInChildren<Transform>().Where(t => t != person.transform).Select(t => (t, t.localPosition, t.localRotation)).ToArray();
-                AnimationMode.StopAnimationMode(); // puts the T-pose back, so write the moment ourselves
-                foreach (var (bone, position, rotation) in bones) bone.SetLocalPositionAndRotation(position, rotation);
-                poses.AddRange(bones);
-            }
+        }
+
+        /// <summary>The undressed body in one moment of a move.</summary>
+        public static GameObject Bare(string body, string move, float time)
+        {
+            var person = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierImport.Folder}/{body}.fbx"));
+            person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            int before = poses.Count;
+            Pose(person, move, time);
+            poses.RemoveRange(before, poses.Count - before); // he is thrown away again
+            return person;
+        }
+
+        static void Pose(GameObject person, string name, float moment)
+        {
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"{SoldierImport.Folder}/Moves/{name}.fbx").OfType<AnimationClip>().First(c => c.name == name);
+            AnimationMode.StartAnimationMode();
+            AnimationMode.BeginSampling();
+            AnimationMode.SampleAnimationClip(person, clip, moment * clip.length);
+            AnimationMode.EndSampling();
+            var bones = person.GetComponentsInChildren<Transform>().Where(t => t != person.transform).Select(t => (t, t.localPosition, t.localRotation)).ToArray();
+            AnimationMode.StopAnimationMode(); // puts the T-pose back, so write the moment ourselves
+            foreach (var (bone, position, rotation) in bones) bone.SetLocalPositionAndRotation(position, rotation);
+            poses.AddRange(bones);
         }
 
         static readonly List<(Transform bone, Vector3 position, Quaternion rotation)> poses = new List<(Transform, Vector3, Quaternion)>();
@@ -205,7 +227,7 @@ namespace Game.EditorTools
             shade.transform.SetParent(heavy.transform.parent, false);
             shade.transform.SetLocalPositionAndRotation(heavy.transform.localPosition, heavy.transform.localRotation);
             shade.transform.localScale = heavy.transform.localScale;
-            shade.sharedMesh = scenery.Keep(whole);
+            shade.sharedMesh = scenery.KeepPerson(whole);
             shade.bones = heavy.bones;
             shade.rootBone = heavy.rootBone;
             shade.localBounds = heavy.localBounds;
@@ -223,15 +245,21 @@ namespace Game.EditorTools
         static readonly Dictionary<string, Mesh> held = new Dictionary<string, Mesh>();
 
         /// <summary>The player's own rifle without the player's hands, held along the line between both palms.</summary>
-        static void HoldRifle(Scenery scenery, Transform weapon, Transform right, Transform left, Transform rightKnuckle, Transform leftKnuckle)
+        /// <summary>Where the rifle is when these two hands hold it.</summary>
+        public static (Vector3 at, Quaternion turn) RifleBetween(Transform right, Transform left, Transform rightKnuckle, Transform leftKnuckle)
         {
             Vector3 grip = Vector3.Lerp(right.position, rightKnuckle.position, 0.75f), front = Vector3.Lerp(left.position, leftKnuckle.position, 0.75f);
-            var rifle = new GameObject("Rifle in hands").transform;
             // In the rifle's own space the grip is behind and below the receiver and the front hand sits under the guard
-            var gripPoint = new Vector3(0f, -0.115f, -0.055f);
-            var frontPoint = new Vector3(0f, -0.075f, 0.30f);
+            Vector3 gripPoint = new Vector3(0f, -0.115f, -0.055f), frontPoint = new Vector3(0f, -0.075f, 0.30f);
             Quaternion aim = Quaternion.LookRotation(front - grip, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(frontPoint - gripPoint, Vector3.up));
-            rifle.SetPositionAndRotation(grip - aim * gripPoint, aim);
+            return (grip - aim * gripPoint, aim);
+        }
+
+        static void HoldRifle(Scenery scenery, Transform weapon, Transform right, Transform left, Transform rightKnuckle, Transform leftKnuckle)
+        {
+            var rifle = new GameObject("Rifle in hands").transform;
+            var (at, aim) = RifleBetween(right, left, rightKnuckle, leftKnuckle);
+            rifle.SetPositionAndRotation(at, aim);
             // Joined by material: every soldier near the camera costs two draws less
             foreach (var group in weapon.GetComponentsInChildren<MeshFilter>(true).Where(p => !p.name.StartsWith("Glove") && !p.name.StartsWith("Sleeve")).GroupBy(p => p.GetComponent<MeshRenderer>().sharedMaterial))
             {

@@ -19,6 +19,10 @@ namespace Game.UI
         [SerializeField] Place landscape;
         [SerializeField, Tooltip("Off in a direction where the size is zero")] bool hideWhenEmpty;
 
+        [SerializeField, Tooltip("Set when the player may move this. The layout fades it")] CanvasGroup fade;
+
+        bool wasOff;
+
         /// <summary>Switched off by a setting, in every direction.</summary>
         public bool Off { get; set; }
 
@@ -36,7 +40,16 @@ namespace Game.UI
             rect.anchorMin = rect.anchorMax = place.anchor;
             rect.anchoredPosition = place.position;
             rect.sizeDelta = place.size;
-            if (hideWhenEmpty) gameObject.SetActive(place.size.x > 0f && !Off);
+            if (fade != null)
+            {
+                HudLayout.Spot spot = HudLayout.Get(name, isLandscape);
+                rect.anchoredPosition += spot.move;
+                rect.localScale = new Vector3(spot.scale, spot.scale, 1f);
+                fade.alpha = spot.alpha;
+            }
+            bool seen = place.size.x > 0f && !Off;
+            if (gameObject.activeSelf != seen && (hideWhenEmpty || Off || wasOff)) gameObject.SetActive(seen);
+            wasOff = Off;
         }
     }
 }

@@ -82,3 +82,28 @@ Pages we could not open: GameSpot, GameRevolution, MobyGames, Gamezebo and Games
 - A path search runs [at once and can hurt the frame](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh/calculatepath). At most two each frame. A half path also counts as success, so the end must be checked.
 - [Cinemachine](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/index.html) for cameras and [Timeline](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/index.html) for scenes, in step E.
 - Online cost, read from search results only, check the [price page](https://unity.com/products/gaming-services/pricing) again before step H: Lobby is free under fair use, Relay has a free amount of traffic and costs money above it. Nothing is switched on without the user's yes.
+
+## Life and flight: research, 2026-12-25
+
+Read as search summaries and abstracts, not full papers. Numbers are from the sources named.
+
+| Question | What we found | What we do | Source |
+|---|---|---|---|
+| Do game-like programmes help people move? | Small to medium effect at the end (g = 0.42), very small about 14 weeks later (g = 0.15) | Promise a helpful tool, never a new person. Small habits that can go on without the game | [Mazeas 2022](https://www.jmir.org/2022/1/e26779) |
+| Does a clear plan help? | "When X, then I do Y" has a medium to large effect (d = 0.65, 94 studies), if the person really wants the goal | Each habit is chosen by the player and gets a when, a where and a thing that comes before | [Gollwitzer and Sheeran](https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions) |
+| Does the same place and time help? | Yes, a little (r = 0.11 for doing it, 0.20 for habit strength) | One fixed room and one fixed cue for each step | [Meta-analysis of 14 studies](https://ijbnpa.biomedcentral.com/counter/pdf/10.1186/s12966-023-01493-3.pdf) |
+| Which rewards harm? | Rewards given for performance lowered the wish to do it (about -0.28 to -0.40). Kind feedback raised it (0.33). Researchers still argue about this | Kind, specific words and new places in the base. No points, no lost streaks, no weapon power | [Deci, Koestner, Ryan 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/) |
+| Mental skills in the military | Small goals, mental rehearsal, self-talk and calm breathing are taught together. Studies are few and small; breathing alone is hard to judge | Use them as normal team habits. Make no scientific claims | [Study with recruits](https://pmc.ncbi.nlm.nih.gov/articles/PMC10890711), [US Army article](https://www.army.mil/article/153231/mental_skills_training_improving_soldier_performance) |
+
+### Google Play rules (check the live pages again before release)
+- Photos: apps with rare use must take the system photo picker and may not ask for access to all photos. [Policy](https://support.google.com/googleplay/android-developer/answer/14115180)
+- Health: every app fills in the Health apps form. Stress and fitness help counts as a health feature. The store text must say that the app is not a medical device and does not diagnose, treat, cure or prevent anything, and must send people to a health professional. [Policy](https://support.google.com/googleplay/android-developer/answer/16679511?hl=en)
+- Alarms: `USE_EXACT_ALARM` is only for alarm clock and calendar apps. `SCHEDULE_EXACT_ALARM` must be allowed by the player. We use inexact reminders (a window of at least 10 minutes), so the wake-up is a kind reminder, not an alarm clock. [Android](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)
+- AI chat: not researched yet. Needed only before step 8.
+
+### Flight on touch
+- Two sticks where the thumb lands, no fixed place. Sticks on glass give no feeling, so the aircraft must help: it levels itself. [Study](https://www.csit.carleton.ca/~rteather/pdfs/ec2017.pdf), [Mobile flight example](https://www.oreilly.com/library/view/mobile-game-development/9781491944738/ch10.html)
+- No good source on door gunner cameras was found. We test our own: the aircraft turns slowly, the aim stays in the world, the horizon rolls only a little.
+
+### Large world
+- Numbers get inexact far from the centre; the usual answer is to move the world back to the centre while flying. Unity's forum describes it; no official page was found yet. [Forum](https://discussions.unity.com/t/floating-origin-issue-large-world-etc/866448). To be tested in step 7 (Norrhavn).

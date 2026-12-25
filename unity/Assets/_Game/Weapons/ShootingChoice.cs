@@ -8,11 +8,11 @@ namespace Game.Weapons
         public enum Auto { Off, WhenAiming, Always }
         public enum Reload { Off, WhenEmpty, WhenSafe }
 
-        const string AutoKey = "auto.shoot", LastKey = "auto.shoot.last", HiddenKey = "auto.shoot.hidden", DelayKey = "auto.shoot.delay", ReloadKey = "auto.reload";
+        const string AutoKey = "auto.shoot", LastKey = "auto.shoot.last", HiddenKey = "auto.shoot.hidden", DelayKey = "auto.shoot.delay", ReloadKey = "auto.reload", HideKey = "hide.fire";
         /// <summary>-1 is the normal delay of the weapon, 0 to 4 are tenths of a second.</summary>
         public const int NormalDelay = -1, LongestDelay = 4;
 
-        static bool loaded, hidden;
+        static bool loaded, hidden, hideFire;
         static Auto shoot;
         static Reload reload;
         static int delay;
@@ -37,6 +37,13 @@ namespace Game.Weapons
             set { Load(); hidden = value; Save(HiddenKey, value ? 1 : 0); }
         }
 
+        /// <summary>No fire button on the screen while auto shoot is on.</summary>
+        public static bool HideFire
+        {
+            get { Load(); return hideFire; }
+            set { Load(); hideFire = value; Save(HideKey, value ? 1 : 0); }
+        }
+
         public static int Delay
         {
             get { Load(); return delay; }
@@ -57,7 +64,7 @@ namespace Game.Weapons
         /// <summary>Back to the normal settings.</summary>
         public static void Reset()
         {
-            foreach (string key in new[] { AutoKey, LastKey, HiddenKey, DelayKey, ReloadKey }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { AutoKey, LastKey, HiddenKey, DelayKey, ReloadKey, HideKey }) PlayerPrefs.DeleteKey(key);
             loaded = false;
         }
 
@@ -72,6 +79,7 @@ namespace Game.Weapons
             if (loaded) return;
             loaded = true;
             shoot = (Auto)Mathf.Clamp(PlayerPrefs.GetInt(AutoKey, (int)Auto.WhenAiming), 0, 2);
+            hideFire = PlayerPrefs.GetInt(HideKey, 0) == 1;
             hidden = PlayerPrefs.GetInt(HiddenKey, 0) == 1;
             delay = Mathf.Clamp(PlayerPrefs.GetInt(DelayKey, NormalDelay), NormalDelay, LongestDelay);
             reload = (Reload)Mathf.Clamp(PlayerPrefs.GetInt(ReloadKey, (int)Reload.WhenEmpty), 0, 2);

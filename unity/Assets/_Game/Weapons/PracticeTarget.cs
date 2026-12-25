@@ -25,7 +25,9 @@ namespace Game.Weapons
         {
             if (!Alive) return;
             health -= hit.Damage;
-            if (!Alive) upAt = Time.time + downFor;
+            if (Alive) return;
+            upAt = Time.time + downFor;
+            Targets.Fall("Target");
         }
 
         void Update()

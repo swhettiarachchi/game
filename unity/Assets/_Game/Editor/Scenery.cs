@@ -40,6 +40,20 @@ namespace Game.EditorTools
 
         public Transform Root => root;
 
+        MeshLibrary people;
+        /// <summary>Saves a mesh made from the licensed soldiers. It lies in their folder, which Git ignores.</summary>
+        public Mesh KeepPerson(Mesh mesh)
+        {
+            if (people == null)
+            {
+                string path = $"{SoldierImport.Folder}/{Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(library))} people.asset";
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(people = ScriptableObject.CreateInstance<MeshLibrary>(), path);
+            }
+            AssetDatabase.AddObjectToAsset(mesh, people);
+            return mesh;
+        }
+
         /// <summary>Saves a mesh that is not placed by Place.</summary>
         public Mesh Keep(Mesh mesh)
         {
@@ -175,7 +189,7 @@ namespace Game.EditorTools
                 return k;
             }, material, at, 0f, null, false);
 
-        void Watchtower(Vector3 at)
+        public void Watchtower(Vector3 at)
         {
             Props.Tower(out MeshKit frame, out MeshKit glass, out MeshKit rail);
             Place("Tower frame", () => frame, "DarkMetal", at);
@@ -640,24 +654,26 @@ namespace Game.EditorTools
         }
 
         /// <summary>Sun, sky, reflections and the film grade. A second scene uses the files that the mission wrote.</summary>
-        public static void Light(Transform world, bool reuse = false)
+        public static void Light(Transform world, bool reuse = false, bool day = false)
         {
+            // Day: the training room. The sun stands behind the player, so what he looks at is lit.
+            Vector3 toSun = day ? Quaternion.Euler(-37f, 199f, 0f) * Vector3.forward : ToSun;
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.LookRotation(-ToSun);
-            sun.color = new Color(1f, 0.60f, 0.33f);
-            sun.intensity = 2.5f;
+            sun.transform.rotation = Quaternion.LookRotation(-toSun);
+            sun.color = day ? new Color(1f, 0.87f, 0.72f) : new Color(1f, 0.60f, 0.33f);
+            sun.intensity = day ? 2.9f : 2.5f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.97f;
             RenderSettings.sun = sun;
-            RenderSettings.skybox = ArtTextures.Sky(ToSun);
+            RenderSettings.skybox = ArtTextures.Sky(toSun, day);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.44f, 0.54f, 0.78f);
-            RenderSettings.ambientEquatorColor = new Color(0.38f, 0.41f, 0.55f);
-            RenderSettings.ambientGroundColor = new Color(0.24f, 0.26f, 0.34f);
+            RenderSettings.ambientSkyColor = day ? new Color(0.70f, 0.78f, 0.92f) : new Color(0.44f, 0.54f, 0.78f);
+            RenderSettings.ambientEquatorColor = day ? new Color(0.56f, 0.58f, 0.63f) : new Color(0.38f, 0.41f, 0.55f);
+            RenderSettings.ambientGroundColor = day ? new Color(0.42f, 0.40f, 0.38f) : new Color(0.24f, 0.26f, 0.34f);
             RenderSettings.fog = false; // the surface shader adds its own layered haze
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = reuse ? AssetDatabase.LoadAssetAtPath<Cubemap>(ArtTextures.Folder + "/SkyReflection.asset") : ArtTextures.Reflection();
+            RenderSettings.customReflectionTexture = reuse && !day ? AssetDatabase.LoadAssetAtPath<Cubemap>(ArtTextures.Folder + "/SkyReflection.asset") : ArtTextures.Reflection(day);
 
             if (reuse) { Film(AssetDatabase.LoadAssetAtPath<VolumeProfile>(LookPath)); return; }
             AssetDatabase.DeleteAsset(LookPath);

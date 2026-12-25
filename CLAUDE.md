@@ -1,7 +1,7 @@
 # Silent Radar
 
 First-person shooter for Android. SCREEN_ORIENTATION = portrait and landscape. Unity 6.3 LTS (6000.3.31f1), URP, C#. Solo developer on Windows 10.
-Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding. The studio upgrade is `docs/STUDIO_UPGRADE.md`: it adds to the brief, and where they disagree, the upgrade wins. Work through its steps A to J in order. Auto shoot is in `docs/AUTO_SHOOT.md`.
+Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding. The studio upgrade is `docs/STUDIO_UPGRADE.md`: it adds to the brief, and where they disagree, the upgrade wins. Work through its steps A to J in order. Auto shoot is in `docs/AUTO_SHOOT.md`. **The newest plan is `docs/LIFE_AND_FLIGHT.md` (one connected game: ground war, air war, My Base, character, My Log). Where files disagree, it wins. Work in the order of its section 7.**
 These rules override the Claude Code Game Studios template in `.claude/`, including its "ask before every write" rule.
 
 ## Identity (decided by the user; do not suggest other names)
@@ -9,7 +9,7 @@ These rules override the Claude Code Game Studios template in `.claude/`, includ
 - Game, app name and title screen: **Silent Radar**. First mission: **Last Signal**.
 - Package name: `com.silentradar.game`. Unity company name: `Silent Radar`.
 - Do not connect this game to any company or other project of the user, in files, credits, metadata or store text.
-- Story: the mountain radar base went silent at 04:12. The missing engineer sent one last signal before the line went dead. A four-person team enters at dawn to find the engineer and escape before the base is destroyed.
+- Story: the mountain radar base went silent at 04:12. The missing engineer sent one last signal before the line went dead. A four-person Aurora Unit team enters at dawn to find the engineer and escape before the base is destroyed.
 - Title logo: clean, wide, white capital letters over the snowy mountains, with one thin red radar sweep behind the letters. No other decoration.
 - Before Phase 8: check the name again on Google Play, the App Store, Steam and trademark databases. Tell the user if anything is too close.
 
@@ -26,10 +26,23 @@ These rules override the Claude Code Game Studios template in `.claude/`, includ
 
 If time or quality forces a choice, protect in this order: shooting feel, frame rate, controls, graphics, amount of content.
 
+## Interface style (rule from the user, 2026-12-25)
+
+The UI/UX always looks real-world, never like a cartoon. People, guns, grenades and rounds in icons are pictures of our own 3D models with real light (`Editor/IconStudio.cs`). Other signs are thin and precise, like on real instruments. Muted colours, one red accent, no bubbly shapes. Learn clarity and grouping from professional shooters; copy nothing.
+
 ## Legal
 
 - Everything is original. Nothing from Call of Duty or any other game. No real gun brands.
 - CC0 or commercial-use assets only, recorded in `ASSETS.md`. Use the `asset-licence-check` skill. Unclear licence means do not use it.
+
+## Team and aircraft (rules from the user, 2026-12-25)
+
+- The team is **Aurora Unit**, fictional and international. Never use real units, "SEAL", the trident or real emblems. Say "special operations style discipline".
+- Two outfits, same people: rescue uniform (My Base, daily life, rescue) and combat uniform (battles). White, dark grey, one red sleeve line.
+- White and red helicopter: rescue only, never armed. Battles: dark grey helicopter and dark grey jet. White jet: travel only.
+- No cross symbols and no unreadable text on anything. A plain red line and our own emblem.
+- English only in the first release. No Sinhala in the game. Prepare text for translation.
+- Captain Claire Bennett (commander, guide), Lieutenant Noor Halden (pilot).
 
 ## Technical rules
 

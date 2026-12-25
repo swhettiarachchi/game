@@ -51,7 +51,16 @@ namespace Game.EditorTools
             foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
             Soldiers.Stand(scenery, weapon);
             Soldiers.Repose("after dressing");
-            CombatBuilder.Build(scenery, map, world, eye, weapon);
+            CombatBuilder.Build(scenery, map, world, eye, weapon, new CombatBuilder.Course
+            {
+                Name = "Last Signal", Area = Rect.MinMaxRect(-42f, -4f, 42f, 176f),
+                Goals = new[]
+                {
+                    ("Get through the fence", "", 0, new Vector3(map.fence.gapCentreX, 0f, map.fence.z + 1f), 3f), ("Reach the command building", "", 0, new Vector3(-6f, 0f, 91f), 3f),
+                    ("Get to the roof", "", 0, new Vector3(12f, 8f, 95f), 4f), ("Reach the helicopter", "", 0, new Vector3(map.helicopterLanding.x, 0f, map.helicopterLanding.z), 5f)
+                },
+                Places = new[] { ("FOREST EDGE", Rect.MinMaxRect(-60f, -20f, 60f, 35f)), ("CONTAINER YARD", Rect.MinMaxRect(-60f, 35f, 60f, 85f)), ("COMMAND BUILDING", Rect.MinMaxRect(-18f, 85f, 18f, 121f)), ("BASE GROUNDS", Rect.MinMaxRect(-60f, 85f, 60f, 135f)), ("LANDING FIELD", Rect.MinMaxRect(-60f, 135f, 60f, 260f)) }
+            });
             Soldiers.Repose("after wiring");
 
             EditorSceneManager.SaveScene(scene, ScenePath);

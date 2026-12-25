@@ -19,14 +19,17 @@ namespace Game.EditorTools
     {
         static readonly string[] Ways = { "forward", "forward right", "right", "backward right", "backward", "backward left", "left", "forward left" };
 
-        public static void Build(Scenery scenery, MapData map, Transform world, Transform eye, Transform weapon, (string name, Vector3 from, Vector3 to, float hearing, bool rooms)[] groups = null)
+        public static void Build(Scenery scenery, MapData map, Transform world, Transform eye, Transform weapon, Course course, (string name, Vector3 from, Vector3 to, float hearing, bool rooms)[] groups = null)
         {
             SoundMaker.WriteAll();
             NameSurfaces(world);
             ShotEffects effects = Effects(scenery);
             var motor = eye.GetComponentInParent<PlayerMotor>();
             var controls = Object.FindFirstObjectByType<TouchControls>();
-            Rifle rifle = ConnectRifle(eye, weapon, motor, controls, effects);
+            Transform pistol = Gear.Pistol(scenery, eye, weapon);
+            Rifle rifle = ConnectRifle(eye, weapon, pistol, motor, controls, effects);
+            GrenadeThrower grenade = Grenade(scenery, eye, rifle, controls, effects);
+            Screens(world, controls, motor, rifle, grenade, course);
 
             var combat = controls.GetComponent<CombatHud>();
             Set(combat, "rifle", rifle);
@@ -86,7 +89,7 @@ namespace Game.EditorTools
             }
         }
 
-        static Rifle ConnectRifle(Transform eye, Transform weapon, PlayerMotor motor, TouchControls controls, ShotEffects effects)
+        static Rifle ConnectRifle(Transform eye, Transform weapon, Transform pistol, PlayerMotor motor, TouchControls controls, ShotEffects effects)
         {
             var rifle = motor.gameObject.AddComponent<Rifle>();
             Set(rifle, "settings", Settings<WeaponSettings>("Rifle"));
@@ -97,15 +100,31 @@ namespace Game.EditorTools
             Set(rifle, "effects", effects);
             Set(rifle, "muzzle", Point(weapon, "Muzzle", new Vector3(0f, -0.030f, 0.72f)));
             Set(rifle, "ejector", Point(weapon, "Ejector", new Vector3(0.028f, -0.018f, 0.05f)));
-            var view = weapon.GetComponent<RifleView>();
+            Set(rifle, "second", Pistol());
+            Set(rifle, "secondMuzzle", Point(pistol, "Muzzle", new Vector3(0f, -0.028f, 0.150f)));
+            Set(rifle, "secondEjector", Point(pistol, "Ejector", new Vector3(0.018f, -0.018f, 0.02f)));
+            View(weapon, weapon.Find("Rifle magazine"), Clips("rifle shot", 3));
+            View(pistol, pistol.Find("Pistol magazine"), Clips("pistol shot", 2));
+            var second = new SerializedObject(pistol.GetComponent<RifleView>());
+            second.FindProperty("slot").intValue = 1;
+            second.FindProperty("sightPoint").vector3Value = new Vector3(0f, 0.004f, -0.03f);
+            second.FindProperty("sightDistance").floatValue = 0.40f;
+            second.FindProperty("slide").objectReferenceValue = pistol.Find("Slide");
+            second.ApplyModifiedPropertiesWithoutUndo();
+            return rifle;
+
+            void View(Transform gun, Transform magazine, Object[] shots)
+            {
+            var view = gun.GetComponent<RifleView>();
+            SetAll(view, "parts", gun.GetComponentsInChildren<MeshRenderer>());
             Set(view, "rifle", rifle);
             Set(view, "motor", motor);
             Set(view, "controls", controls);
-            Set(view, "magazine", weapon.Find("Rifle magazine"));
-            Set(view, "leftArm", weapon.Find("Left arm"));
-            Set(view, "voice", Voice(weapon.gameObject, 0f));
-            SetAll(view, "shots", Clips("rifle shot", 3));
-            AudioSource ring = Voice(Blockout.Group("Ring", weapon).gameObject, 0f);
+            Set(view, "magazine", magazine);
+            Set(view, "leftArm", gun.Find("Left arm"));
+            Set(view, "voice", Voice(gun.gameObject, 0f));
+            SetAll(view, "shots", shots);
+            AudioSource ring = Voice(Blockout.Group("Ring", gun).gameObject, 0f);
             ring.volume = 0.55f;
             Set(view, "ring", ring);
             Set(view, "ringOutside", SoundMaker.Get("tail outside"));
@@ -114,7 +133,87 @@ namespace Game.EditorTools
             Set(view, "magazineOut", SoundMaker.Get("magazine out"));
             Set(view, "magazineIn", SoundMaker.Get("magazine in"));
             Set(view, "bolt", SoundMaker.Get("bolt"));
-            return rifle;
+            }
+        }
+
+        static WeaponSettings Pistol()
+        {
+            var gun = Settings<WeaponSettings>("Pistol");
+            gun.magazine = 12; gun.spare = 60; gun.roundsPerMinute = 420f; gun.reloadTime = 1.4f; gun.emptyReloadTime = 1.8f;
+            gun.damage = 34f; gun.headMultiplier = 3f; gun.range = 70f; gun.farDamage = 0.45f; gun.noiseRadius = 55f;
+            gun.hipSpread = 1.2f; gun.moveSpread = 0.9f; gun.aimSpread = 0.14f; gun.spreadPerShot = 0.5f; gun.hipRecoil = 1.7f;
+            gun.aimTime = 0.14f; gun.aimZoom = 1.18f; gun.aimLookScale = 0.75f; gun.aimWalkScale = 0.75f;
+            gun.style = FireStyle.Single; gun.autoRange = 30f; gun.autoPause = 0.24f;
+            EditorUtility.SetDirty(gun);
+            return gun;
+        }
+
+        static GrenadeThrower Grenade(Scenery scenery, Transform eye, Rifle rifle, TouchControls controls, ShotEffects effects)
+        {
+            GameObject body = scenery.Place("Grenade", () =>
+            {
+                var k = new MeshKit();
+                Gear.Grenade(k);
+                return k;
+            }, "Crate", Vector3.zero);
+            body.isStatic = false;
+            body.transform.SetParent(null, true);
+            body.SetActive(false);
+            Set(effects, "explosion", SoundMaker.Get("explosion"));
+            var thrower = rifle.gameObject.AddComponent<GrenadeThrower>();
+            Set(thrower, "inputSource", controls);
+            Set(thrower, "eye", eye);
+            Set(thrower, "rifle", rifle);
+            Set(thrower, "effects", effects);
+            Set(thrower, "body", body.transform);
+            return thrower;
+        }
+
+        /// <summary>What a level shows on the screen: the goals, the named places and the part of the world on the map.</summary>
+        public sealed class Course
+        {
+            public string Name;
+            public Rect Area;
+            public (string words, string fall, int count, Vector3 place, float reach)[] Goals;
+            public (string name, Rect area)[] Places;
+        }
+
+        static void Screens(Transform world, TouchControls controls, PlayerMotor motor, Rifle rifle, GrenadeThrower grenade, Course course)
+        {
+            var states = controls.GetComponent<HudButtons>();
+            Set(states, "rifle", rifle); Set(states, "grenade", grenade); Set(states, "motor", motor);
+            var cards = controls.GetComponent<WeaponCards>();
+            Set(cards, "rifle", rifle); Set(cards, "health", motor.GetComponent<PlayerHealth>());
+            var goals = controls.GetComponent<GoalTrack>();
+            Set(goals, "player", motor.transform);
+            var data = new SerializedObject(goals);
+            SerializedProperty steps = data.FindProperty("steps");
+            steps.arraySize = course.Goals.Length;
+            for (int i = 0; i < course.Goals.Length; i++)
+            {
+                SerializedProperty step = steps.GetArrayElementAtIndex(i);
+                step.FindPropertyRelative("words").stringValue = course.Goals[i].words;
+                step.FindPropertyRelative("fall").stringValue = course.Goals[i].fall;
+                step.FindPropertyRelative("count").intValue = course.Goals[i].count;
+                step.FindPropertyRelative("place").vector3Value = course.Goals[i].place;
+                step.FindPropertyRelative("reach").floatValue = course.Goals[i].reach;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+            var map = controls.GetComponent<Minimap>();
+            Set(map, "player", motor.transform);
+            data = new SerializedObject(map);
+            data.FindProperty("area").rectValue = course.Area;
+            SerializedProperty places = data.FindProperty("places");
+            places.arraySize = course.Places.Length;
+            for (int i = 0; i < course.Places.Length; i++)
+            {
+                Rect at = course.Places[i].area;
+                places.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue = course.Places[i].name;
+                places.GetArrayElementAtIndex(i).FindPropertyRelative("area").boundsValue = new Bounds(new Vector3(at.center.x, 0f, at.center.y), new Vector3(at.width, 200f, at.height));
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+            var picture = controls.GetComponentsInChildren<UnityEngine.UI.RawImage>(true).First(p => p.name == "Plan");
+            picture.texture = MapPicture.Draw(course.Name, course.Area);
         }
 
         // Group, the box in which the player wakes it (x, z, height), how well it hears, and whether it fights in rooms
