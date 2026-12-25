@@ -16,7 +16,7 @@ Target folder: `unity/Assets/_Game/Art/Characters/Mixamo/` (not in Git, see belo
 
 ## Animations needed
 
-The names here say what we need. The real Mixamo names must be read on the site; they were not checked yet.
+The names here say what we need. The exact Mixamo names are in "Download list".
 
 | Need | For |
 |---|---|
@@ -30,6 +30,25 @@ The names here say what we need. The real Mixamo names must be read on the site;
 | Sitting | Helicopter in the opening cutscene |
 
 Download settings: FBX for Unity, 30 frames per second. Body once with skin, animations without skin. Moving clips "in place".
+
+## Download list (names read on mixamo.com, 2026-12-25)
+
+Status: waiting for the user's OK. The site does not show file sizes.
+
+| Mixamo name | Description on the site | Use |
+|---|---|---|
+| Swat Guy | Character: grey camouflage, helmet, goggles | Allied squad |
+| Gas Mask | Character: dark gear, helmet, gas mask | Enemy squad, with our red arm bands |
+| Pro Rifle Pack | 49 animations; the exact contents were not visible | Movement |
+| Firing Rifle | Firing A Rifle While Standing | Shooting |
+| Fire Rifle | Fire Rifle While Crouched | Shooting from cover |
+| Reloading | Reloading Rifle While Standing | Reload |
+| Reload | Reload Rifle While In Crouch Position | Reload in cover |
+| Hit Reaction | Hit Reaction While Holding A Rifle | Hit feedback |
+| Hit Reaction | Hit Reaction From Rifle Crouched | Hit feedback in cover |
+| Rifle Death | Dying Reaction While Standing Holding A Rifle | Death |
+
+No badge was visible in the small pictures of both characters. Check the textures again after the download.
 
 ## Licence, checked 2026-12-25
 
