@@ -14,11 +14,14 @@ namespace Game.Weapons
         [SerializeField] ParticleSystem dust;
         [SerializeField] ParticleSystem sparks;
         [SerializeField, Tooltip("Moved to each impact or distant gun in turn")] AudioSource[] voices;
-        [SerializeField] AudioClip enemyShot;
+        [SerializeField] AudioClip[] enemyShots, passes;
+        [SerializeField] AudioClip radio;
+        [SerializeField, Tooltip("Quieter than the shots, heard only nearby")] AudioSource[] stepVoices;
+        [SerializeField] StepSounds steps;
         [SerializeField, Tooltip("Concrete, metal, wood, snow, rock")] AudioClip[] impacts;
         [SerializeField, Tooltip("Concrete, metal, wood, snow, rock")] Color[] dustColours;
 
-        int next;
+        int next, nextStep;
 
         public void Muzzle(Vector3 at, Vector3 direction, float size)
         {
@@ -68,7 +71,27 @@ namespace Game.Weapons
                 }, 1);
         }
 
-        public void EnemyShot(Vector3 at) => Say(enemyShot, at, 0.9f);
+        public void EnemyShot(Vector3 at) => Say(enemyShots[Random.Range(0, enemyShots.Length)], at, 0.9f);
+
+        /// <summary>A bullet that flies close by the ear.</summary>
+        public void Pass(Vector3 from, Vector3 to, Vector3 ear)
+        {
+            Vector3 path = to - from;
+            float along = Vector3.Dot(ear - from, path) / Mathf.Max(0.01f, path.sqrMagnitude);
+            Vector3 nearest = from + path * Mathf.Clamp01(along);
+            if ((nearest - ear).sqrMagnitude < 9f) Say(passes[Random.Range(0, passes.Length)], nearest, 0.8f);
+        }
+
+        public void Radio(Vector3 at) => Say(radio, at, 0.55f);
+
+        public void Step(Vector3 feet, bool run)
+        {
+            AudioSource voice = stepVoices[nextStep];
+            nextStep = (nextStep + 1) % stepVoices.Length;
+            voice.transform.position = feet;
+            voice.pitch = Random.Range(0.92f, 1.04f);
+            voice.PlayOneShot(steps.Pick(feet), run ? 0.75f : 0.4f);
+        }
 
         void Say(AudioClip clip, Vector3 at, float volume)
         {

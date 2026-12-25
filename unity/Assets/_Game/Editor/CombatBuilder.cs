@@ -3,6 +3,7 @@ using System.Linq;
 using Game.AI;
 using Game.Mission;
 using Game.Player;
+using Game.Sound;
 using Game.UI;
 using Game.Weapons;
 using UnityEditor;
@@ -35,13 +36,46 @@ namespace Game.EditorTools
             Set(combat, "hitSound", SoundMaker.Get("hit"));
             Set(combat, "headSound", SoundMaker.Get("head hit"));
             Set(combat, "killSound", SoundMaker.Get("kill"));
+            Set(combat, "pickUpSound", SoundMaker.Get("pick up"));
             Set(combat, "hurtSound", SoundMaker.Get("hurt"));
 
             var help = eye.gameObject.AddComponent<AimAssist>();
             Set(help, "controls", controls);
             Set(help, "rifle", rifle);
 
-            Enemies(map, motor, effects);
+            Enemies(map, motor, rifle, effects);
+            Sounds(motor, effects.GetComponent<StepSounds>());
+        }
+
+        static Object[] Clips(string name, int count) => Enumerable.Range(1, count).Select(i => (Object)SoundMaker.Get($"{name} {i}")).ToArray();
+
+        static void Sounds(PlayerMotor motor, StepSounds steps)
+        {
+            var root = new GameObject("Sound");
+            var around = root.AddComponent<Surroundings>();
+            Set(around, "motor", motor);
+            Set(around, "health", motor.GetComponent<PlayerHealth>());
+            Set(around, "steps", steps);
+            Set(around, "wind", Loop("Wind", "wind"));
+            Set(around, "machines", Loop("Machines", "machines"));
+            Set(around, "voice", Voice(root, 0f));
+            AudioSource far = Voice(Blockout.Group("Far away", root.transform).gameObject, 0.8f);
+            far.minDistance = 60f;
+            Set(around, "far", far);
+            SetAll(around, "farAway", new Object[] { SoundMaker.Get("far battle"), SoundMaker.Get("far metal") });
+            Set(around, "heart", SoundMaker.Get("heart"));
+            var music = root.AddComponent<MusicPlayer>();
+            SetAll(music, "layers", new Object[] { Loop("Music calm", "music calm"), Loop("Music tension", "music tension"), Loop("Music combat", "music combat") });
+
+            AudioSource Loop(string name, string clip)
+            {
+                AudioSource source = Voice(Blockout.Group(name, root.transform).gameObject, 0f);
+                source.clip = SoundMaker.Get(clip);
+                source.loop = true;
+                source.volume = 0f;
+                source.priority = 20; // never dropped when many shots sound at once
+                return source;
+            }
         }
 
         static Rifle ConnectRifle(Transform eye, Transform weapon, PlayerMotor motor, TouchControls controls, ShotEffects effects)
@@ -62,7 +96,12 @@ namespace Game.EditorTools
             Set(view, "magazine", weapon.Find("Rifle magazine"));
             Set(view, "leftArm", weapon.Find("Left arm"));
             Set(view, "voice", Voice(weapon.gameObject, 0f));
-            Set(view, "shot", SoundMaker.Get("rifle shot"));
+            SetAll(view, "shots", Clips("rifle shot", 3));
+            AudioSource ring = Voice(Blockout.Group("Ring", weapon).gameObject, 0f);
+            ring.volume = 0.55f;
+            Set(view, "ring", ring);
+            Set(view, "ringOutside", SoundMaker.Get("tail outside"));
+            Set(view, "ringInside", SoundMaker.Get("tail inside"));
             Set(view, "dry", SoundMaker.Get("dry click"));
             Set(view, "magazineOut", SoundMaker.Get("magazine out"));
             Set(view, "magazineIn", SoundMaker.Get("magazine in"));
@@ -70,19 +109,45 @@ namespace Game.EditorTools
             return rifle;
         }
 
-        static void Enemies(MapData map, PlayerMotor motor, ShotEffects effects)
+        // Group, the box in which the player wakes it (x, z, height), how well it hears, and whether it fights in rooms
+        static readonly (string name, Vector3 from, Vector3 to, float hearing, bool rooms)[] GroupPlan =
         {
-            GameObject people = GameObject.Find("Soldiers");
-            Animator[] enemies = people == null ? new Animator[0] : people.GetComponentsInChildren<Animator>().Where(a => a.name.StartsWith("Enemy")).ToArray();
-            var holder = new GameObject("Enemy squad");
-            var cover = holder.AddComponent<CoverMap>();
+            ("Gate guard", Vector3.zero, Vector3.zero, 1f, false), ("Yard west", Vector3.zero, Vector3.zero, 1f, false),
+            ("Yard east", new Vector3(-40f, -2f, 37f), new Vector3(40f, 20f, 200f), 1f, false),
+            ("Rear patrol", new Vector3(-40f, -2f, 56f), new Vector3(40f, 20f, 89f), 1f, false),
+            ("Ground floor", new Vector3(-40f, -2f, 68f), new Vector3(40f, 20f, 200f), 0.35f, true),
+            ("Upper floor", new Vector3(-20f, -2f, 88f), new Vector3(20f, 20f, 122f), 0.3f, true),
+            ("Escape", new Vector3(-40f, 6f, 90f), new Vector3(40f, 20f, 122f), 1f, false)
+        };
+
+        static void Enemies(MapData map, PlayerMotor motor, Rifle rifle, ShotEffects effects)
+        {
+            var root = new GameObject("Enemy groups");
+            var cover = root.AddComponent<CoverMap>();
             WritePlaces(cover, map);
-            var squad = holder.AddComponent<Squad>();
-            Set(squad, "cover", cover);
-            Set(squad, "player", motor);
-            Set(squad, "playerHealth", motor.GetComponent<PlayerHealth>());
-            var settings = Settings<EnemySettings>("Rifleman");
-            SetAll(squad, "members", enemies.Select(e => (Object)Enemy(e, settings, squad, effects)).ToArray());
+            var outside = Settings<EnemySettings>("Rifleman");
+            var rooms = Settings<EnemySettings>("Rifleman in rooms");
+            outside.coverSearch = 22f;
+            EditorUtility.SetDirty(outside);
+            rooms.closest = 4f; rooms.farthest = 24f; rooms.coverSearch = 14f; rooms.calmRange = 15f; rooms.sightRange = 30f; rooms.noticeNear = 0.4f;
+            EditorUtility.SetDirty(rooms);
+            int people = 0;
+            foreach (var plan in GroupPlan)
+            {
+                if (!Soldiers.Groups.TryGetValue(plan.name, out List<Animator> group)) group = new List<Animator>(); // the Mixamo files are missing
+                people += group.Count;
+                var squad = Blockout.Group(plan.name, root.transform).gameObject.AddComponent<Squad>();
+                Set(squad, "cover", cover);
+                Set(squad, "player", motor);
+                Set(squad, "playerHealth", motor.GetComponent<PlayerHealth>());
+                Set(squad, "rifle", rifle);
+                var data = new SerializedObject(squad);
+                data.FindProperty("hearing").floatValue = plan.hearing;
+                data.FindProperty("wakeArea").boundsValue = new Bounds((plan.from + plan.to) * 0.5f, plan.to - plan.from);
+                data.ApplyModifiedPropertiesWithoutUndo();
+                SetAll(squad, "members", group.Select(e => (Object)Enemy(e, plan.rooms ? rooms : outside, squad, effects)).ToArray());
+            }
+            Debug.Log($"[MapBuilder] {people} enemies in {GroupPlan.Length} groups");
         }
 
         static EnemyBrain Enemy(Animator person, EnemySettings settings, Squad squad, ShotEffects effects)
@@ -144,6 +209,15 @@ namespace Game.EditorTools
             Set(brain, "health", health);
             Set(brain, "gun", gun);
             Set(brain, "squad", squad);
+            if (Soldiers.Patrols.TryGetValue(person.transform, out Vector3 patrol))
+            {
+                var path = new NavMeshPath();
+                if (!NavMesh.CalculatePath(person.transform.position, patrol, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) throw new System.InvalidOperationException($"No way to {patrol} for a patrol");
+                var walk = new SerializedObject(brain);
+                walk.FindProperty("patrols").boolValue = true;
+                walk.FindProperty("patrolTo").vector3Value = patrol;
+                walk.ApplyModifiedPropertiesWithoutUndo();
+            }
             return brain;
         }
 
@@ -173,6 +247,7 @@ namespace Game.EditorTools
                 bool turned = Mathf.Abs(c.rot - 90f) < 1f;
                 Corners(c.x, c.z, turned ? map.container.width : c.length, turned ? c.length : map.container.width);
             }
+            foreach (var (name, alongZ, line, centre, width, floor) in MapBuilder.Doors) Door(alongZ, line, centre, width, floor);
             var data = new SerializedObject(cover);
             SerializedProperty list = data.FindProperty("places");
             list.arraySize = places.Count;
@@ -213,11 +288,22 @@ namespace Game.EditorTools
                         }
             }
 
+            // Beside a doorway, on both sides of the wall
+            void Door(bool alongZ, float line, float centre, float width, float floor)
+            {
+                foreach (int side in new[] { -1, 1 })
+                    foreach (int end in new[] { -1, 1 })
+                    {
+                        Vector3 P(float along) => alongZ ? new Vector3(line + side * 0.62f, floor, centre + along) : new Vector3(centre + along, floor, line + side * 0.62f);
+                        Add(P(end * (width * 0.5f + 0.75f)), P(end * (width * 0.5f - 0.35f)), false);
+                    }
+            }
+
             void Add(Vector3 hide, Vector3 shoot, bool low)
             {
                 if (hide.z < 36f) return; // the forest belongs to the player's side
                 if (NavMesh.SamplePosition(hide, out NavMeshHit a, 0.4f, NavMesh.AllAreas) && NavMesh.SamplePosition(shoot, out NavMeshHit b, 0.4f, NavMesh.AllAreas)
-                    && a.position.y < 0.5f && b.position.y < 0.5f && !NavMesh.Raycast(a.position, b.position, out _, NavMesh.AllAreas)) places.Add((a.position, b.position, low));
+                    && Mathf.Abs(a.position.y - hide.y) < 0.5f && Mathf.Abs(b.position.y - shoot.y) < 0.5f && !NavMesh.Raycast(a.position, b.position, out _, NavMesh.AllAreas)) places.Add((a.position, b.position, low));
             }
         }
 
@@ -279,7 +365,22 @@ namespace Game.EditorTools
             var voices = new Object[10];
             for (int i = 0; i < voices.Length; i++) voices[i] = Voice(Blockout.Group($"Voice {i}", root.transform).gameObject, 1f);
             SetAll(effects, "voices", voices);
-            Set(effects, "enemyShot", SoundMaker.Get("enemy shot"));
+            SetAll(effects, "enemyShots", Clips("enemy shot", 2));
+            SetAll(effects, "passes", Clips("bullet pass", 2));
+            Set(effects, "radio", SoundMaker.Get("radio call"));
+            var feet = new Object[5];
+            for (int i = 0; i < feet.Length; i++)
+            {
+                AudioSource foot = Voice(Blockout.Group($"Foot {i}", root.transform).gameObject, 1f);
+                foot.minDistance = 2.5f;
+                foot.maxDistance = 30f;
+                foot.priority = 200;
+                feet[i] = foot;
+            }
+            SetAll(effects, "stepVoices", feet);
+            var steps = root.AddComponent<StepSounds>();
+            SetAll(steps, "clips", new[] { "concrete", "metal", "wood", "snow", "rock" }.SelectMany(n => Clips($"step {n}", StepSounds.Each)).ToArray());
+            Set(effects, "steps", steps);
             SetAll(effects, "impacts", new[] { "concrete", "metal", "wood", "snow", "rock" }.Select(n => (Object)SoundMaker.Get($"impact {n}")).ToArray());
             var colours = new[] { new Color(0.42f, 0.38f, 0.40f, 0.75f), new Color(0.24f, 0.22f, 0.24f, 0.5f), new Color(0.34f, 0.24f, 0.17f, 0.75f), new Color(0.72f, 0.70f, 0.82f, 0.9f), new Color(0.30f, 0.26f, 0.28f, 0.75f) };
             var data = new SerializedObject(effects);

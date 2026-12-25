@@ -33,12 +33,13 @@ namespace Game.Tests
         TouchControls controls;
         Rifle rifle;
         Squad squad;
+        Squad[] groups;
         Transform eye;
         EnemyBrain[] enemies;
 
         [UnitySetUp] public IEnumerator LoadScene()
         {
-            foreach (string key in new[] { "screen.direction", "aim.help", "second.fire" }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { "screen.direction", "aim.help", "second.fire", "music.level", "graphics.level" }) PlayerPrefs.DeleteKey(key);
             Random.InitState(412);
             AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
@@ -47,10 +48,11 @@ namespace Game.Tests
             health = motor.GetComponent<PlayerHealth>();
             controls = Object.FindFirstObjectByType<TouchControls>();
             rifle = Object.FindFirstObjectByType<Rifle>();
-            squad = Object.FindFirstObjectByType<Squad>();
+            groups = Object.FindObjectsByType<Squad>(FindObjectsSortMode.None);
+            foreach (Squad group in groups) group.enabled = false;
+            squad = groups.First(g => g.name == "Yard west");
             eye = Camera.main.transform;
             enemies = squad.Members;
-            squad.enabled = false;
             phone = new Phone(Upright, Dpi);
             yield return Frames(15);
         }
@@ -59,7 +61,7 @@ namespace Game.Tests
         {
             phone.PutAway();
             Time.captureDeltaTime = 0f;
-            foreach (string key in new[] { "screen.direction", "aim.help", "second.fire" }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { "screen.direction", "aim.help", "second.fire", "music.level", "graphics.level" }) PlayerPrefs.DeleteKey(key);
         }
 
         [UnityTest] public IEnumerator FireKeepsGoingThroughATurnAndStopsWithTheFinger()
@@ -341,7 +343,7 @@ namespace Game.Tests
             rifle.UseInput(hands);
             squad.enabled = true;
             yield return Seconds(2f);
-            var parts = new MonoBehaviour[] { controls, rifle, Object.FindFirstObjectByType<RifleView>(), Object.FindFirstObjectByType<AimAssist>(), Object.FindFirstObjectByType<CombatHud>(), squad, enemies[0], enemies[1], motor };
+            var parts = new MonoBehaviour[] { controls, rifle, Object.FindFirstObjectByType<RifleView>(), Object.FindFirstObjectByType<AimAssist>(), Object.FindFirstObjectByType<CombatHud>(), squad, enemies[0], enemies[1], motor, Object.FindFirstObjectByType<Game.Sound.MusicPlayer>(), Object.FindFirstObjectByType<Game.Sound.Surroundings>() };
             foreach (MonoBehaviour part in parts)
             {
                 string call = part.GetType().GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "Update" : "LateUpdate";
@@ -349,6 +351,111 @@ namespace Game.Tests
                 work();
                 Assert.That(() => { for (int i = 0; i < 10; i++) work(); }, Is.Not.AllocatingGCMemory(), part.GetType().Name);
             }
+        }
+
+        [UnityTest] public IEnumerator FarGroupsSleepAndNeverAppearInView()
+        {
+            NeedEnemy();
+            Squad[] sleepers = groups.Where(g => g.name != "Gate guard" && g.name != "Yard west").ToArray();
+            Assert.AreEqual(5, sleepers.Length);
+            foreach (Squad group in groups) group.enabled = true;
+            yield return Frames(3);
+            Assert.AreEqual(0, sleepers.Sum(g => g.Members.Count(m => m.gameObject.activeSelf)), "awake at the start of the mission");
+            Squad east = sleepers.First(g => g.name == "Yard east");
+            foreach (Squad group in groups) if (group != east) group.enabled = false;
+            yield return Place(new Vector3(-30f, 0.05f, 38.5f), 270f); // he looks away
+            yield return Seconds(2.5f);
+            Assert.IsTrue(east.IsAwake);
+            foreach (EnemyBrain member in east.Members) Assert.Greater(Vector3.Distance(member.transform.position, motor.transform.position), 18f);
+        }
+
+        [UnityTest] public IEnumerator EveryGroupCanWakeAndHasCover()
+        {
+            NeedEnemy();
+            foreach (Squad group in groups)
+            {
+                foreach (Squad other in groups) other.enabled = other == group;
+                yield return null;
+                group.WakeAll();
+                yield return Frames(3);
+                foreach (EnemyBrain member in group.Members)
+                {
+                    Assert.IsTrue(member.GetComponent<UnityEngine.AI.NavMeshAgent>().isOnNavMesh, $"{group.name}: {member.transform.position}");
+                    int near = Enumerable.Range(0, group.Cover.Count).Count(i => Mathf.Abs(group.Cover[i].hide.y - member.transform.position.y) < 2f && Vector3.Distance(group.Cover[i].hide, member.transform.position) < 16f);
+                    Assert.Greater(near, 1, $"{group.name}: no cover near {member.transform.position}");
+                }
+            }
+        }
+
+        [UnityTest, Timeout(240000)] public IEnumerator AllGroupsTogetherKeepToTwoShooters()
+        {
+            NeedEnemy();
+            foreach (Squad group in groups) group.enabled = group.name.StartsWith("Yard") || group.name == "Gate guard";
+            yield return Place(new Vector3(-1f, 0.05f, 56f), 0f);
+            foreach (Squad group in groups) if (group.enabled) group.WakeAll();
+            Noise.Make(motor.transform.position, 60f);
+            EnemyBrain[] yard = groups.Where(g => g.enabled).SelectMany(g => g.Members).ToArray();
+            Assert.AreEqual(13, yard.Length);
+            int most = 0, coming = 0, sides = 0;
+            for (float clock = 0f; clock < 15f && health.Alive; clock += Time.deltaTime)
+            {
+                yield return null;
+                most = Mathf.Max(most, yard.Count(e => e.Current == EnemyBrain.State.Shoot));
+                coming = Mathf.Max(coming, yard.Count(e => e.Alarmed));
+                sides = Mathf.Max(sides, yard.Where(e => e.Alarmed && Vector3.Distance(e.transform.position, motor.transform.position) < 40f).Select(e => Squad.SideOf(e.transform.position - motor.transform.position)).Distinct().Count());
+            }
+            Debug.Log($"[Fight] thirteen enemies: {coming} joined from {sides} of {Squad.Sides} sides, {most} shooting at once, {health.Health:0} health left");
+            Assert.Greater(coming, 8);
+            Assert.GreaterOrEqual(sides, 4, "they all come from the same direction");
+            Assert.That(most, Is.InRange(1, 2));
+        }
+
+        [UnityTest] public IEnumerator FallenEnemiesGiveRoundsOnce()
+        {
+            EnemyBrain enemy = NeedEnemy();
+            squad.enabled = true;
+            yield return null;
+            enemy.GetComponent<EnemyHealth>().TakeHit(new Hit(500f, Vector3.zero, Vector3.forward, false));
+            int spare = rifle.Ammo.Spare;
+            yield return Place(enemy.transform.position + Vector3.right * 0.8f, 0f);
+            yield return Frames(40);
+            Assert.AreEqual(spare + 15, rifle.Ammo.Spare);
+        }
+
+        [UnityTest] public IEnumerator MusicFollowsTheFightAndStaysInStep()
+        {
+            var music = Object.FindFirstObjectByType<Game.Sound.MusicPlayer>();
+            yield return Seconds(3f);
+            Assert.AreEqual(Game.Sound.MusicPlayer.Mood.Calm, music.Current);
+            Assert.Greater(music.Loudness(0), 0.2f);
+            Assert.AreEqual(0f, music.Loudness(2));
+            FightState.Active = true;
+            yield return Seconds(2f);
+            Assert.AreEqual(Game.Sound.MusicPlayer.Mood.Combat, music.Current);
+            Assert.Greater(music.Loudness(2), 0.3f);
+            Assert.IsTrue(music.InStep, "the layers run apart");
+            FightState.Active = false;
+            yield return Seconds(6f);
+            Assert.AreEqual(Game.Sound.MusicPlayer.Mood.Tension, music.Current);
+            Press("Pause");
+            foreach (int level in new[] { 0, 1, 2 }) { Press("Music"); Assert.AreEqual(level, Game.Sound.MusicChoice.Level); }
+            Press("Continue");
+        }
+
+        [UnityTest] public IEnumerator GraphicsButtonChangesTheLevelInBothDirections()
+        {
+            int before = QualitySettings.GetQualityLevel();
+            Press("Pause");
+            foreach (int level in new[] { 0, 1, 2 })
+            {
+                phone.Turn(level % 2 == 0 ? Sideways : Upright, Dpi);
+                yield return null;
+                Press("Graphics");
+                Assert.AreEqual(level, QualitySettings.GetQualityLevel());
+                Assert.IsTrue(Shader.IsKeywordEnabled("SR_SIMPLE") == (level == 0));
+            }
+            Press("Graphics"); // automatic again
+            Assert.AreEqual(before, QualitySettings.GetQualityLevel());
         }
 
         EnemyBrain NeedEnemy()

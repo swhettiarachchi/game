@@ -41,7 +41,7 @@ namespace Game.Tests
             motor = Object.FindFirstObjectByType<PlayerMotor>();
             controls = Object.FindFirstObjectByType<TouchControls>();
             pause = Object.FindFirstObjectByType<PauseMenu>();
-            Object.FindFirstObjectByType<Squad>().enabled = false; // CombatTests are about the enemies
+            foreach (Game.AI.Squad group in Object.FindObjectsByType<Game.AI.Squad>(FindObjectsSortMode.None)) group.enabled = false; // CombatTests are about the enemies
             phone = new Phone(Upright, Dpi);
             yield return Frames(20);
         }
@@ -157,7 +157,7 @@ namespace Game.Tests
             var content = GameObject.Find("Content").GetComponent<CanvasGroup>();
             Assert.Less(content.alpha, 0.5f);
             float waited = 0f;
-            while (content.alpha < 1f && waited < 1f) { waited += Time.unscaledDeltaTime; yield return null; }
+            while (content.alpha < 1f && waited < 1f) { waited += Mathf.Min(Time.unscaledDeltaTime, 0.08f); yield return null; } // a slow computer may need longer for one frame
             Assert.LessOrEqual(waited, 0.3f);
         }
 
@@ -279,6 +279,9 @@ namespace Game.Tests
             };
             var body = motor.GetComponent<CharacterController>();
             Light sun = RenderSettings.sun;
+            string[] near = { "Gate guard", "Yard west", "Yard east" }; // the groups that are awake outside
+            foreach (Squad group in Object.FindObjectsByType<Squad>(FindObjectsSortMode.None))
+                if (System.Array.IndexOf(near, group.name) < 0) foreach (EnemyBrain sleeper in group.Members) sleeper.gameObject.SetActive(false);
             using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");

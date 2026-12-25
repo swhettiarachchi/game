@@ -13,6 +13,43 @@ namespace Game.EditorTools
     {
         public static readonly Vector3 AlliedAt = new Vector3(-6.5f, 0f, 17f), EnemyAt = new Vector3(-9f, 0f, 72f);
 
+        /// <summary>The other enemies: group, move, moment, place, the way they face, and where a patrol walks to.</summary>
+        static readonly (string group, string move, float time, Vector3 at, float facing, Vector3? patrol)[] Posts =
+        {
+            ("Gate guard", "idle aiming", 0.15f, new Vector3(-13f, 0f, 38.5f), 190f, new Vector3(-1f, 0f, 41f)),
+            ("Gate guard", "idle aiming", 0.55f, new Vector3(-18.5f, 0f, 41f), 160f, null),
+            ("Gate guard", "idle crouching aiming", 0.35f, new Vector3(-5.2f, 0f, 37.5f), 200f, null),
+
+            ("Yard east", "idle aiming", 0.05f, new Vector3(11f, 0f, 55f), 200f, new Vector3(18f, 0f, 49f)),
+            ("Yard east", "idle aiming", 0.65f, new Vector3(18f, 0f, 60f), 220f, null),
+            ("Yard east", "idle crouching aiming", 0.25f, new Vector3(23.5f, 0f, 53f), 230f, null),
+            ("Yard east", "idle aiming", 0.85f, new Vector3(10f, 0f, 71f), 190f, null),
+            ("Yard east", "idle aiming", 0.45f, new Vector3(18f, 0f, 69f), 250f, new Vector3(27f, 0f, 67f)),
+            ("Yard east", "idle crouching aiming", 0.75f, new Vector3(2f, 0f, 69f), 200f, null),
+
+            // Come from behind when the player is deep in the yard
+            ("Rear patrol", "idle aiming", 0.28f, new Vector3(31f, 0f, 39f), 300f, new Vector3(24f, 0f, 38f)),
+            ("Rear patrol", "idle aiming", 0.48f, new Vector3(-30f, 0f, 38f), 60f, new Vector3(-24f, 0f, 38.5f)),
+            ("Rear patrol", "idle aiming", 0.68f, new Vector3(12f, 0f, 38f), 0f, null),
+
+            ("Ground floor", "idle aiming", 0.12f, new Vector3(-10f, 0f, 95f), 150f, new Vector3(4f, 0f, 95f)),
+            ("Ground floor", "idle aiming", 0.52f, new Vector3(10f, 0f, 94f), 260f, null),
+            ("Ground floor", "idle aiming", 0.32f, new Vector3(0f, 0f, 108f), 180f, null),
+            ("Ground floor", "idle crouching aiming", 0.72f, new Vector3(-8f, 0f, 103f), 120f, null),
+            ("Ground floor", "idle aiming", 0.92f, new Vector3(-6f, 0f, 115f), 90f, null),
+            ("Ground floor", "idle aiming", 0.22f, new Vector3(8f, 0f, 104f), 270f, null),
+
+            ("Upper floor", "idle aiming", 0.42f, new Vector3(4f, 4f, 96f), 90f, new Vector3(-6f, 4f, 97f)),
+            ("Upper floor", "idle crouching aiming", 0.62f, new Vector3(3f, 4f, 106f), 90f, null),
+            ("Upper floor", "idle aiming", 0.82f, new Vector3(-6f, 4f, 113f), 100f, null),
+            ("Upper floor", "idle aiming", 0.02f, new Vector3(13f, 4f, 105f), 0f, null),
+
+            ("Escape", "idle aiming", 0.18f, new Vector3(-9f, 0f, 133f), 0f, new Vector3(-2f, 0f, 134f)),
+            ("Escape", "idle aiming", 0.58f, new Vector3(8f, 0f, 134f), 0f, null),
+            ("Escape", "idle crouching aiming", 0.38f, new Vector3(-6f, 0f, 146f), 180f, null),
+            ("Escape", "idle aiming", 0.78f, new Vector3(13f, 0f, 149f), 190f, null)
+        };
+
         // Offsets from the squad, in metres: side, ahead. CombatBuilder gives the enemies a brain; the allies stand and aim until the mission of Phase 4.
         static readonly (string body, string move, float time, float side, float ahead, float turn)[] People =
         {
@@ -21,6 +58,10 @@ namespace Game.EditorTools
             ("Enemy", "idle aiming", 0.42f, 0f, 0f, 0f), ("Enemy", "idle aiming", 0.2f, 1.1f, -2.0f, 6f),
             ("Enemy", "idle crouching aiming", 0.6f, -0.75f, -0.7f, -6f), ("Enemy", "idle aiming", 0.8f, -1.1f, -3.4f, 0f)
         };
+
+        /// <summary>Filled by Stand, read by CombatBuilder.</summary>
+        public static readonly Dictionary<string, List<Animator>> Groups = new Dictionary<string, List<Animator>>();
+        public static readonly Dictionary<Transform, Vector3> Patrols = new Dictionary<Transform, Vector3>();
 
         public static void Stand(Scenery scenery, Transform weapon)
         {
@@ -31,6 +72,8 @@ namespace Game.EditorTools
             }
             held.Clear();
             poses.Clear();
+            Groups.Clear();
+            Patrols.Clear();
             Transform all = Blockout.Group("Soldiers");
             foreach (var (body, move, time, side, ahead, turn) in People)
             {
@@ -39,6 +82,21 @@ namespace Game.EditorTools
                 Quaternion squad = Quaternion.Euler(0f, ally ? -18f : 168f, 0f);
                 Transform person = Dress(scenery, weapon, body, move, time, all);
                 person.SetPositionAndRotation((ally ? AlliedAt : EnemyAt) + squad * new Vector3(side, 0f, ahead), Quaternion.Euler(0f, facing, 0f));
+                if (!ally) Join(person, "Yard west");
+            }
+            foreach (var (group, move, time, at, facing, patrol) in Posts)
+            {
+                if (!UnityEngine.AI.NavMesh.SamplePosition(at, out UnityEngine.AI.NavMeshHit floor, 0.8f, UnityEngine.AI.NavMesh.AllAreas) || Abs(floor.position.y - at.y) > 0.4f) throw new InvalidOperationException($"{group}: nobody can stand at {at}");
+                Transform person = Dress(scenery, weapon, "Enemy", move, time, all);
+                person.SetPositionAndRotation(new Vector3(floor.position.x, at.y, floor.position.z), Quaternion.Euler(0f, facing, 0f));
+                Join(person, group);
+                if (patrol != null) Patrols[person] = patrol.Value;
+            }
+
+            void Join(Transform person, string group)
+            {
+                if (!Groups.TryGetValue(group, out List<Animator> list)) Groups[group] = list = new List<Animator>();
+                list.Add(person.GetComponent<Animator>());
             }
         }
 

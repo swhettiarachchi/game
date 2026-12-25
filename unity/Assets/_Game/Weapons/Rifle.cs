@@ -35,6 +35,7 @@ namespace Game.Weapons
 
         public event Action Fired;
         public event Action DryFired;
+        public event Action Collected;
         public event Action<bool> ReloadStarted;
         /// <summary>Head, killed.</summary>
         public event Action<bool, bool> TargetHit;
@@ -132,6 +133,13 @@ namespace Game.Weapons
             bloom = Mathf.Min(bloom + settings.spreadPerShot, settings.spreadMax);
             sinceShot = 0f;
             Fired?.Invoke();
+        }
+
+        /// <summary>Takes rounds from a fallen enemy.</summary>
+        public void Collect(int rounds)
+        {
+            Ammo.Collect(rounds);
+            Collected?.Invoke();
         }
 
         void TryReload()

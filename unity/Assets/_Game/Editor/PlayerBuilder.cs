@@ -171,21 +171,24 @@ namespace Game.EditorTools
             Shade(menu, 0.72f);
             RectTransform menuSafe = Safe(menu);
             Vector2 middle = Vector2.one * 0.5f;
-            Place(Label("Title", menuSafe, "PAUSED", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 176f), new Vector2(300f, 48f), middle, new Vector2(-165f, 122f), new Vector2(280f, 48f));
+            Place(Label("Title", menuSafe, "PAUSED", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 292f), new Vector2(300f, 48f), middle, new Vector2(-165f, 122f), new Vector2(280f, 48f));
             Button resume = Press("Continue", menuSafe, "Continue", Color.white, Dark);
-            Place((RectTransform)resume.transform, middle, new Vector2(0f, 92f), new Vector2(292f, 60f), middle, new Vector2(-165f, 54f), new Vector2(250f, 60f));
-            Place(Label("Direction", menuSafe, "Screen direction", 18, TextAnchor.MiddleCenter), middle, new Vector2(0f, 14f), new Vector2(300f, 30f), middle, new Vector2(165f, 114f), new Vector2(280f, 30f));
+            Place((RectTransform)resume.transform, middle, new Vector2(0f, 224f), new Vector2(292f, 60f), middle, new Vector2(-165f, 54f), new Vector2(250f, 60f));
+            Place(Label("Direction", menuSafe, "Screen direction", 18, TextAnchor.MiddleCenter), middle, new Vector2(0f, 162f), new Vector2(300f, 30f), middle, new Vector2(165f, 114f), new Vector2(280f, 30f));
             string[] names = { "Auto", "Portrait only", "Landscape only" };
             var choices = new Button[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 choices[i] = Press(names[i], menuSafe, names[i], new Color(1f, 1f, 1f, 0.14f), Color.white);
-                Place((RectTransform)choices[i].transform, middle, new Vector2(0f, -36f - i * 62f), new Vector2(292f, 54f), middle, new Vector2(165f, 66f - i * 62f), new Vector2(250f, 54f));
+                Place((RectTransform)choices[i].transform, middle, new Vector2(0f, 116f - i * 60f), new Vector2(292f, 54f), middle, new Vector2(165f, 66f - i * 62f), new Vector2(250f, 54f));
             }
 
             Button aimHelp = Press("Aim help", menuSafe, "Aim help: full", new Color(1f, 1f, 1f, 0.14f), Color.white), secondFire = Press("Second fire", menuSafe, "Second fire button: on", new Color(1f, 1f, 1f, 0.14f), Color.white);
-            Place((RectTransform)aimHelp.transform, middle, new Vector2(0f, -232f), new Vector2(292f, 54f), middle, new Vector2(-165f, -20f), new Vector2(250f, 54f));
-            Place((RectTransform)secondFire.transform, middle, new Vector2(0f, -294f), new Vector2(292f, 54f), middle, new Vector2(-165f, -82f), new Vector2(250f, 54f));
+            Place((RectTransform)aimHelp.transform, middle, new Vector2(0f, -76f), new Vector2(292f, 54f), middle, new Vector2(-165f, -20f), new Vector2(250f, 54f));
+            Place((RectTransform)secondFire.transform, middle, new Vector2(0f, -136f), new Vector2(292f, 54f), middle, new Vector2(-165f, -82f), new Vector2(250f, 54f));
+            Button graphicsLevel = Press("Graphics", menuSafe, "Graphics: auto (medium)", new Color(1f, 1f, 1f, 0.14f), Color.white), music = Press("Music", menuSafe, "Music: full", new Color(1f, 1f, 1f, 0.14f), Color.white);
+            Place((RectTransform)graphicsLevel.transform, middle, new Vector2(0f, -196f), new Vector2(292f, 54f), middle, new Vector2(-165f, -144f), new Vector2(250f, 54f));
+            Place((RectTransform)music.transform, middle, new Vector2(0f, -256f), new Vector2(292f, 54f), middle, new Vector2(165f, -144f), new Vector2(250f, 54f));
 
             // The player is down
             RectTransform down = Full("Down", content);
@@ -242,6 +245,8 @@ namespace Game.EditorTools
             Set(pauseMenu, "downButton", downButton);
             Set(pauseMenu, "aimHelp", aimHelp);
             Set(pauseMenu, "secondFire", secondFire);
+            Set(pauseMenu, "graphicsLevel", graphicsLevel);
+            Set(pauseMenu, "music", music);
             Set(pauseMenu, "secondFireButton", fire2.GetComponent<TwoWayRect>());
             down.gameObject.SetActive(false);
 
@@ -364,6 +369,7 @@ namespace Game.EditorTools
         static Image AddImage(RectTransform rect, Sprite sprite, float alpha)
         {
             var image = rect.gameObject.AddComponent<Image>();
+            image.canvasRenderer.cullTransparentMesh = true; // a clear picture over the whole screen costs time on a phone
             image.sprite = sprite;
             image.color = new Color(1f, 1f, 1f, alpha);
             image.raycastTarget = false;

@@ -29,17 +29,23 @@ namespace Game.EditorTools
             ("16_enemy_squad", Soldiers.EnemyAt + new Vector3(0.6f, 1.05f, -3.5f), Soldiers.EnemyAt + new Vector3(0f, 1.30f, 0f))
         };
 
-        public static void Capture()
+        public static void Capture() => Capture("look", 1);
+
+        /// <summary>The same pictures at the low graphics level.</summary>
+        public static void CaptureLow() => Capture("low", 0);
+
+        static void Capture(string folderName, int level)
         {
+            Game.Art.GraphicsLevel.Apply(level);
             EditorSceneManager.OpenScene(MapBuilder.ScenePath);
             foreach (Animator a in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None))
             {
                 Transform hand = a.GetBoneTransform(HumanBodyBones.RightHand), chest = a.GetBoneTransform(HumanBodyBones.Chest);
                 Debug.Log($"[Screenshots] {a.name}: hand {Vector3.Distance(hand.position, chest.position):0.00} m from the chest");
             }
-            string folder = Path.Combine(Application.dataPath, "../../Screenshots/look");
+            string folder = Path.Combine(Application.dataPath, "../../Screenshots", folderName);
             Directory.CreateDirectory(folder);
-            var target = new RenderTexture(1080, 2400, 24) { antiAliasing = 4 };
+            var target = new RenderTexture(1080, 2400, 24) { antiAliasing = level == 0 ? 2 : 4 };
             var picture = new Texture2D(1080, 2400, TextureFormat.RGB24, false);
             var holder = new GameObject("Screenshot camera");
             var camera = holder.AddComponent<Camera>();
@@ -75,6 +81,7 @@ namespace Game.EditorTools
             Object.DestroyImmediate(holder);
             Object.DestroyImmediate(target);
             Object.DestroyImmediate(picture);
+            Game.Art.GraphicsLevel.Apply(1);
             Debug.Log($"[Screenshots] {Shots.Length} saved");
         }
     }

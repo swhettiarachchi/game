@@ -1,5 +1,1 @@
-{
-  "name": "Game.UI",
-  "rootNamespace": "Game.UI",
-  "references": ["Game.Player", "Game.Weapons", "UnityEngine.UI"]
-}
+{ "name": "Game.UI", "rootNamespace": "Game.UI", "references": ["Game.Player", "Game.Weapons", "Game.Art", "Game.Sound", "UnityEngine.UI"] }

@@ -1,4 +1,6 @@
+using Game.Art;
 using Game.Player;
+using Game.Sound;
 using Game.Weapons;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,6 +27,8 @@ namespace Game.UI
         [SerializeField] Button downButton;
         [SerializeField] Button aimHelp;
         [SerializeField] Button secondFire;
+        [SerializeField] Button graphicsLevel;
+        [SerializeField] Button music;
         [SerializeField] TwoWayRect secondFireButton;
         [SerializeField] Color chosenFill = Color.white;
         [SerializeField] Color normalFill = new Color(1f, 1f, 1f, 0.14f);
@@ -32,6 +36,9 @@ namespace Game.UI
 
         const string SecondFireKey = "second.fire";
         static readonly string[] HelpWords = { "Aim help: off", "Aim help: low", "Aim help: full" };
+
+        static readonly string[] MusicWords = { "Music: off", "Music: low", "Music: full" };
+        static readonly string[] LevelWords = { "low", "medium", "high" };
 
         public State Current { get; private set; }
 
@@ -46,6 +53,8 @@ namespace Game.UI
                 choices[i].onClick.AddListener(() => { ScreenChoice.Save(mode); ShowChoice(); });
             }
             aimHelp.onClick.AddListener(() => { AimAssist.Level = (AimAssist.Level + 1) % 3; ShowChoice(); });
+            graphicsLevel.onClick.AddListener(() => { GraphicsLevel.Save((GraphicsLevel.Choice)(((int)GraphicsLevel.Current + 1) % 4)); ShowChoice(); });
+            music.onClick.AddListener(() => { MusicChoice.Level = (MusicChoice.Level + 1) % 3; ShowChoice(); });
             secondFire.onClick.AddListener(() =>
             {
                 PlayerPrefs.SetInt(SecondFireKey, secondFireButton.Off ? 1 : 0);
@@ -92,6 +101,9 @@ namespace Game.UI
         void ShowChoice()
         {
             aimHelp.GetComponentInChildren<Text>(true).text = HelpWords[AimAssist.Level];
+            string level = LevelWords[Mathf.Clamp(GraphicsLevel.Level, 0, 2)];
+            graphicsLevel.GetComponentInChildren<Text>(true).text = GraphicsLevel.Current == GraphicsLevel.Choice.Auto ? $"Graphics: auto ({level})" : $"Graphics: {level}";
+            music.GetComponentInChildren<Text>(true).text = MusicWords[MusicChoice.Level];
             secondFireButton.Off = PlayerPrefs.GetInt(SecondFireKey, 1) == 0;
             secondFireButton.Apply(ScreenInfo.IsLandscape);
             secondFire.GetComponentInChildren<Text>(true).text = secondFireButton.Off ? "Second fire button: off" : "Second fire button: on";

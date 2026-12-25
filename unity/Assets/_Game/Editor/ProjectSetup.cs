@@ -32,6 +32,7 @@ namespace Game.EditorTools
         {
             var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             tags.FindProperty("layers").GetArrayElementAtIndex(Game.Player.GameLayers.Soldier).stringValue = "Soldier";
+            tags.FindProperty("layers").GetArrayElementAtIndex(Game.Player.GameLayers.Indoor).stringValue = "Indoor";
             tags.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -52,6 +53,8 @@ namespace Game.EditorTools
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.Android.autoRotationBehavior = AndroidAutoRotationBehavior.User; // follow the phone's rotation lock
             PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.enableFrameTimingStats = true;
+            PlayerSettings.Android.optimizedFramePacing = true; // even steps at 30 frames a second
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             EditorSettings.serializationMode = SerializationMode.ForceText;
@@ -62,36 +65,70 @@ namespace Game.EditorTools
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>Three quality levels, each with its own pipeline asset. GraphicsLevel chooses one on the phone.</summary>
         static void ApplyRenderPipeline()
         {
-            string assetPath = SettingsFolder + "/URP_Medium.asset";
-            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(assetPath);
-            if (pipeline == null)
+            const string rendererPath = SettingsFolder + "/URP_Renderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (renderer == null)
             {
-                var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-                AssetDatabase.CreateAsset(renderer, SettingsFolder + "/URP_Renderer.asset");
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, rendererPath);
                 ResourceReloader.ReloadAllNullIn(renderer, "Packages/com.unity.render-pipelines.universal");
-                pipeline = UniversalRenderPipelineAsset.Create(renderer);
-                AssetDatabase.CreateAsset(pipeline, assetPath);
             }
             // Forward+ has no per-object light limit, so large floors and walls are lit evenly by indoor lamps.
-            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(SettingsFolder + "/URP_Renderer.asset");
-            rendererData.renderingMode = RenderingMode.ForwardPlus;
-            EditorUtility.SetDirty(rendererData);
-            pipeline.supportsHDR = true;
-            pipeline.msaaSampleCount = 4;
-            QualitySettings.lodBias = 1f;
-            pipeline.shadowDistance = 48f;
-            pipeline.shadowCascadeCount = 1;
-            pipeline.mainLightShadowmapResolution = 2048;
-            pipeline.shadowDepthBias = 0.8f;
-            pipeline.shadowNormalBias = 0.6f;
-            var options = new SerializedObject(pipeline);
-            options.FindProperty("m_SoftShadowsSupported").boolValue = true;
-            options.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(pipeline);
-            GraphicsSettings.defaultRenderPipeline = pipeline;
-            QualitySettings.renderPipeline = pipeline;
+            renderer.renderingMode = RenderingMode.ForwardPlus;
+            EditorUtility.SetDirty(renderer);
+
+            UniversalRenderPipelineAsset low = Pipeline("Low", 2, 1024, 22f, false), medium = Pipeline("Medium", 4, 2048, 48f, true), high = Pipeline("High", 4, 4096, 64f, true);
+            GraphicsSettings.defaultRenderPipeline = medium;
+
+            var quality = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
+            SerializedProperty levels = quality.FindProperty("m_QualitySettings");
+            levels.arraySize = 3;
+            Level(0, "Low", low, 0.45f, 2, 0, 3f);
+            Level(1, "Medium", medium, 1f, 4, 1, 1f);
+            Level(2, "High", high, 1.5f, 4, 1, 1f);
+            quality.FindProperty("m_CurrentQuality").intValue = 1;
+            SerializedProperty platforms = quality.FindProperty("m_PerPlatformDefaultQuality");
+            for (int i = 0; i < platforms.arraySize; i++) platforms.GetArrayElementAtIndex(i).FindPropertyRelative("second").intValue = 1;
+            quality.ApplyModifiedPropertiesWithoutUndo();
+            QualitySettings.SetQualityLevel(1, true);
+
+            void Level(int index, string name, UniversalRenderPipelineAsset pipeline, float detail, int bones, int anisotropic, float meshDetail)
+            {
+                SerializedProperty level = levels.GetArrayElementAtIndex(index);
+                level.FindPropertyRelative("name").stringValue = name;
+                level.FindPropertyRelative("customRenderPipeline").objectReferenceValue = pipeline;
+                level.FindPropertyRelative("lodBias").floatValue = detail;
+                level.FindPropertyRelative("meshLodThreshold").floatValue = meshDetail;
+                level.FindPropertyRelative("skinWeights").intValue = bones;
+                level.FindPropertyRelative("anisotropicTextures").intValue = anisotropic;
+                level.FindPropertyRelative("globalTextureMipmapLimit").intValue = 0;
+                level.FindPropertyRelative("vSyncCount").intValue = 0;
+            }
+
+            UniversalRenderPipelineAsset Pipeline(string name, int samples, int shadowMap, float shadowDistance, bool soft)
+            {
+                string path = $"{SettingsFolder}/URP_{name}.asset";
+                var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                if (pipeline == null) AssetDatabase.CreateAsset(pipeline = UniversalRenderPipelineAsset.Create(renderer), path);
+                pipeline.supportsHDR = true;
+                pipeline.renderScale = 1f;
+                pipeline.upscalingFilter = UpscalingFilterSelection.Linear;
+                pipeline.msaaSampleCount = samples;
+                pipeline.shadowDistance = shadowDistance;
+                pipeline.shadowCascadeCount = 1;
+                pipeline.mainLightShadowmapResolution = shadowMap;
+                pipeline.shadowDepthBias = 0.8f;
+                pipeline.shadowNormalBias = 0.6f;
+                pipeline.colorGradingLutSize = name == "Low" ? 16 : 32;
+                var options = new SerializedObject(pipeline);
+                options.FindProperty("m_SoftShadowsSupported").boolValue = soft;
+                options.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(pipeline);
+                return pipeline;
+            }
         }
 
         static void CreateBootScene()

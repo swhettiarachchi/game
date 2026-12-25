@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using Game.Mission;
 using Unity.AI.Navigation;
@@ -116,6 +117,16 @@ namespace Game.EditorTools
                 kit.Box(yard, "Fence", new Vector3((from + to) * 0.5f, fence.height * 0.5f, fence.z), new Vector3(to - from, fence.height, 0.1f), Hidden);
         }
 
+        /// <summary>Every doorway inside the building. Enemies use both sides of them as cover.</summary>
+        public static readonly (string wall, bool alongZ, float line, float centre, float width, float floor)[] Doors =
+        {
+            ("Hall wall", false, 97f, -10f, 1.6f, 0f), ("Hall wall", false, 97f, 0f, 2.8f, 0f), ("Hall wall", false, 97f, 10f, 1.6f, 0f),
+            ("Server wall", true, -1.6f, 104f, 1.6f, 0f), ("Server wall", true, -1.6f, 115f, 1.6f, 0f), ("Office wall", true, 1.6f, 103f, 1.6f, 0f), ("Stair hall wall", false, 110f, 6f, 1.6f, 0f),
+            ("Control room wall", true, 8f, 95f, 1.6f, 4f), ("Control room wall", true, 8f, 105f, 1.6f, 4f), ("Control room wall", true, 8f, 118.85f, 1.6f, 4f)
+        };
+
+        static Blockout.Gap[] DoorsIn(string wall) => Doors.Where(d => d.wall == wall).Select(d => new Blockout.Gap(d.centre, d.width)).ToArray();
+
         static void BuildBuilding(Blockout kit, Transform root, MapData map, Scenery scenery)
         {
             MapData.Building b = map.building;
@@ -132,13 +143,13 @@ namespace Game.EditorTools
 
             // Ground floor: hall, corridor 3 m wide, server room west, office east, stair hall north-east
             float walls = floor - Slab;
-            kit.Wall(root, "Hall wall", false, 97f, west, east, 0f, walls, 0.2f, Steel, new Blockout.Gap(-10f, 1.6f), new Blockout.Gap(0f, 2.8f), new Blockout.Gap(10f, 1.6f));
-            kit.Wall(root, "Server wall", true, -1.6f, 97f, north, 0f, walls, 0.2f, Steel, new Blockout.Gap(104f, 1.6f), new Blockout.Gap(115f, 1.6f));
-            kit.Wall(root, "Office wall", true, 1.6f, 97f, 110f, 0f, walls, 0.2f, Steel, new Blockout.Gap(103f, 1.6f));
-            kit.Wall(root, "Stair hall wall", false, 110f, 1.6f, east, 0f, walls, 0.2f, Steel, new Blockout.Gap(6f, 1.6f));
+            kit.Wall(root, "Hall wall", false, 97f, west, east, 0f, walls, 0.2f, Steel, DoorsIn("Hall wall"));
+            kit.Wall(root, "Server wall", true, -1.6f, 97f, north, 0f, walls, 0.2f, Steel, DoorsIn("Server wall"));
+            kit.Wall(root, "Office wall", true, 1.6f, 97f, 110f, 0f, walls, 0.2f, Steel, DoorsIn("Office wall"));
+            kit.Wall(root, "Stair hall wall", false, 110f, 1.6f, east, 0f, walls, 0.2f, Steel, DoorsIn("Stair hall wall"));
 
             // Upper floor: control room with two small rooms on the east side
-            kit.Wall(root, "Control room wall", true, 8f, south, north, floor, walls, 0.2f, Steel, new Blockout.Gap(95f, 1.6f), new Blockout.Gap(105f, 1.6f), new Blockout.Gap(118.85f, 1.6f));
+            kit.Wall(root, "Control room wall", true, 8f, south, north, floor, walls, 0.2f, Steel, DoorsIn("Control room wall"));
             kit.Wall(root, "Small rooms wall", false, 100f, 8f, east, floor, walls, 0.2f, Steel);
             kit.Wall(root, "Upper stair wall", false, 110f, 8f, east, floor, walls, 0.2f, Steel);
 

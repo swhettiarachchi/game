@@ -1,27 +1,29 @@
 {
-    "name": "Game.Tests.PlayMode",
-    "rootNamespace": "Game.Tests",
-    "references": [
-        "Game.Player",
-        "Game.Weapons",
-        "Game.AI",
-        "Game.UI",
-        "Unity.InputSystem",
-        "UnityEngine.UI",
-        "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
-    ],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": true,
-    "precompiledReferences": [
-        "nunit.framework.dll"
-    ],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "UNITY_INCLUDE_TESTS"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "Game.Tests.PlayMode",
+  "rootNamespace": "Game.Tests",
+  "references": [
+    "Game.Player",
+    "Game.Weapons",
+    "Game.AI",
+    "Game.UI",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Game.Sound",
+    "Game.Art"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

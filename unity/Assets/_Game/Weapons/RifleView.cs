@@ -23,14 +23,17 @@ namespace Game.Weapons
         [SerializeField] Transform magazine;
         [SerializeField] Transform leftArm;
         [SerializeField] AudioSource voice;
-        [SerializeField] AudioClip shot, dry, magazineOut, magazineIn, bolt;
+        [SerializeField, Tooltip("The ring of the place after a shot. Each new shot starts it again")] AudioSource ring;
+        [SerializeField] AudioClip[] shots;
+        [SerializeField] AudioClip ringOutside, ringInside;
+        [SerializeField] AudioClip dry, magazineOut, magazineIn, bolt;
 
         Vector3 hipPosition;
         Quaternion hipTurn;
         Vector2Int applied;
         Vector2 sway;
         float kick, kickSpeed, twist, sprint, wall, step, breath;
-        int reloadSound;
+        int reloadSound, lastShot;
 
         void OnEnable()
         {
@@ -58,7 +61,11 @@ namespace Game.Weapons
             kickSpeed += 26f;
             twist = Random.Range(-1f, 1f);
             voice.pitch = Random.Range(0.97f, 1.03f);
-            voice.PlayOneShot(shot, 0.8f);
+            lastShot = (lastShot + Random.Range(1, shots.Length)) % shots.Length;
+            voice.PlayOneShot(shots[lastShot], 0.8f);
+            ring.clip = Shelter.Inside ? ringInside : ringOutside;
+            ring.pitch = voice.pitch;
+            ring.Play();
         }
 
         void OnDry() => voice.PlayOneShot(dry, 0.7f);

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.AI::Game.AI.EnemySettings
   health: 100
   sightRange: 46
+  calmRange: 30
   sightAngle: 115
   noticeNear: 0.25
   noticeFar: 1.6
@@ -35,7 +36,8 @@ MonoBehaviour:
   farChance: 0.16
   settleTime: 3
   turnSpeed: 340
-  coverSearch: 20
+  coverSearch: 22
+  flanking: 26
   closest: 8
   farthest: 34
   stayMin: 7

@@ -19,6 +19,8 @@ Run steps 2 to 5 as background commands. The first import and first IL2CPP build
 
 All actions ran successfully on 2026-12-25. `Setup`, `Map`, `Test`, `PlayTest` and `Shots` take 15 to 30 seconds each after the first import. The first APK took 34 minutes, the second 12.
 
+Play Mode tests run with DirectX 11 (`tools/unity.ps1` sets it): DirectX 12 lost the graphics chip of this PC. Code inside `#if !UNITY_EDITOR` is only compiled by `Apk`.
+
 While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -Filter Game.Tests.CombatTests`. Run all tests before a commit.
 
 ## Common mistakes

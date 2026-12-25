@@ -13,12 +13,12 @@ namespace Game.Tests
         {
             AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
-            Object.FindFirstObjectByType<Game.AI.Squad>().enabled = false;
+            foreach (Game.AI.Squad group in Object.FindObjectsByType<Game.AI.Squad>(FindObjectsSortMode.None)) group.enabled = false;
             GameObject all = GameObject.Find("Soldiers");
             if (all == null) Assert.Ignore("The Mixamo files are not on this computer (they stay out of Git).");
             Animator[] people = all.GetComponentsInChildren<Animator>();
             Assert.AreEqual(4, people.Count(p => p.name.StartsWith("Ally")));
-            Assert.AreEqual(4, people.Count(p => p.name.StartsWith("Enemy")));
+            Assert.AreEqual(30, people.Count(p => p.name.StartsWith("Enemy")));
             foreach (Animator person in people) person.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             yield return null;
             yield return null;

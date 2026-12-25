@@ -19,16 +19,26 @@ namespace Game.AI
         [SerializeField] EnemyHealth health;
         [SerializeField] EnemyGun gun;
         [SerializeField] Squad squad;
+        [SerializeField, Tooltip("On guard he walks between his post and this place")] Vector3 patrolTo;
+        [SerializeField] bool patrols;
 
         float nextThink, notice, seenFor, sinceSeen = 100f, until, leaveAt, nextShot, reloadEnd, nextFlinch;
         int place = -1, burst, shot;
-        bool told, reloading;
-        Vector3 known;
+        bool told, reloading, onTheWay;
+        Vector3 known, post;
+        float walked;
 
         public State Current { get; private set; }
         public bool SeesPlayer { get; private set; }
         /// <summary>Saw the player in the last seconds.</summary>
         public bool InContact => health.Alive && sinceSeen < 6f;
+        /// <summary>Knows that somebody is there.</summary>
+        public bool Alarmed => health.Alive && Current != State.Guard;
+        public bool Alive => health.Alive;
+        /// <summary>The cover he goes to or uses, or where he stands.</summary>
+        public Vector3 WantedPlace => place >= 0 ? squad.Cover[place].hide : transform.position;
+        /// <summary>His rounds were taken.</summary>
+        public bool Searched { get; set; }
         /// <summary>Stands or crouches at his hiding place.</summary>
         public bool InCover => Current == State.Hide && place >= 0 && Near(squad.Cover[place].hide, 0.5f);
         public Vector3 Eye => transform.position + Vector3.up * (body.Low ? 1.02f : 1.55f);
@@ -39,6 +49,7 @@ namespace Game.AI
         void Awake()
         {
             agent.updateRotation = false;
+            post = transform.position;
             health.Died += OnDied; // also while the brain is switched off
             nextThink = Time.time + Random.value * settings.thinkInterval;
         }
@@ -59,7 +70,11 @@ namespace Game.AI
 
         void Update()
         {
-            if (Current == State.Dead) return;
+            if (Current == State.Dead)
+            {
+                if (Time.time > until) { body.Rest(); enabled = false; }
+                return;
+            }
             float dt = Time.deltaTime;
             sinceSeen += dt;
             if (Time.time >= nextThink)
@@ -71,6 +86,7 @@ namespace Game.AI
             if (reloading && Time.time >= reloadEnd) { reloading = false; gun.Refill(); }
             switch (Current)
             {
+                case State.Guard: UpdateGuard(); break;
                 case State.Search: UpdateSearch(); break;
                 case State.Run: UpdateRun(); break;
                 case State.Hide: UpdateHide(); break;
@@ -93,7 +109,7 @@ namespace Game.AI
             sinceSeen = 0f;
             known = Player.transform.position;
             told = true;
-            squad.Call(known, settings.callDelay);
+            if (squad.Call(known, settings.callDelay) && (Current == State.Guard || Current == State.Search)) gun.Effects.Radio(Eye);
             if (Current == State.Guard || Current == State.Search) FindCover();
         }
 
@@ -101,13 +117,45 @@ namespace Game.AI
         {
             Vector3 to = PlayerHead - Eye;
             float distance = to.magnitude;
-            if (distance > settings.sightRange) return false;
             bool calm = Current == State.Guard || Current == State.Search;
+            if (distance > (calm && !told ? settings.calmRange : settings.sightRange)) return false;
             if (calm && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(to, Vector3.up)) > settings.sightAngle * 0.5f) return false;
             return Clear(Eye, PlayerHead) || Clear(Eye, PlayerChest);
         }
 
         static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, GameLayers.WorldMask, QueryTriggerInteraction.Ignore);
+
+        void UpdateGuard()
+        {
+            if (!patrols || agent.pathPending) return;
+            if (Time.time < until) { body.Hold(); return; }
+            if (!agent.hasPath)
+            {
+                onTheWay = !onTheWay;
+                agent.speed = body.WalkSpeed;
+                agent.SetDestination(onTheWay ? patrolTo : post);
+            }
+            else if (agent.remainingDistance > 0.4f)
+            {
+                Face(agent.desiredVelocity);
+                Walk(false);
+            }
+            else
+            {
+                Halt();
+                until = Time.time + Random.Range(2.5f, 7f);
+            }
+        }
+
+        /// <summary>Moves the legs and makes the steps heard.</summary>
+        void Walk(bool run)
+        {
+            body.Walk(agent.velocity, run);
+            walked += agent.velocity.magnitude * Time.deltaTime;
+            if (walked < (run ? 1.35f : 0.78f)) return;
+            walked = 0f;
+            if ((transform.position - Player.transform.position).sqrMagnitude < 625f) gun.Effects.Step(transform.position, run);
+        }
 
         void UpdateSearch()
         {
@@ -115,7 +163,7 @@ namespace Game.AI
             if (agent.remainingDistance > 1.2f)
             {
                 Face(agent.desiredVelocity);
-                body.Walk(agent.velocity, false);
+                Walk(false);
                 return;
             }
             Halt();
@@ -131,7 +179,7 @@ namespace Game.AI
             Face(close ? threat : agent.desiredVelocity.sqrMagnitude > 0.1f ? agent.desiredVelocity : threat);
             if (agent.pathPending || (agent.remainingDistance > 0.25f && Time.time < until))
             {
-                if (agent.velocity.sqrMagnitude > 0.2f) body.Walk(agent.velocity, true); else body.Hold();
+                if (agent.velocity.sqrMagnitude > 0.2f) Walk(true); else body.Hold();
                 return;
             }
             leaveAt = Time.time + Random.Range(settings.stayMin, settings.stayMax);
@@ -200,7 +248,7 @@ namespace Game.AI
             if (Near(point, 0.22f)) { Halt(); return true; }
             if (!agent.hasPath && !agent.pathPending) agent.SetDestination(point);
             agent.speed = body.WalkSpeed * 1.3f;
-            if (agent.velocity.sqrMagnitude > 0.1f) body.Walk(agent.velocity, false);
+            if (agent.velocity.sqrMagnitude > 0.1f) Walk(false);
             return false;
         }
 
@@ -225,7 +273,7 @@ namespace Game.AI
         {
             squad.StopShooting(this);
             CoverMap cover = squad.Cover;
-            Vector3 threat = known + Vector3.up * 1.6f, me = transform.position;
+            Vector3 threat = known + Vector3.up * 1.6f, me = transform.position, side = squad.FreeSide(this, known);
             int best = -1;
             float bestScore = float.MaxValue;
             for (int i = 0; i < cover.Count; i++)
@@ -233,8 +281,8 @@ namespace Game.AI
                 ref readonly CoverMap.Place spot = ref cover[i];
                 Vector3 p = spot.hide;
                 float walk = Vector3.Distance(p, me), away = Vector3.Distance(p, known);
-                if (i == place || walk > settings.coverSearch || away < settings.closest || away > settings.farthest || !cover.Free(i, this)) continue;
-                float score = walk + Mathf.Abs(away - 18f) * 0.5f + Random.value * 4f - Flank(p) * 6f;
+                if (i == place || Mathf.Abs(p.y - me.y) > 2f || walk > settings.coverSearch || away < settings.closest || away > settings.farthest || !cover.Free(i, this)) continue;
+                float score = walk + Mathf.Abs(away - 18f) * 0.5f + Random.value * 4f + Vector3.Angle(p - known, side) / 180f * settings.flanking;
                 if (score >= bestScore || Clear(threat, p + Vector3.up * (spot.low ? 0.75f : 1.5f)) || !Clear(threat, spot.shoot + Vector3.up * 1.5f)) continue;
                 bestScore = score;
                 best = i;
@@ -249,20 +297,6 @@ namespace Game.AI
             agent.speed = body.RunSpeed;
             agent.SetDestination(cover[best].hide);
             until = Time.time + 8f;
-        }
-
-        /// <summary>1 when this place attacks from another side than the friends do.</summary>
-        float Flank(Vector3 p)
-        {
-            Vector3 mine = Vector3.ProjectOnPlane(p - known, Vector3.up);
-            float widest = 90f;
-            for (int i = 0; i < squad.Members.Length; i++)
-            {
-                EnemyBrain friend = squad.Members[i];
-                if (friend == this || friend.Current == State.Dead) continue;
-                widest = Mathf.Min(widest, Vector3.Angle(mine, Vector3.ProjectOnPlane(friend.transform.position - known, Vector3.up)));
-            }
-            return widest / 90f;
         }
 
         void LeaveCover()
@@ -297,6 +331,7 @@ namespace Game.AI
         void OnDied(Hit hit)
         {
             Current = State.Dead;
+            until = Time.time + 6f;
             SeesPlayer = false;
             squad.StopShooting(this);
             LeaveCover();

@@ -92,10 +92,45 @@ Shader "SilentRadar/Surface"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ SR_SIMPLE
             #pragma shader_feature_local_fragment _BLEND_AXES
             #pragma shader_feature_local_fragment _GROUND
             #pragma shader_feature_local_fragment _CHAINLINK
             #pragma shader_feature_local_fragment _FACETS
+
+            // The low graphics level: one projection, no bumps, half the light maths. Same colours, dirt and snow.
+            half4 SimpleDetail(float2 uv, float2 dx, float2 dy) { return SAMPLE_TEXTURE2D_GRAD(_Detail, sampler_Detail, uv, dx, dy); }
+
+            half3 SimpleLight(half3 albedo, half metal, half smooth, half3 n, half3 view, float3 p, float2 screenUV, half indoors)
+            {
+                half3 f0 = lerp(0.04, albedo, metal), diffuse = albedo * (1 - metal);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(p));
+                half lit = saturate(dot(n, sun.direction)) * sun.shadowAttenuation;
+                half3 h = normalize(sun.direction + view);
+                half rough = 1 - smooth, a2 = max(rough * rough * rough * rough, 0.002);
+                half nh = saturate(dot(n, h)), d = nh * nh * (a2 - 1) + 1.0001;
+                half shine = min(a2 / (d * d * (rough * 2 + 1)) * 0.5, 12);
+                half3 colour = (diffuse + f0 * shine) * sun.color * lit;
+                half shade = indoors > 0.5 ? 0.085 : 1;
+                half edge = 1 - saturate(dot(n, view)); edge *= edge; edge *= edge;
+                half3 back = reflect(-view, n);
+                half3 air = lerp(half3(0.20, 0.22, 0.32), half3(0.62, 0.42, 0.34), saturate(dot(normalize(back.xz + 1e-3), normalize(sun.direction.xz)) * 0.5 + 0.2));
+                colour += (diffuse * SampleSH(n) + air * (f0 + edge * smooth * 0.5) * smooth) * shade;
+            #if _CLUSTER_LIGHT_LOOP
+                if (indoors > 0.5 || p.y < 7)
+                {
+                    InputData inputData = (InputData)0;
+                    inputData.positionWS = p;
+                    inputData.normalizedScreenSpaceUV = screenUV;
+                    uint pixelLightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(pixelLightCount)
+                        Light lamp = GetAdditionalPerObjectLight(lightIndex, p);
+                        colour += diffuse * lamp.color * (saturate(dot(n, lamp.direction)) * lamp.distanceAttenuation);
+                    LIGHT_LOOP_END
+                }
+            #endif
+                return colour;
+            }
 
             void Detail(float3 p, float3 n, float scale, out half4 mask, out half3 bump)
             {
@@ -129,8 +164,17 @@ Shader "SilentRadar/Surface"
             #endif
                 half4 mask, broad; half3 bump, broadBump;
                 float3 dn = normalize(i.detailNormal);
+            #if SR_SIMPLE
+                float3 side = abs(dn);
+                float2 flat = side.x > side.y && side.x > side.z ? i.detail.zy : side.y > side.z ? i.detail.xz : i.detail.xy;
+                float2 dx = ddx(flat) * _Tiling, dy = ddy(flat) * _Tiling;
+                mask = SimpleDetail(flat * _Tiling, dx, dy);
+                broad = SimpleDetail(flat * _Tiling * 0.17, dx * 0.17, dy * 0.17);
+                bump = broadBump = 0;
+            #else
                 Detail(i.detail, dn, _Tiling, mask, bump);          // r blotches, g grain, b scratches, a wear
                 Detail(i.detail, dn, _Tiling * 0.17, broad, broadBump);
+            #endif
 
                 half3 albedo = lerp(_BaseColor.rgb, _StainColor.rgb, smoothstep(0.42, 0.78, broad.r * 0.65 + mask.r * 0.35) * _Stain);
                 albedo *= 0.72 + mask.g * 0.56;
@@ -139,8 +183,10 @@ Shader "SilentRadar/Surface"
 
                 // Water runs down walls and leaves long dark streaks.
                 float along = abs(n.x) > abs(n.z) ? p.z : p.x;
+            #if !SR_SIMPLE
                 half streak = SAMPLE_TEXTURE2D(_Detail, sampler_Detail, float2(along * 0.55, p.y * 0.045)).a;
                 albedo *= 1 - smoothstep(0.52, 0.80, streak) * 0.5 * upright * _Stain * (1 - _BlendAxes) * (1 - _Local);
+            #endif
 
                 half2 cell = abs(frac(float2(along / 3.0, p.y / 2.0)) - 0.5);
                 half2 lines = smoothstep(0.5 - half2(0.006, 0.009), 0.5, cell);
@@ -189,6 +235,9 @@ Shader "SilentRadar/Surface"
 
                 half indoors = all(p > _IndoorMin.xyz) && all(p < _IndoorMax.xyz) ? 1 : 0;
 
+            #if SR_SIMPLE
+                half3 colour = SimpleLight(albedo, metal, saturate(smooth), n, GetWorldSpaceNormalizeViewDir(p), p, GetNormalizedScreenSpaceUV(i.positionCS), indoors) + _Emission.rgb;
+            #else
                 InputData lighting = (InputData)0;
                 lighting.positionWS = p;
                 lighting.positionCS = i.positionCS;
@@ -207,6 +256,7 @@ Shader "SilentRadar/Surface"
                 surface.emission = _Emission.rgb;
                 surface.alpha = 1;
                 half3 colour = UniversalFragmentPBR(lighting, surface).rgb;
+            #endif
                 colour = ApplyAir(colour, p, _WorldSpaceCameraPos, _MainLightPosition.xyz);
                 return half4(colour, alpha);
             }

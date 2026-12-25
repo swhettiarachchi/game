@@ -51,6 +51,17 @@ SCREEN_ORIENTATION = portrait and landscape. This replaces the portrait-only rul
 - Phase 4: cutscene shots framed for both directions, rotation test in a cutscene, mission end screen.
 - Phase 6: main menu, full settings, loading, tutorial, and the button editor that saves one layout for each direction.
 
+## Speed, more enemies and sound (asked by the user after the first phone run, 2026-12-25)
+
+Thinking first: the phone showed 17 FPS, so measure before changing. The risk is a cheap picture on weak phones and unfair fights with many enemies.
+- `PhoneProbe` measures on the phone without touching it. Result: pixels were the limit on Medium; after the Low level it is shapes and draw calls.
+- Low, Medium, High with automatic choice, sharpness that follows the frame rate, and a button in the pause menu.
+- 30 enemies in 7 groups. Far groups sleep. All groups share two shooters, and each enemy looks for a side of the player where no friend is.
+- Fallen enemies leave rounds, because more enemies need more ammunition.
+- Own music in three layers that follow the fight, wind, machines, steps, bullets passing, and a different ring of the shot inside and outside.
+- The user asked to remove the bell notes from the calm music. Do not bring them back.
+- The user asked for online play. The brief says no accounts in this version, so the kind of online play must be chosen by the user first.
+
 ## Film look, pulled forward from Phase 5
 
 - The user asked on 2026-12-25 for the look of the reference pictures now, not at Phase 5.

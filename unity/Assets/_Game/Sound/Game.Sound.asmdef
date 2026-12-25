@@ -1,0 +1,1 @@
+{ "name": "Game.Sound", "rootNamespace": "Game.Sound", "references": ["Game.Player", "Game.Weapons"] }

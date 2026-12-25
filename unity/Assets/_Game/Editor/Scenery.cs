@@ -665,6 +665,7 @@ namespace Game.EditorTools
             var volume = new GameObject("Film look").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = look;
+            PlayerBuilder.Set(volume.gameObject.AddComponent<Game.Art.GraphicsKeeper>(), "look", volume);
 
             T Add<T>() where T : VolumeComponent
             {

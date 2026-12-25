@@ -9,6 +9,7 @@ namespace Game.AI
 
         [Header("Senses")]
         public float sightRange = 46f;
+        [Tooltip("Metres, before he knows that somebody is there")] public float calmRange = 30f;
         [Tooltip("Whole angle in degrees")] public float sightAngle = 115f;
         [Tooltip("Seconds to notice somebody close, and at the end of the range")] public float noticeNear = 0.25f, noticeFar = 1.6f;
         public float thinkInterval = 0.15f;
@@ -29,7 +30,8 @@ namespace Game.AI
 
         [Header("Movement")]
         public float turnSpeed = 340f;
-        public float coverSearch = 20f;
+        public float coverSearch = 22f;
+        [Tooltip("How much he prefers a side of the player where no friend is. 0 is the shortest way")] public float flanking = 26f;
         public float closest = 8f, farthest = 34f;
         [Tooltip("Seconds in one place")] public float stayMin = 7f, stayMax = 12f;
     }

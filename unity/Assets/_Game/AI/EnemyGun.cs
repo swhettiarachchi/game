@@ -17,6 +17,7 @@ namespace Game.AI
         public bool Empty => Rounds <= 0;
 
         void Awake() => Refill();
+        public ShotEffects Effects => effects;
         public void Refill() => Rounds = settings.magazine;
 
         /// <param name="eye">The ray starts here, so a gun held behind cover never shoots through it.</param>
@@ -40,6 +41,8 @@ namespace Game.AI
             effects.Muzzle(muzzle.position, direction, 1.5f);
             effects.Tracer(muzzle.position, end);
             effects.EnemyShot(muzzle.position);
+            if (!hurt) effects.Pass(eye, end, target);
+
             return hurt;
         }
     }

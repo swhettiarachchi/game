@@ -29,6 +29,8 @@ namespace Game.Weapons
             return true;
         }
 
+        public void Collect(int rounds) => Spare += rounds;
+
         public void Reload()
         {
             int moved = Math.Min(Full - InGun, Spare);

@@ -98,6 +98,9 @@ namespace Game.AI
             animator.CrossFadeInFixedTime(fall, 0.08f);
         }
 
+        /// <summary>He lies still. A stopped animator costs nothing.</summary>
+        public void Rest() => animator.enabled = false;
+
         void Go(int state, float fade)
         {
             if (state == current) return;

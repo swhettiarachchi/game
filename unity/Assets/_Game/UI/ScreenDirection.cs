@@ -30,7 +30,7 @@ namespace Game.UI
         {
             Vector2Int size = ScreenInfo.Size;
             if (size != applied && size.x > 0 && size.y > 0) ApplySize(size);
-            if (content.alpha < 1f) content.alpha = Mathf.MoveTowards(content.alpha, 1f, Time.unscaledDeltaTime / FadeSeconds);
+            if (content.alpha < 1f) content.alpha = Mathf.MoveTowards(content.alpha, 1f, Mathf.Min(Time.unscaledDeltaTime, 0.08f) / FadeSeconds);
         }
 
         void ApplySize(Vector2Int size)

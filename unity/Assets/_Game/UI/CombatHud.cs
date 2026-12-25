@@ -10,6 +10,7 @@ namespace Game.UI
     public sealed class CombatHud : MonoBehaviour
     {
         static readonly Color Low = new Color(1f, 0.32f, 0.26f);
+        static readonly Color Got = new Color(1f, 0.72f, 0.36f);
         static string[] numbers;
 
         [SerializeField] Rifle rifle;
@@ -29,13 +30,13 @@ namespace Game.UI
         [SerializeField] Image reloadRing;
         [SerializeField] Image[] fireFills;
         [SerializeField] AudioSource voice;
-        [SerializeField] AudioClip hitSound, headSound, killSound, hurtSound;
+        [SerializeField] AudioClip hitSound, headSound, killSound, hurtSound, pickUpSound;
 
         Vector3[] hurtFrom;
         float[] hurtTime;
         CanvasGroup[] arcGroups;
         int nextArc, shownGun = -1, shownSpare = -1;
-        float hitTime, edge;
+        float hitTime, edge, gotTime;
 
         void Awake()
         {
@@ -53,12 +54,14 @@ namespace Game.UI
         {
             rifle.TargetHit += OnTargetHit;
             health.Hurt += OnHurt;
+            rifle.Collected += OnCollected;
         }
 
         void OnDisable()
         {
             rifle.TargetHit -= OnTargetHit;
             health.Hurt -= OnHurt;
+            rifle.Collected -= OnCollected;
         }
 
         void OnTargetHit(bool head, bool killed)
@@ -67,6 +70,12 @@ namespace Game.UI
             foreach (Image bar in hitBars) bar.color = killed ? Low : Color.white;
             voice.PlayOneShot(killed ? killSound : head ? headSound : hitSound, 0.7f);
             if (killed && head) voice.PlayOneShot(headSound, 0.6f);
+        }
+
+        void OnCollected()
+        {
+            gotTime = 1.2f;
+            voice.PlayOneShot(pickUpSound, 0.7f);
         }
 
         void OnHurt(Vector3 direction)
@@ -121,6 +130,9 @@ namespace Game.UI
                 shownSpare = rifle.Ammo.Spare;
                 spare.text = numbers[Mathf.Min(shownSpare, numbers.Length - 1)];
             }
+            gotTime = Mathf.Max(0f, gotTime - Time.deltaTime);
+            Color ink = Color.Lerp(Color.white, Got, gotTime);
+            if (spare.color != ink) spare.color = ink;
             reloadRing.fillAmount = rifle.ReloadPart;
         }
 
