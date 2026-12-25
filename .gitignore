@@ -184,3 +184,7 @@ unity/Logs/
 unity/UserSettings/
 unity/Builds/
 unity/.utmp/
+
+# === Licensed raw files: allowed in the game, not for sharing ===
+unity/Assets/_Game/Art/Characters/Mixamo/
+unity/Assets/_Game/Art/Characters/Mixamo.meta
