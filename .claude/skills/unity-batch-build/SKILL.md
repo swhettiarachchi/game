@@ -19,6 +19,8 @@ Run steps 2 to 5 as background commands. The first import and first IL2CPP build
 
 All actions ran successfully on 2026-12-25. `Setup`, `Map`, `Test`, `PlayTest` and `Shots` take 15 to 30 seconds each after the first import. The first APK took 34 minutes, the second 12.
 
+While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -Filter Game.Tests.CombatTests`. Run all tests before a commit.
+
 ## Common mistakes
 
 - Low memory: this PC has 8 GB. The script stops under 3 GB free. If the user is away, `-MinFreeGB 0.8` worked for Setup and Apk; it is slower, and the script kills only its own Unity run if total memory gets below 1 GB. Never close the user's apps.

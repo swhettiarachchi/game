@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 $folder = (Resolve-Path $Folder).Path
 foreach ($kind in 'portrait', 'landscape') {
     $files = Get-ChildItem $folder -Filter '*x*_*.png' | Where-Object { $p = $_.Name -split '[x_]'; ([int]$p[0] -gt [int]$p[1]) -eq ($kind -eq 'landscape') } | Sort-Object Name
-    if ($kind -eq 'landscape') { $w = 800; $h = 480; $columns = 2 } else { $w = 420; $h = 760; $columns = 5 }
+    if ($kind -eq 'landscape') { $w = 640; $h = 392; $columns = 3 } else { $w = 292; $h = 620; $columns = 7 }
     $rows = [math]::Ceiling($files.Count / $columns)
     $sheet = New-Object Drawing.Bitmap ($w * $columns), ($h * $rows)
     $g = [Drawing.Graphics]::FromImage($sheet); $g.InterpolationMode = 'HighQualityBicubic'

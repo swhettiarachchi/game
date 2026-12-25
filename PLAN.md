@@ -6,7 +6,7 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 |---|---|---|---|
 | 0 | Tools, project, empty APK | Empty URP project builds an APK | Built, phone test left |
 | 1 | Grey-box map, movement, controls | Move and look on the phone, upright and sideways | Built, phone test left |
-| 2 | One rifle with full feel, one enemy | Shooting feels good | - |
+| 2 | One rifle with full feel, one enemy | Shooting feels good | Built, phone test left |
 | 3 | All weapons, all enemies, cover AI | Ten-minute fight with no errors | - |
 | 4 | Mission Last Signal, survival mode | Both can be finished | - |
 | 5 | Final art, lighting, effects, cutscenes (section 11) | Screenshots reviewed, compared three times | - |
@@ -28,6 +28,17 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 - So: look is measured in degrees per centimetre, NavMesh paths to every room are tested, and sprint needs a full push within 35 degrees of straight up.
 - Only the crouch button is shown now. Other buttons appear with their features, so there are no fake buttons.
 - Interior rooms are our own layout inside the limits of section 10. Automatic lean waits for aiming in Phase 2.
+
+## Phase 2
+
+- Professional work here means: the shot answers in the same frame, every hit is clear to the eye, ear and hand, recoil can be learned, and an enemy is dangerous but never unfair.
+- What can go wrong: the gun hides the target, a finger stays on fire after a turn, enemies shoot through walls, aim help feels different sideways, garbage from effects and text.
+- So: bullets go to the middle of the screen, every enemy bullet is a real ray, the first bullet of a burst always misses, aim help is measured in degrees, effects are emitted from a few shared particle systems.
+- Rifle: aim, recoil pattern, spread, reload with and without a round in the chamber, muzzle flash, shells, tracers, impacts by surface, hit marker, sounds made by our own code.
+- Enemy: rifleman with sight, hearing, cover, bursts, flanking, reload, hit reaction and death. Four of them in the yard.
+- Interface: fire, aim, reload in both layouts, second fire button at the upper left in landscape, ammunition, damage direction, edge markers, try again.
+- Later: ragdoll, grenades, suppression, other enemy types and weapons (Phase 3); auto-fire setting (Phase 6); slow motion on the last enemy (Phase 5).
+- Skills: weapon-feel, enemy-ai.
 
 ## Portrait and landscape (section 13, added 2026-12-25)
 

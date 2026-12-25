@@ -11,12 +11,15 @@ namespace Game.Player
     /// Runs before other scripts, so movement always uses this frame's input.
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public sealed class TouchControls : MonoBehaviour, IPlayerInput
+    public sealed class TouchControls : MonoBehaviour, IPlayerInput, IWeaponInput
     {
         const int None = -1;
 
         [SerializeField] Canvas canvas;
         [SerializeField] RectTransform crouchButton;
+        [SerializeField, Tooltip("Fire buttons. A finger on one also turns the camera")] RectTransform[] fireButtons;
+        [SerializeField] RectTransform aimButton;
+        [SerializeField] RectTransform reloadButton;
         [SerializeField, Tooltip("Menu buttons: a touch that starts here never moves or turns the player")] RectTransform[] menuButtons;
         [SerializeField, Tooltip("Stick radius in centimetres on the glass")] float stickRadiusCm = 0.95f;
         [SerializeField] float stickDeadZone = 0.12f;
@@ -28,6 +31,7 @@ namespace Game.Player
 
         int stickId = None;
         int lookId = None;
+        int fireId = None;
         Vector2 stickThumb;
         Vector2Int screenSize;
         float settleUntil;
@@ -36,6 +40,12 @@ namespace Game.Player
         public Vector2 LookDegrees { get; private set; }
         public bool Sprint { get; private set; }
         public bool CrouchPressed { get; private set; }
+        public bool Fire { get; private set; }
+        public bool AimPressed { get; private set; }
+        public bool ReloadPressed { get; private set; }
+        /// <summary>Slower look while aiming, and near an enemy. 1 is normal.</summary>
+        public float WeaponLookScale { get; set; } = 1f;
+        public float HelpLookScale { get; set; } = 1f;
         public bool StickActive => stickId != None;
         public Vector2 StickOrigin { get; private set; }
         public Vector2 StickThumb => stickThumb;
@@ -44,22 +54,25 @@ namespace Game.Player
         /// <summary>Just after a turn the same thumb has new coordinates. Movement is held and look ignores the jump.</summary>
         bool Settling => Time.unscaledTime < settleUntil;
 
+        /// <summary>Aim help turns the camera a little more in this frame.</summary>
+        public void AddLook(Vector2 degrees) => LookDegrees += degrees;
+
         void OnEnable() => EnhancedTouchSupport.Enable();
 
         void OnDisable()
         {
             EnhancedTouchSupport.Disable();
-            stickId = lookId = None;
+            stickId = lookId = fireId = None;
             Move = LookDegrees = Vector2.zero;
-            Sprint = CrouchPressed = false;
+            Sprint = CrouchPressed = Fire = AimPressed = ReloadPressed = false;
         }
 
         void Update()
         {
             NoticeTurn();
             Move = LookDegrees = Vector2.zero;
-            Sprint = CrouchPressed = false;
-            bool stickSeen = false, lookSeen = false;
+            Sprint = CrouchPressed = Fire = AimPressed = ReloadPressed = false;
+            bool stickSeen = false, lookSeen = false, fireSeen = false;
 
             var touches = Finger.activeTouches;
             for (int i = 0; i < touches.Count; i++)
@@ -69,9 +82,11 @@ namespace Game.Player
                 bool ended = touch.phase == Phase.Ended || touch.phase == Phase.Canceled;
                 if (touch.touchId == stickId && !ended) { ReadStick(touch); stickSeen = true; }
                 else if (touch.touchId == lookId && !ended) { ReadLook(touch); lookSeen = true; }
+                else if (touch.touchId == fireId && !ended) { ReadLook(touch); Fire = fireSeen = true; }
             }
             if (!stickSeen) stickId = None;
             if (!lookSeen) lookId = None;
+            if (!fireSeen) fireId = None;
 #if UNITY_EDITOR || UNITY_STANDALONE
             ReadKeyboardAndMouse();
 #endif
@@ -91,6 +106,14 @@ namespace Game.Player
         {
             Vector2 position = touch.screenPosition;
             if (Hits(crouchButton, position)) { CrouchPressed = true; return; }
+            if (Hits(aimButton, position)) { AimPressed = true; return; }
+            if (Hits(reloadButton, position)) { ReloadPressed = true; return; }
+            for (int i = 0; i < fireButtons.Length; i++)
+                if (fireButtons[i].gameObject.activeInHierarchy && Hits(fireButtons[i], position))
+                {
+                    if (fireId == None) fireId = touch.touchId;
+                    return;
+                }
             for (int i = 0; i < menuButtons.Length; i++) if (Hits(menuButtons[i], position)) return;
             bool left = position.x < screenSize.x * 0.5f;
             float stickZone = screenSize.y * (ScreenInfo.IsLandscape ? landscapeStickZone : portraitStickZone);
@@ -115,7 +138,8 @@ namespace Game.Player
         {
             if (Settling) return;
             Vector2 degrees = touch.delta / ScreenInfo.PixelsPerCm * degreesPerCm;
-            LookDegrees = new Vector2(degrees.x, degrees.y * verticalScale);
+            // Two fingers may turn the camera together: one looks, one holds fire
+            LookDegrees += new Vector2(degrees.x, degrees.y * verticalScale) * (WeaponLookScale * HelpLookScale);
         }
 
 #if UNITY_EDITOR || UNITY_STANDALONE
@@ -133,6 +157,9 @@ namespace Game.Player
                     Sprint = keys.leftShiftKey.isPressed && move.y > 0f;
                 }
                 CrouchPressed |= keys.cKey.wasPressedThisFrame;
+                ReloadPressed |= keys.rKey.wasPressedThisFrame;
+                AimPressed |= keys.qKey.wasPressedThisFrame;
+                Fire |= keys.fKey.isPressed;
             }
             Mouse mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.isPressed) LookDegrees = mouse.delta.ReadValue() * 0.12f;

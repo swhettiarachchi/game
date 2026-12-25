@@ -1,6 +1,7 @@
 # Runs Unity in batch mode and summarises its log.
+# -Filter runs only the tests whose full name contains the text. Always run all of them before a commit.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\unity.ps1 -Action Check|Setup|Compile|Map|Shots|Test|PlayTest|Apk|Triangles|Soldiers
-param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','PlayTest','Apk','Triangles','Soldiers')][string]$Action, [double]$MinFreeGB = 3)
+param([Parameter(Mandatory)][ValidateSet('Check','Setup','Compile','Map','Shots','Test','PlayTest','Apk','Triangles','Soldiers')][string]$Action, [double]$MinFreeGB = 3, [string]$Filter = '')
 $repo    = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'unity'
 $version = ((Get-Content "$project\ProjectSettings\ProjectVersion.txt" -TotalCount 1) -split ': ')[1].Trim()
@@ -35,6 +36,7 @@ switch ($Action) {
     'Soldiers' { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.SoldierImport.Import' }
     'Apk'     { $unityArgs += '-quit', '-executeMethod', 'Game.EditorTools.AndroidBuild.DevelopmentApk' }
 }
+if ($Filter) { $unityArgs += '-testFilter', "`"$Filter`"" }
 $process = Start-Process $editor -ArgumentList $unityArgs -PassThru -NoNewWindow
 $null = $process.Handle
 $process.PriorityClass = 'BelowNormal'

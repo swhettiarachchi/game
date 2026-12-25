@@ -29,6 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Hot: 0
     - _Puff: 0
     m_Colors:
     - _IndoorMax: {r: 18, g: 8, b: 120, a: 0}

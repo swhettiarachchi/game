@@ -17,11 +17,16 @@ namespace Game.UI
 
         [SerializeField] Place portrait;
         [SerializeField] Place landscape;
+        [SerializeField, Tooltip("Off in a direction where the size is zero")] bool hideWhenEmpty;
+
+        /// <summary>Switched off by a setting, in every direction.</summary>
+        public bool Off { get; set; }
 
         public void Set(Place upright, Place sideways)
         {
             portrait = upright;
             landscape = sideways;
+            hideWhenEmpty = upright.size.x <= 0f || sideways.size.x <= 0f;
         }
 
         public void Apply(bool isLandscape)
@@ -31,6 +36,7 @@ namespace Game.UI
             rect.anchorMin = rect.anchorMax = place.anchor;
             rect.anchoredPosition = place.position;
             rect.sizeDelta = place.size;
+            if (hideWhenEmpty) gameObject.SetActive(place.size.x > 0f && !Off);
         }
     }
 }

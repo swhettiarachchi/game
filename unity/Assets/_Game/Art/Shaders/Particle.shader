@@ -1,6 +1,6 @@
 Shader "SilentRadar/Particle"
 {
-    Properties { [HDR] _Tint ("Tint", Color) = (1,1,1,1) _Puff ("Puffy edge", Range(0,1)) = 0 _IndoorMin ("Indoor corner", Vector) = (0,0,0,0) _IndoorMax ("Indoor corner", Vector) = (0,0,0,0) [NoScaleOffset] _Detail ("Detail", 2D) = "grey" {} }
+    Properties { [HDR] _Tint ("Tint", Color) = (1,1,1,1) _Puff ("Puffy edge", Range(0,1)) = 0 _Hot ("Hot centre", Range(0,1)) = 0 _IndoorMin ("Indoor corner", Vector) = (0,0,0,0) _IndoorMax ("Indoor corner", Vector) = (0,0,0,0) [NoScaleOffset] _Detail ("Detail", 2D) = "grey" {} }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
@@ -12,7 +12,7 @@ Shader "SilentRadar/Particle"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            half4 _Tint; float4 _IndoorMin, _IndoorMax; half _Puff;
+            half4 _Tint; float4 _IndoorMin, _IndoorMax; half _Puff, _Hot;
             CBUFFER_END
             TEXTURE2D(_Detail); SAMPLER(sampler_Detail);
             struct A { float4 v : POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; };
@@ -27,7 +27,8 @@ Shader "SilentRadar/Particle"
                 half r = 1 - length(i.uv - 0.5) * 2;
                 half n = SAMPLE_TEXTURE2D(_Detail, sampler_Detail, i.uv * 0.45 + i.c.a * 0.3).r;
                 half a = lerp(smoothstep(0, 0.6, r), smoothstep(0.15, 0.75, r + (n - 0.5) * 1.1) * smoothstep(0, 0.3, r), _Puff);
-                return half4(i.c.rgb * lerp(1, 0.55 + n * 0.9, _Puff), i.c.a * a);
+                half3 c = i.c.rgb * lerp(1, 0.55 + n * 0.9, _Puff) + _Hot * smoothstep(0.35, 0.85, r) * half3(3.0, 2.3, 1.3); // burning gas: orange edge, nearly white centre
+                return half4(c, i.c.a * a);
             }
             ENDHLSL
         }

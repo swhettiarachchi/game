@@ -21,10 +21,18 @@ namespace Game.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(BootScene));
             AssetDatabase.Refresh();
             ApplyPlayerSettings();
+            NameLayers();
             ApplyRenderPipeline();
             CreateBootScene();
             AssetDatabase.SaveAssets();
             Debug.Log("[ProjectSetup] done");
+        }
+
+        static void NameLayers()
+        {
+            var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            tags.FindProperty("layers").GetArrayElementAtIndex(Game.Player.GameLayers.Soldier).stringValue = "Soldier";
+            tags.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void ApplyPlayerSettings()

@@ -25,9 +25,11 @@ namespace Game.Tests
 
         [UnitySetUp] public IEnumerator LoadScene()
         {
+            AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
             Time.captureDeltaTime = 1f / 60f;
             motor = Object.FindFirstObjectByType<PlayerMotor>();
+            Object.FindFirstObjectByType<Game.AI.Squad>().enabled = false;
             body = motor.GetComponent<CharacterController>();
             motor.UseInput(input = new FakeInput());
             AddBox(new Vector3(0f, -0.5f, 0f), new Vector3(60f, 1f, 60f));

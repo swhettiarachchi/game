@@ -1,0 +1,1 @@
+{ "name": "Game.Weapons", "rootNamespace": "Game.Weapons", "references": ["Game.Player"] }

@@ -11,7 +11,9 @@ namespace Game.Tests
     {
         [UnityTest] public IEnumerator BothSquadsStandBreatheAndHoldRifles()
         {
+            AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
+            Object.FindFirstObjectByType<Game.AI.Squad>().enabled = false;
             GameObject all = GameObject.Find("Soldiers");
             if (all == null) Assert.Ignore("The Mixamo files are not on this computer (they stay out of Git).");
             Animator[] people = all.GetComponentsInChildren<Animator>();

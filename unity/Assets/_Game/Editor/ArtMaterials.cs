@@ -56,6 +56,7 @@ namespace Game.EditorTools
             ["TruckPaint"] = Paint("454B36"),
             ["ForkliftPaint"] = Paint("B07A1C"),
             ["Canvas"] = new Look { Colour = "565B44", Stain = "33372A", Tiling = 0.9f, StainAmount = 0.8f, Bump = 0.7f, Smooth = 0.12f, Snow = 0.8f },
+            ["Brass"] = new Look { Colour = "C89A45", Stain = "7A5520", Tiling = 9f, StainAmount = 0.2f, Bump = 0.05f, Smooth = 0.62f, Metal = 0.85f, Snow = 0f },
             ["RedCloth"] = new Look { Colour = "A3161A", Stain = "4A1012", Tiling = 6f, StainAmount = 0.6f, Bump = 0.5f, Smooth = 0.12f, Snow = 0f, Local = 1f },
             ["PackCloth"] = new Look { Colour = "4A5040", Stain = "2B2F25", Tiling = 4f, StainAmount = 0.8f, Bump = 0.6f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
@@ -119,6 +120,9 @@ namespace Game.EditorTools
             Glow("RadarScreen", new Color(0.16f, 0.95f, 0.38f) * 1.1f, 2);
             Particle("SnowFlake", new Color(0.86f, 0.89f, 0.98f, 0.85f), 0f, masks, b);
             Particle("Smoke", Color.white, 1f, masks, b);
+            Particle("MuzzleFlash", new Color(1.5f, 0.40f, 0.07f, 0.9f), 1f, masks, null, 1f);
+            Particle("ShotDust", Color.white, 1f, masks, null);
+            Particle("Tracer", new Color(6f, 3.4f, 1.3f, 1f), 0f, masks, null);
             Particle("Fire", new Color(3.4f, 0.95f, 0.18f, 1f), 1f, masks, b);
         }
 
@@ -144,13 +148,14 @@ namespace Game.EditorTools
             Cache[name] = m;
         }
 
-        static void Particle(string name, Color tint, float puff, Texture2D masks, MapData.Building b)
+        static void Particle(string name, Color tint, float puff, Texture2D masks, MapData.Building b, float hot = 0f)
         {
             Material m = Asset(name, "SilentRadar/Particle");
+            m.SetFloat("_Hot", hot);
             m.SetColor("_Tint", tint);
             m.SetFloat("_Puff", puff);
-            m.SetVector("_IndoorMin", new Vector4(b.x[0], -1f, b.z[0]));
-            m.SetVector("_IndoorMax", new Vector4(b.x[1], b.roofY, b.z[1]));
+            m.SetVector("_IndoorMin", b == null ? Vector4.zero : new Vector4(b.x[0], -1f, b.z[0]));
+            m.SetVector("_IndoorMax", b == null ? Vector4.zero : new Vector4(b.x[1], b.roofY, b.z[1]));
             m.SetTexture("_Detail", masks);
             EditorUtility.SetDirty(m);
             Cache[name] = m;

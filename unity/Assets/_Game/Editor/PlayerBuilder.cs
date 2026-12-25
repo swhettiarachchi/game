@@ -1,6 +1,7 @@
 using System.IO;
 using Game.Player;
 using Game.UI;
+using Game.Weapons;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -48,6 +49,8 @@ namespace Game.EditorTools
             Set(view, "motor", motor);
             Set(view, "inputSource", controls);
             Set(view, "view", camera);
+            var health = player.AddComponent<PlayerHealth>();
+            Set(controls.GetComponent<PauseMenu>(), "health", health);
             return eye.transform;
         }
 
@@ -66,8 +69,8 @@ namespace Game.EditorTools
             // Playing
             RectTransform hud = Full("Playing", content), hudSafe = Safe(hud);
             RectTransform crouch = Rect("Crouch", hudSafe);
-            Place(crouch, new Vector2(1f, 0f), new Vector2(-52f, 60f), new Vector2(64f, 64f),
-                          new Vector2(1f, 0f), new Vector2(-52f, 48f), new Vector2(60f, 60f));
+            Place(crouch, new Vector2(1f, 0f), new Vector2(-152f, 66f), new Vector2(58f, 58f),
+                          new Vector2(1f, 0f), new Vector2(-186f, 94f), new Vector2(58f, 58f));
             AddImage(crouch, ring, 0.85f);
             RectTransform icon = Rect("Icon", crouch); // a down arrow made of two bars
             icon.sizeDelta = new Vector2(28f, 28f);
@@ -79,6 +82,82 @@ namespace Game.EditorTools
             Image pauseArea = AddImage(pause, circle, 0.10f);
             Bar(pause, new Vector2(-5f, 0f), 18f, 90f);
             Bar(pause, new Vector2(5f, 0f), 18f, 90f);
+
+            // Weapon buttons. Portrait: under the right thumb. Landscape: in a curve around the fire button.
+            Vector2 lowRight = new Vector2(1f, 0f);
+            RectTransform fire = Rect("Fire", hudSafe), fire2 = Rect("Fire 2", hudSafe), aim = Rect("Aim", hudSafe), reload = Rect("Reload", hudSafe), ammo = Rect("Ammo", hudSafe);
+            Place(fire, lowRight, new Vector2(-70f, 112f), new Vector2(84f, 84f), lowRight, new Vector2(-92f, 94f), new Vector2(88f, 88f));
+            Place(fire2, Vector2.up, Vector2.zero, Vector2.zero, Vector2.up, new Vector2(74f, -74f), new Vector2(68f, 68f));
+            Place(aim, lowRight, new Vector2(-54f, 204f), new Vector2(62f, 62f), lowRight, new Vector2(-60f, 182f), new Vector2(62f, 62f));
+            Place(reload, lowRight, new Vector2(-150f, 154f), new Vector2(54f, 54f), lowRight, new Vector2(-150f, 174f), new Vector2(54f, 54f));
+            Place(ammo, lowRight, new Vector2(-72f, 258f), new Vector2(116f, 32f), lowRight, new Vector2(-92f, 26f), new Vector2(116f, 32f));
+            Image fireFill = FireLook(fire), fireFill2 = FireLook(fire2);
+            AddImage(aim, ring, 0.85f);
+            RectTransform scope = Rect("Icon", aim);
+            scope.sizeDelta = new Vector2(26f, 26f);
+            AddImage(scope, ring, 0.95f);
+            foreach (int turn in new[] { 0, 90, 180, 270 }) Bar(scope, Quaternion.Euler(0f, 0f, turn) * Vector3.right * 12f, 9f, turn);
+            AddImage(reload, ring, 0.85f);
+            RectTransform clip = Rect("Icon", reload); // a magazine with an arrow going up into the gun
+            clip.sizeDelta = new Vector2(24f, 28f);
+            foreach (int s in new[] { -1, 1 }) { Bar(clip, new Vector2(s * 6f, -3f), 18f, 90f); Bar(clip, new Vector2(s * 3.6f, 10f), 9f, s * -45f); }
+            Bar(clip, new Vector2(0f, -12f), 15f, 0f);
+            RectTransform turnRing = Rect("Progress", reload);
+            turnRing.sizeDelta = new Vector2(54f, 54f);
+            Image reloadRing = AddImage(turnRing, ring, 1f);
+            reloadRing.color = new Color(1f, 0.72f, 0.36f);
+            reloadRing.type = Image.Type.Filled;
+            reloadRing.fillMethod = Image.FillMethod.Radial360;
+            reloadRing.fillOrigin = (int)Image.Origin360.Top;
+            reloadRing.fillAmount = 0f;
+            RectTransform inGun = Label("In gun", ammo, "30", 28, TextAnchor.MiddleRight), spare = Label("Spare", ammo, "150", 17, TextAnchor.MiddleLeft);
+            inGun.sizeDelta = spare.sizeDelta = new Vector2(56f, 36f);
+            inGun.anchoredPosition = new Vector2(-32f, 0f);
+            spare.anchoredPosition = new Vector2(34f, -2f);
+            Bar(ammo, Vector2.zero, 20f, 70f);
+
+            // Middle of the screen
+            RectTransform cross = Rect("Crosshair", hud);
+            var crossGroup = cross.gameObject.AddComponent<CanvasGroup>();
+            var crossBars = new Object[4];
+            for (int i = 0; i < 4; i++) crossBars[i] = Bar(cross, Vector2.zero, 8f, i * 90f, 2f);
+            RectTransform dot = Rect("Sight dot", hud);
+            dot.sizeDelta = new Vector2(5f, 5f);
+            Image dotImage = AddImage(dot, circle, 0f);
+            dotImage.color = new Color(1f, 0.16f, 0.10f, 0f);
+            RectTransform marker = Rect("Hit marker", hud);
+            var markerGroup = marker.gameObject.AddComponent<CanvasGroup>();
+            markerGroup.alpha = 0f;
+            var hitBars = new Object[4];
+            for (int i = 0; i < 4; i++) hitBars[i] = Bar(marker, Quaternion.Euler(0f, 0f, 45f + i * 90f) * Vector3.right * 15f, 12f, 45f + i * 90f, 2.4f).GetComponent<Image>();
+            RectTransform edge = Full("Hurt edge", hud);
+            edge.SetAsFirstSibling();
+            Image edgeImage = AddImage(edge, LoadOrDrawEdge(), 0f);
+            edgeImage.color = new Color(0.62f, 0.05f, 0.03f, 0f);
+            var arcs = new Object[4];
+            for (int i = 0; i < arcs.Length; i++)
+            {
+                RectTransform arc = Rect("Hurt from", hud);
+                arc.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+                RectTransform piece = Rect("Arc", arc);
+                piece.sizeDelta = new Vector2(210f, 210f);
+                piece.localRotation = Quaternion.Euler(0f, 0f, 24f);
+                Image arcImage = AddImage(piece, ring, 0.9f);
+                arcImage.color = new Color(1f, 0.30f, 0.22f, 0.9f);
+                arcImage.type = Image.Type.Filled;
+                arcImage.fillMethod = Image.FillMethod.Radial360;
+                arcImage.fillOrigin = (int)Image.Origin360.Top;
+                arcImage.fillAmount = 48f / 360f;
+                arcs[i] = arc;
+            }
+            var markers = new Object[4];
+            for (int i = 0; i < markers.Length; i++)
+            {
+                RectTransform side = Rect("Enemy outside", hud);
+                foreach (int s in new[] { -1, 1 }) Bar(side, new Vector2(0f, s * 6f), 18f, s * -45f, 4f).GetComponent<Image>().color = new Color(1f, 0.30f, 0.22f, 0.95f);
+                side.gameObject.SetActive(false);
+                markers[i] = side;
+            }
 
             RectTransform stick = Rect("Stick", hud);
             var stickGroup = stick.gameObject.AddComponent<CanvasGroup>();
@@ -92,9 +171,9 @@ namespace Game.EditorTools
             Shade(menu, 0.72f);
             RectTransform menuSafe = Safe(menu);
             Vector2 middle = Vector2.one * 0.5f;
-            Place(Label("Title", menuSafe, "PAUSED", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 176f), new Vector2(300f, 48f), middle, new Vector2(-165f, 56f), new Vector2(280f, 48f));
+            Place(Label("Title", menuSafe, "PAUSED", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 176f), new Vector2(300f, 48f), middle, new Vector2(-165f, 122f), new Vector2(280f, 48f));
             Button resume = Press("Continue", menuSafe, "Continue", Color.white, Dark);
-            Place((RectTransform)resume.transform, middle, new Vector2(0f, 92f), new Vector2(292f, 60f), middle, new Vector2(-165f, -20f), new Vector2(250f, 60f));
+            Place((RectTransform)resume.transform, middle, new Vector2(0f, 92f), new Vector2(292f, 60f), middle, new Vector2(-165f, 54f), new Vector2(250f, 60f));
             Place(Label("Direction", menuSafe, "Screen direction", 18, TextAnchor.MiddleCenter), middle, new Vector2(0f, 14f), new Vector2(300f, 30f), middle, new Vector2(165f, 114f), new Vector2(280f, 30f));
             string[] names = { "Auto", "Portrait only", "Landscape only" };
             var choices = new Button[names.Length];
@@ -103,6 +182,20 @@ namespace Game.EditorTools
                 choices[i] = Press(names[i], menuSafe, names[i], new Color(1f, 1f, 1f, 0.14f), Color.white);
                 Place((RectTransform)choices[i].transform, middle, new Vector2(0f, -36f - i * 62f), new Vector2(292f, 54f), middle, new Vector2(165f, 66f - i * 62f), new Vector2(250f, 54f));
             }
+
+            Button aimHelp = Press("Aim help", menuSafe, "Aim help: full", new Color(1f, 1f, 1f, 0.14f), Color.white), secondFire = Press("Second fire", menuSafe, "Second fire button: on", new Color(1f, 1f, 1f, 0.14f), Color.white);
+            Place((RectTransform)aimHelp.transform, middle, new Vector2(0f, -232f), new Vector2(292f, 54f), middle, new Vector2(-165f, -20f), new Vector2(250f, 54f));
+            Place((RectTransform)secondFire.transform, middle, new Vector2(0f, -294f), new Vector2(292f, 54f), middle, new Vector2(-165f, -82f), new Vector2(250f, 54f));
+
+            // The player is down
+            RectTransform down = Full("Down", content);
+            Image downArea = Shade(down, 0.78f);
+            var downButton = down.gameObject.AddComponent<Button>();
+            downButton.targetGraphic = downArea;
+            downButton.transition = Selectable.Transition.None;
+            RectTransform downSafe = Safe(down);
+            Place(Label("You are down", downSafe, "YOU ARE DOWN", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 40f), new Vector2(330f, 50f), middle, new Vector2(0f, 30f), new Vector2(420f, 50f));
+            Place(Label("Again", downSafe, "Tap to try again", 22, TextAnchor.MiddleCenter), middle, new Vector2(0f, -20f), new Vector2(310f, 40f), middle, new Vector2(0f, -28f), new Vector2(420f, 40f));
 
             // After a turn during a fight
             RectTransform tap = Full("Tap to continue", content);
@@ -115,6 +208,9 @@ namespace Game.EditorTools
             var controls = root.AddComponent<TouchControls>();
             Set(controls, "canvas", canvas);
             Set(controls, "crouchButton", crouch);
+            SetAll(controls, "fireButtons", new Object[] { fire, fire2 });
+            Set(controls, "aimButton", aim);
+            Set(controls, "reloadButton", reload);
             SetAll(controls, "menuButtons", new Object[] { pause });
             var stickView = stick.gameObject.AddComponent<StickView>();
             Set(stickView, "controls", controls);
@@ -142,9 +238,47 @@ namespace Game.EditorTools
             Set(pauseMenu, "continueButton", resume);
             Set(pauseMenu, "tapButton", tapButton);
             SetAll(pauseMenu, "choices", choices);
+            Set(pauseMenu, "downPrompt", down.gameObject);
+            Set(pauseMenu, "downButton", downButton);
+            Set(pauseMenu, "aimHelp", aimHelp);
+            Set(pauseMenu, "secondFire", secondFire);
+            Set(pauseMenu, "secondFireButton", fire2.GetComponent<TwoWayRect>());
+            down.gameObject.SetActive(false);
+
+            var combat = root.AddComponent<CombatHud>();
+            Set(combat, "canvas", canvas);
+            Set(combat, "controls", controls);
+            Set(combat, "cross", crossGroup);
+            SetAll(combat, "crossBars", crossBars);
+            Set(combat, "dot", dotImage);
+            Set(combat, "hitMarker", markerGroup);
+            SetAll(combat, "hitBars", hitBars);
+            Set(combat, "hurtEdge", edgeImage);
+            SetAll(combat, "hurtArcs", arcs);
+            SetAll(combat, "edgeMarkers", markers);
+            Set(combat, "inGun", inGun.GetComponent<Text>());
+            Set(combat, "spare", spare.GetComponent<Text>());
+            Set(combat, "reloadRing", reloadRing);
+            SetAll(combat, "fireFills", new Object[] { fireFill, fireFill2 });
             menu.gameObject.SetActive(false);
             tap.gameObject.SetActive(false);
             return controls;
+
+            Image FireLook(RectTransform button)
+            {
+                Image fill = AddImage(button, circle, 0.16f);
+                RectTransform rim = Full("Rim", button);
+                AddImage(rim, ring, 0.9f);
+                foreach (int s in new[] { -1, 0, 1 }) // three rounds
+                {
+                    Bar(button, new Vector2(s * 10f, -3f), 17f, 90f, 6f);
+                    RectTransform tip = Rect("Tip", button);
+                    tip.sizeDelta = new Vector2(6f, 9f);
+                    tip.anchoredPosition = new Vector2(s * 10f, 6.5f);
+                    AddImage(tip, circle, 0.95f);
+                }
+                return fill;
+            }
         }
 
         static readonly Color Dark = new Color(0.07f, 0.09f, 0.13f);
@@ -210,13 +344,14 @@ namespace Game.EditorTools
             return button;
         }
 
-        static void Bar(RectTransform parent, Vector2 position, float length, float angle)
+        static RectTransform Bar(RectTransform parent, Vector2 position, float length, float angle, float thick = 3.5f)
         {
             RectTransform bar = Rect("Bar", parent);
-            bar.sizeDelta = new Vector2(length, 3.5f);
+            bar.sizeDelta = new Vector2(length, thick);
             bar.anchoredPosition = position;
             bar.localRotation = Quaternion.Euler(0f, 0f, angle);
             AddImage(bar, null, 0.95f);
+            return bar;
         }
 
         static RectTransform Rect(string name, Transform parent)
@@ -259,19 +394,44 @@ namespace Game.EditorTools
                         float inner = hole > 0f ? Mathf.Clamp01(r - size * 0.5f * hole) : 1f;
                         texture.SetPixel(x, y, new Color(1f, 1f, 1f, outer * inner));
                     }
-                File.WriteAllBytes(path, texture.EncodeToPNG());
-                Object.DestroyImmediate(texture);
-                AssetDatabase.ImportAsset(path);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.alphaIsTransparency = true;
-                importer.SaveAndReimport();
+                Save(path, texture);
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static void SetAll(Object target, string field, Object[] values)
+        /// <summary>Clear in the middle, solid at the border.</summary>
+        static Sprite LoadOrDrawEdge()
+        {
+            const string path = "Assets/_Game/UI/Edge.png";
+            if (!File.Exists(path))
+            {
+                const int size = 128;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        Vector2 p = new Vector2(x + 0.5f, y + 0.5f) / size * 2f - Vector2.one;
+                        float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(p.x), 3f) + Mathf.Pow(Mathf.Abs(p.y), 3f), 1f / 3f);
+                        texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.12f, r))));
+                    }
+                Save(path, texture);
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static void Save(string path, Texture2D texture)
+        {
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+        }
+
+        public static void SetAll(Object target, string field, Object[] values)
         {
             var data = new SerializedObject(target);
             SerializedProperty list = data.FindProperty(field);
@@ -281,7 +441,7 @@ namespace Game.EditorTools
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void Set(Object target, string field, Object value)
+        public static void Set(Object target, string field, Object value)
         {
             var data = new SerializedObject(target);
             SerializedProperty property = data.FindProperty(field);

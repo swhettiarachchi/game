@@ -89,9 +89,8 @@ namespace Game.EditorTools
                 k.Box(new Vector3(0f, 0.004f, 0.24f), new Vector3(0.020f, 0.008f, 0.60f));
                 for (int i = 0; i < 38; i++) k.Bevel(new Vector3(0f, 0.0105f, -0.05f + i * 0.0155f), new Vector3(0.024f, 0.007f, 0.0085f), 0.0015f);
                 // Folding front sight with two round ears
-                k.Bevel(new Vector3(0f, 0.022f, 0.50f), new Vector3(0.022f, 0.020f, 0.022f), 0.002f);
-                foreach (int s in new[] { -1, 1 }) k.Beam(new Vector3(s * 0.010f, 0.030f, 0.50f), new Vector3(s * 0.014f, 0.058f, 0.50f), 0.0045f);
-                k.Tube(new Vector3(0f, 0.030f, 0.50f), new Vector3(0f, 0.050f, 0.50f), 0.0016f, 0.0012f, 6);
+                k.Bevel(new Vector3(0f, 0.016f, 0.50f), new Vector3(0.022f, 0.008f, 0.040f), 0.002f);
+                foreach (int s in new[] { -1, 1 }) k.Beam(new Vector3(s * 0.009f, 0.019f, 0.485f), new Vector3(s * 0.009f, 0.019f, 0.515f), 0.0045f); // folded low, so it never covers the target
                 // Sight base, side knobs, bolt, pins
                 k.Bevel(new Vector3(0f, 0.022f, 0.115f), new Vector3(0.036f, 0.018f, 0.085f), 0.003f);
                 k.Tube(new Vector3(0.016f, 0.024f, 0.135f), new Vector3(0.030f, 0.024f, 0.135f), 0.010f, 0.010f, 12);
@@ -110,9 +109,14 @@ namespace Game.EditorTools
                 // Six-sided handguard with cut slots
                 Loft(k, new[] { (new Vector3(0f, -0.028f, 0.165f), 0.029f, 0.030f, 0.55f), (new Vector3(0f, -0.028f, 0.18f), 0.031f, 0.032f, 0.55f), (new Vector3(0f, -0.028f, 0.49f), 0.028f, 0.029f, 0.55f), (new Vector3(0f, -0.028f, 0.50f), 0.024f, 0.025f, 0.55f) }, 16);
                 for (int i = 0; i < 7; i++) foreach (int s in new[] { -1, 1 }) k.Bevel(new Vector3(s * 0.030f, -0.028f, 0.205f + i * 0.042f), new Vector3(0.006f, 0.012f, 0.030f), 0.002f);
-                // Curved magazine
+            });
+            Part("Rifle magazine", "GunBody", k =>
+            {
                 for (int i = 0; i < 6; i++) k.Bevel(new Vector3(0f, -0.115f - i * 0.024f, 0.095f + i * i * 0.0017f), new Vector3(0.026f, 0.027f, 0.062f), 0.003f);
                 k.Bevel(new Vector3(0f, -0.254f, 0.139f), new Vector3(0.032f, 0.012f, 0.070f), 0.003f);
+            });
+            Part("Rifle grip", "GunBody", k =>
+            {
                 k.Box(new Vector3(0f, -0.105f, -0.035f), new Vector3(0.034f, 0.105f, 0.044f), Quaternion.Euler(18f, 0f, 0f)); // grip
                 k.Beam(new Vector3(0f, -0.100f, 0.052f), new Vector3(0f, -0.100f, -0.012f), 0.006f);
                 k.Bevel(new Vector3(0f, -0.045f, -0.225f), new Vector3(0.036f, 0.080f, 0.13f), 0.010f); // stock
@@ -131,7 +135,8 @@ namespace Game.EditorTools
                     return new Vector3(Sign(x) * Pow(Abs(x), 0.6f) * 0.021f, 0.056f + Sign(y) * Pow(Abs(y), 0.6f) * 0.024f, 0.10f);
                 }
             });
-            Part("Gloves", "Glove", k =>
+            Transform left = Blockout.Group("Left arm", weapon);
+            Part("Glove left", "Glove", k =>
             {
                 // Left hand holds the handguard from below
                 Loft(k, new[] { (new Vector3(-0.058f, -0.125f, 0.235f), 0.030f, 0.026f, 0.2f), (new Vector3(-0.045f, -0.098f, 0.285f), 0.043f, 0.026f, 0.3f), (new Vector3(-0.030f, -0.080f, 0.330f), 0.047f, 0.023f, 0.35f), (new Vector3(-0.020f, -0.072f, 0.375f), 0.043f, 0.018f, 0.3f) }, 16, 0.10f, 3);
@@ -141,6 +146,9 @@ namespace Game.EditorTools
                     Limb(k, 0.0115f, new Vector3(-0.012f, -0.074f, z), new Vector3(0.026f, -0.070f, z + 0.004f), new Vector3(0.043f, -0.044f, z + 0.006f), new Vector3(0.036f, -0.020f, z + 0.006f));
                 }
                 Limb(k, 0.0118f, new Vector3(-0.054f, -0.092f, 0.295f), new Vector3(-0.049f, -0.060f, 0.322f), new Vector3(-0.038f, -0.036f, 0.350f));
+            }, left);
+            Part("Glove right", "Glove", k =>
+            {
                 // Right hand holds the grip
                 Loft(k, new[] { (new Vector3(0.045f, -0.165f, -0.130f), 0.029f, 0.030f, 0.2f), (new Vector3(0.036f, -0.130f, -0.090f), 0.030f, 0.042f, 0.3f), (new Vector3(0.026f, -0.100f, -0.055f), 0.026f, 0.044f, 0.3f), (new Vector3(0.022f, -0.092f, -0.028f), 0.018f, 0.036f, 0.3f) }, 16, 0.10f, 9);
                 for (int i = 0; i < 3; i++)
@@ -151,24 +159,9 @@ namespace Game.EditorTools
                 Limb(k, 0.0105f, new Vector3(0.030f, -0.068f, -0.030f), new Vector3(0.030f, -0.062f, 0.012f), new Vector3(0.024f, -0.066f, 0.048f));
                 Limb(k, 0.0125f, new Vector3(0.020f, -0.066f, -0.075f), new Vector3(-0.012f, -0.052f, -0.066f), new Vector3(-0.030f, -0.052f, -0.036f));
             });
-            Part("Sleeves", "Sleeve", k =>
-            {
-                Arm(new Vector3(-0.300f, -0.400f, -0.240f), new Vector3(-0.060f, -0.128f, 0.232f), 0.082f, 0.040f, 21);
-                Arm(new Vector3(0.200f, -0.420f, -0.460f), new Vector3(0.047f, -0.170f, -0.135f), 0.078f, 0.040f, 57);
-                void Arm(Vector3 elbow, Vector3 wrist, float thick, float thin, int seed)
-                {
-                    const int n = 26;
-                    var rings = new (Vector3, float, float, float)[n];
-                    for (int i = 0; i < n; i++)
-                    {
-                        float t = i / (n - 1f), r = Lerp(thick, thin, Pow(t, 1.15f));
-                        if (i >= n - 3) r = thin * 1.12f; // stitched cuff
-                        rings[i] = (Vector3.Lerp(elbow, wrist, t) - Vector3.up * Sin(t * PI) * 0.018f, r, r, 0f);
-                    }
-                    Loft(k, rings, 28, 0.17f, seed);
-                }
-            });
-            var pose = weapon.gameObject.AddComponent<Game.Player.WeaponPose>();
+            Part("Sleeve left", "Sleeve", k => Arm(k, new Vector3(-0.300f, -0.400f, -0.240f), new Vector3(-0.060f, -0.128f, 0.232f), 0.082f, 0.040f, 21), left);
+            Part("Sleeve right", "Sleeve", k => Arm(k, new Vector3(0.200f, -0.420f, -0.460f), new Vector3(0.047f, -0.170f, -0.135f), 0.078f, 0.040f, 57));
+            var pose = weapon.gameObject.AddComponent<Game.Weapons.RifleView>();
             var data = new UnityEditor.SerializedObject(pose);
             data.FindProperty("portraitPosition").vector3Value = new Vector3(0.105f, -0.150f, 0.205f);
             data.FindProperty("portraitAngles").vector3Value = new Vector3(-2.5f, -5f, 2f);
@@ -178,9 +171,22 @@ namespace Game.EditorTools
             pose.Apply(false);
             return weapon;
 
-            void Part(string name, string material, Action<MeshKit> build)
+            static void Arm(MeshKit k, Vector3 elbow, Vector3 wrist, float thick, float thin, int seed)
             {
-                GameObject part = scenery.Place(name, () => { var k = new MeshKit(); build(k); return k; }, material, Vector3.zero, 0f, weapon, false);
+                const int n = 26;
+                var rings = new (Vector3, float, float, float)[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (n - 1f), r = Lerp(thick, thin, Pow(t, 1.15f));
+                    if (i >= n - 3) r = thin * 1.12f; // stitched cuff
+                    rings[i] = (Vector3.Lerp(elbow, wrist, t) - Vector3.up * Sin(t * PI) * 0.018f, r, r, 0f);
+                }
+                Loft(k, rings, 28, 0.17f, seed);
+            }
+
+            void Part(string name, string material, Action<MeshKit> build, Transform parent = null)
+            {
+                GameObject part = scenery.Place(name, () => { var k = new MeshKit(); build(k); return k; }, material, Vector3.zero, 0f, parent != null ? parent : weapon, false);
                 part.transform.localPosition = Vector3.zero;
                 part.transform.localRotation = AlongZ;
             }

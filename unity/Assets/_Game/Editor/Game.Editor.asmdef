@@ -1,6 +1,6 @@
 {
   "name": "Game.Editor",
   "rootNamespace": "Game.EditorTools",
-  "references": ["Game.Player", "Game.Mission", "Game.UI", "Game.Art", "Unity.AI.Navigation", "Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor"],
+  "references": ["Game.Player", "Game.Weapons", "Game.AI", "Game.Mission", "Game.UI", "Game.Art", "Unity.AI.Navigation", "Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor"],
   "includePlatforms": ["Editor"]
 }

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-4322597154233361739
+--- !u!114 &-7291489038949317884
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -50,7 +50,7 @@ MonoBehaviour:
   dirtIntensity:
     m_OverrideState: 0
     m_Value: 0
---- !u!114 &-884538001422636655
+--- !u!114 &-1659390162562510511
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -103,12 +103,12 @@ MonoBehaviour:
   m_Name: FilmLook
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -884538001422636655}
-  - {fileID: -4322597154233361739}
-  - {fileID: 8472111553126592305}
-  - {fileID: 1041721664303934620}
-  - {fileID: 3471782926546312236}
---- !u!114 &1041721664303934620
+  - {fileID: -1659390162562510511}
+  - {fileID: -7291489038949317884}
+  - {fileID: 7904391254506660179}
+  - {fileID: 2061279563551165994}
+  - {fileID: 3150536388612616633}
+--- !u!114 &2061279563551165994
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -130,7 +130,7 @@ MonoBehaviour:
   balance:
     m_OverrideState: 1
     m_Value: -10
---- !u!114 &3471782926546312236
+--- !u!114 &3150536388612616633
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -158,7 +158,7 @@ MonoBehaviour:
   rounded:
     m_OverrideState: 0
     m_Value: 0
---- !u!114 &8472111553126592305
+--- !u!114 &7904391254506660179
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

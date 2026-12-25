@@ -32,6 +32,11 @@ namespace Game.EditorTools
         public static void Capture()
         {
             EditorSceneManager.OpenScene(MapBuilder.ScenePath);
+            foreach (Animator a in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None))
+            {
+                Transform hand = a.GetBoneTransform(HumanBodyBones.RightHand), chest = a.GetBoneTransform(HumanBodyBones.Chest);
+                Debug.Log($"[Screenshots] {a.name}: hand {Vector3.Distance(hand.position, chest.position):0.00} m from the chest");
+            }
             string folder = Path.Combine(Application.dataPath, "../../Screenshots/look");
             Directory.CreateDirectory(folder);
             var target = new RenderTexture(1080, 2400, 24) { antiAliasing = 4 };

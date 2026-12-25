@@ -1,13 +1,15 @@
 using Game.Player;
+using Game.Weapons;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Game.UI
 {
-    /// <summary>Pause screen with the screen direction setting, and "Tap to continue" after a turn during a fight.</summary>
+    /// <summary>Pause screen with the screen direction setting, "Tap to continue" after a turn during a fight, and "Tap to try again" when the player is down.</summary>
     public sealed class PauseMenu : MonoBehaviour
     {
-        public enum State { Playing, Menu, TapToContinue }
+        public enum State { Playing, Menu, TapToContinue, Down }
 
         [SerializeField] ScreenDirection direction;
         [SerializeField] TouchControls controls;
@@ -18,9 +20,18 @@ namespace Game.UI
         [SerializeField] Button continueButton;
         [SerializeField] Button tapButton;
         [SerializeField, Tooltip("Auto, portrait only, landscape only")] Button[] choices;
+        [SerializeField] PlayerHealth health;
+        [SerializeField] GameObject downPrompt;
+        [SerializeField] Button downButton;
+        [SerializeField] Button aimHelp;
+        [SerializeField] Button secondFire;
+        [SerializeField] TwoWayRect secondFireButton;
         [SerializeField] Color chosenFill = Color.white;
         [SerializeField] Color normalFill = new Color(1f, 1f, 1f, 0.14f);
         [SerializeField] Color chosenText = new Color(0.07f, 0.09f, 0.13f);
+
+        const string SecondFireKey = "second.fire";
+        static readonly string[] HelpWords = { "Aim help: off", "Aim help: low", "Aim help: full" };
 
         public State Current { get; private set; }
 
@@ -34,12 +45,31 @@ namespace Game.UI
                 var mode = (ScreenChoice.Mode)i;
                 choices[i].onClick.AddListener(() => { ScreenChoice.Save(mode); ShowChoice(); });
             }
+            aimHelp.onClick.AddListener(() => { AimAssist.Level = (AimAssist.Level + 1) % 3; ShowChoice(); });
+            secondFire.onClick.AddListener(() =>
+            {
+                PlayerPrefs.SetInt(SecondFireKey, secondFireButton.Off ? 1 : 0);
+                PlayerPrefs.Save();
+                ShowChoice();
+            });
+            downButton.onClick.AddListener(() => { Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); });
             ShowChoice();
             Enter(State.Playing);
         }
 
-        void OnEnable() => direction.Turned += OnTurned;
-        void OnDisable() => direction.Turned -= OnTurned;
+        void OnEnable()
+        {
+            direction.Turned += OnTurned;
+            health.Died += OnDied;
+        }
+
+        void OnDisable()
+        {
+            direction.Turned -= OnTurned;
+            health.Died -= OnDied;
+        }
+
+        void OnDied() => Enter(State.Down);
         void OnDestroy() => Time.timeScale = 1f;
 
         void OnTurned(bool landscape)
@@ -56,10 +86,15 @@ namespace Game.UI
             hud.SetActive(playing);
             menu.SetActive(next == State.Menu);
             tapPrompt.SetActive(next == State.TapToContinue);
+            downPrompt.SetActive(next == State.Down);
         }
 
         void ShowChoice()
         {
+            aimHelp.GetComponentInChildren<Text>(true).text = HelpWords[AimAssist.Level];
+            secondFireButton.Off = PlayerPrefs.GetInt(SecondFireKey, 1) == 0;
+            secondFireButton.Apply(ScreenInfo.IsLandscape);
+            secondFire.GetComponentInChildren<Text>(true).text = secondFireButton.Off ? "Second fire button: off" : "Second fire button: on";
             for (int i = 0; i < choices.Length; i++)
             {
                 bool chosen = i == (int)ScreenChoice.Current;

@@ -40,6 +40,13 @@ namespace Game.EditorTools
 
         public Transform Root => root;
 
+        /// <summary>Saves a mesh that is not placed by Place.</summary>
+        public Mesh Keep(Mesh mesh)
+        {
+            AssetDatabase.AddObjectToAsset(mesh, library);
+            return mesh;
+        }
+
         public GameObject Place(string name, System.Func<MeshKit> build, string material, Vector3 at, float turn = 0f, Transform parent = null, bool shadows = true, float scale = 1f)
         {
             if (!meshes.TryGetValue(name, out Mesh mesh))
@@ -151,8 +158,16 @@ namespace Game.EditorTools
             light.shadows = LightShadows.None;
         }
 
+        /// <summary>All four corners sit in the middle; the shader opens them. The size travels in the uv, so halos can be joined.</summary>
         public void Halo(Vector3 at, float size, string material) =>
-            Place("Halo", () => { var k = new MeshKit(); k.Quad(new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f)); return k; }, material, at, 0f, null, false, size).isStatic = false;
+            Place($"Halo {size}", () =>
+            {
+                var k = new MeshKit();
+                float code = 2f * RoundToInt(size * 10f);
+                foreach (var (x, y) in new[] { (0f, 0f), (0f, 1f), (1f, 1f), (1f, 0f) }) k.Point(Vector3.zero, Vector3.forward, new Vector2(x + code, y));
+                k.Index(0, 1, 2); k.Index(0, 2, 3);
+                return k;
+            }, material, at, 0f, null, false);
 
         void Watchtower(Vector3 at)
         {
@@ -605,7 +620,7 @@ namespace Game.EditorTools
             }
         }
 
-        static ParticleSystem Particles(string name, string material, Transform parent, Vector3 at)
+        public static ParticleSystem Particles(string name, string material, Transform parent, Vector3 at)
         {
             Transform t = Blockout.Group(name, parent);
             t.localPosition = at;

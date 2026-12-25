@@ -13,7 +13,7 @@ namespace Game.EditorTools
     {
         public static readonly Vector3 AlliedAt = new Vector3(-6.5f, 0f, 17f), EnemyAt = new Vector3(-9f, 0f, 72f);
 
-        // Offsets from the squad, in metres: side, ahead. Everybody aims and breathes until the enemy brain of Phase 2 moves them.
+        // Offsets from the squad, in metres: side, ahead. CombatBuilder gives the enemies a brain; the allies stand and aim until the mission of Phase 4.
         static readonly (string body, string move, float time, float side, float ahead, float turn)[] People =
         {
             ("Ally", "idle aiming", 0.10f, 0f, 0f, 0f), ("Ally", "idle crouching aiming", 0.3f, 0.80f, -0.7f, 6f),
@@ -29,6 +29,8 @@ namespace Game.EditorTools
                 Debug.LogWarning("[Soldiers] the Mixamo files are missing, so the map has no soldiers. See design/characters.md");
                 return;
             }
+            held.Clear();
+            poses.Clear();
             Transform all = Blockout.Group("Soldiers");
             foreach (var (body, move, time, side, ahead, turn) in People)
             {
@@ -60,12 +62,13 @@ namespace Game.EditorTools
             Pose(move, time);
             HoldRifle(scenery, weapon, Bone(HumanBodyBones.RightHand), Bone(HumanBodyBones.LeftHand), Bone(HumanBodyBones.RightMiddleProximal), Bone(HumanBodyBones.LeftMiddleProximal));
 
-            Lighten(person, body);
+            Lighten(scenery, person, body);
             animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(SoldierImport.ControllerPath);
             var start = new SerializedObject(person.AddComponent<Game.Art.StartingMove>());
             start.FindProperty("move").stringValue = move;
             start.FindProperty("moment").floatValue = time;
             start.ApplyModifiedPropertiesWithoutUndo();
+            person.layer = Game.Player.GameLayers.Soldier;
             var solid = person.AddComponent<CapsuleCollider>();
             solid.radius = 0.32f;
             solid.height = move.Contains("crouching") ? 1.25f : 1.8f;
@@ -82,17 +85,29 @@ namespace Game.EditorTools
                 var bones = person.GetComponentsInChildren<Transform>().Where(t => t != person.transform).Select(t => (t, t.localPosition, t.localRotation)).ToArray();
                 AnimationMode.StopAnimationMode(); // puts the T-pose back, so write the moment ourselves
                 foreach (var (bone, position, rotation) in bones) bone.SetLocalPositionAndRotation(position, rotation);
+                poses.AddRange(bones);
             }
         }
 
+        static readonly List<(Transform bone, Vector3 position, Quaternion rotation)> poses = new List<(Transform, Vector3, Quaternion)>();
+
+        /// <summary>Unity may put an animated body back in the T-pose when parts are added. Writes every pose again; call it before measuring or saving.</summary>
+        public static void Repose(string when)
+        {
+            poses.RemoveAll(p => p.bone == null); // the heavy body is gone by now
+            int lost = poses.Count(p => Quaternion.Angle(p.bone.localRotation, p.rotation) > 1f);
+            foreach (var (bone, position, rotation) in poses) bone.SetLocalPositionAndRotation(position, rotation);
+            Debug.Log($"[Soldiers] {lost} of {poses.Count} bones had lost their pose {when}");
+        }
+
         /// <summary>Swaps the heavy body for three light ones, chosen by size on the screen.</summary>
-        static void Lighten(GameObject person, string body)
+        static void Lighten(Scenery scenery, GameObject person, string body)
         {
             var heavy = person.GetComponentInChildren<SkinnedMeshRenderer>();
             Mesh[] meshes = AssetDatabase.LoadAllAssetsAtPath(SoldierImport.MeshPath(body)).OfType<Mesh>().OrderByDescending(m => m.vertexCount).ToArray();
             Material[] materials = heavy.sharedMaterials.Select(m => AssetDatabase.LoadAssetAtPath<Material>($"{SoldierImport.Folder}/{body} {m.name}.mat") ?? throw new InvalidOperationException($"No material for {m.name}")).ToArray();
             MeshRenderer[] gear = person.GetComponentsInChildren<MeshRenderer>();
-            float[] heights = { 0.34f, 0.12f, 0.012f }; // about 3 m, 9 m, 90 m
+            float[] heights = { 0.34f, 0.15f, 0.012f }; // about 3 m, 7 m, 90 m upright. The simple rifle is only used in the last level; nearer it looks like a box
             var levels = new LOD[meshes.Length];
             for (int i = 0; i < meshes.Length; i++)
             {
@@ -105,9 +120,28 @@ namespace Game.EditorTools
                 skin.rootBone = heavy.rootBone;
                 skin.localBounds = heavy.localBounds;
                 skin.sharedMaterials = materials;
+                skin.shadowCastingMode = ShadowCastingMode.Off;
                 skin.quality = i == 0 ? SkinQuality.Bone4 : SkinQuality.Bone2;
-                levels[i] = new LOD(heights[i], gear.Where(g => i == 0 ? g.name != FarRifle : g.name == FarRifle || g.name == "Backpack" || g.name.Contains(" band ")).Append<Renderer>(skin).ToArray());
+                levels[i] = new LOD(heights[i], gear.Where(g => i <= 1 ? g.name != FarRifle : g.name == FarRifle || g.name == "Backpack" || g.name.Contains(" band ")).Append<Renderer>(skin).ToArray());
             }
+            // One light body in one material throws the shadow for all levels
+            Mesh whole = UnityEngine.Object.Instantiate(meshes[meshes.Length - 1]);
+            whole.name = $"{person.name} shadow";
+            int[] all = whole.triangles;
+            whole.subMeshCount = 1;
+            whole.SetTriangles(all, 0);
+            var shade = new GameObject("Body shadow").AddComponent<SkinnedMeshRenderer>();
+            shade.transform.SetParent(heavy.transform.parent, false);
+            shade.transform.SetLocalPositionAndRotation(heavy.transform.localPosition, heavy.transform.localRotation);
+            shade.transform.localScale = heavy.transform.localScale;
+            shade.sharedMesh = scenery.Keep(whole);
+            shade.bones = heavy.bones;
+            shade.rootBone = heavy.rootBone;
+            shade.localBounds = heavy.localBounds;
+            shade.sharedMaterial = materials[0];
+            shade.quality = SkinQuality.Bone2;
+            shade.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            foreach (MeshRenderer g in gear) if (g.name != "Backpack") g.shadowCastingMode = ShadowCastingMode.Off;
             UnityEngine.Object.DestroyImmediate(heavy.gameObject);
             var group = person.AddComponent<LODGroup>();
             group.SetLODs(levels);
@@ -115,6 +149,7 @@ namespace Game.EditorTools
         }
 
         const string FarRifle = "Far rifle";
+        static readonly Dictionary<string, Mesh> held = new Dictionary<string, Mesh>();
 
         /// <summary>The player's own rifle without the player's hands, held along the line between both palms.</summary>
         static void HoldRifle(Scenery scenery, Transform weapon, Transform right, Transform left, Transform rightKnuckle, Transform leftKnuckle)
@@ -126,15 +161,21 @@ namespace Game.EditorTools
             var frontPoint = new Vector3(0f, -0.075f, 0.30f);
             Quaternion aim = Quaternion.LookRotation(front - grip, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(frontPoint - gripPoint, Vector3.up));
             rifle.SetPositionAndRotation(grip - aim * gripPoint, aim);
-            foreach (MeshFilter part in weapon.GetComponentsInChildren<MeshFilter>(true))
+            // Joined by material: every soldier near the camera costs two draws less
+            foreach (var group in weapon.GetComponentsInChildren<MeshFilter>(true).Where(p => !p.name.StartsWith("Glove") && !p.name.StartsWith("Sleeve")).GroupBy(p => p.GetComponent<MeshRenderer>().sharedMaterial))
             {
-                if (part.name.StartsWith("Glove") || part.name.StartsWith("Sleeve")) continue;
-                var copy = new GameObject(part.name);
+                string name = $"Held {group.Key.name}";
+                if (!held.TryGetValue(name, out Mesh mesh) || mesh == null)
+                {
+                    mesh = new Mesh { name = name };
+                    mesh.CombineMeshes(group.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = Matrix4x4.identity }).ToArray(), true, true);
+                    held[name] = scenery.Keep(mesh);
+                }
+                var copy = new GameObject(name);
                 copy.transform.SetParent(rifle, false);
-                copy.transform.SetLocalPositionAndRotation(part.transform.localPosition, Quaternion.identity);
-                copy.AddComponent<MeshFilter>().sharedMesh = part.sharedMesh;
+                copy.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = copy.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = part.GetComponent<MeshRenderer>().sharedMaterial;
+                renderer.sharedMaterial = group.Key;
                 renderer.shadowCastingMode = ShadowCastingMode.Off; // too fine to see in a shadow
             }
             GameObject far = scenery.Place(FarRifle, () =>

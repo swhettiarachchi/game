@@ -1,23 +1,36 @@
 # Progress
 
-## Now: portrait and landscape, and both squads. Waiting for a phone test
+## Now: Phase 2, one rifle and a thinking enemy. Waiting for a phone test
+
+Checked in the editor with a pretend phone and real touch events
+- Rifle: fire, aim, reload (31 rounds with one in the chamber), recoil pattern, spread, same rate at 30 and 60 FPS, flash, shells, tracers, impacts, hit marker.
+- Buttons in both layouts, second fire button at the upper left in landscape (can be switched off in the pause menu), aim help off / low / full.
+- Firing and reloading go on through a turn; a lost finger stops the fire; a real fight shows "Tap to continue".
+- Four riflemen in the yard: see, hear, call each other, use low cover and corners, shoot in bursts, two at once at most, never through walls, first bullet always misses, fall when killed.
+- Health comes back after 4 s. "You are down, tap to try again" loads the mission again.
+- No garbage from the fight scripts while fighting.
+
+Not checked by anybody: how it feels in the hand, the sounds (made by code; Claude cannot hear them, the user heard them from the PC during a test and has not judged them yet), vibration, difficulty for a real player, frame rate on a phone.
+
+Later: ragdoll, grenades, suppression, other weapons and enemy types (Phase 3). The allies only stand and aim until the mission (Phase 4).
+
+## Earlier: portrait and landscape, and both squads
 
 Portrait and landscape (section 13), checked on 2026-12-25
 - Turning works in the editor with a pretend phone and real touch events: running goes on, no stuck stick, no view jump, pause menu stays open, "Tap to continue" in a fight, layout back within 0.3 s.
 - Two layouts for what exists today: HUD, pause menu with Auto / Portrait only / Landscape only, tap prompt. Pictures at six sizes in `Screenshots/rotation`, all opened.
-- Not built yet, on the plan: fire, aim and reload buttons, second fire button, aim assist and their rotation tests (Phase 2); cutscenes and mission end (Phase 4); main menu, full settings, loading, tutorial, button editor (Phase 6).
-- `FightState.Active` is only switched on by tests. Enemies will do it in Phase 2.
+- Not built yet, on the plan: cutscenes and mission end (Phase 4); main menu, full settings, loading, tutorial, button editor (Phase 6).
 - The user's own prompt file in Downloads still says portrait. `docs/BRIEF.md` is changed.
 
 Squads
-- Allied and enemy squads from Mixamo stand in the map with our rifle, packs and red bands. They breathe and aim. They do not walk, shoot or react until Phase 2.
+- Allied and enemy squads from Mixamo stand in the map with our rifle, packs and red bands. They breathe and aim.
 
 Cost of a view, counted on the PC (`Logs/view-cost.csv`). Budget: 150 draw calls, 300,000 triangles
 - Before joining shapes the worst view had 743 draw calls and 476,000 triangles.
-- Now with eight soldiers: portrait 83 to 204 draw calls, 130,000 to 307,000 triangles. Landscape 136 to 324 and 174,000 to 492,000.
-- STILL OVER BUDGET, mostly landscape in the forest and at the escape. Next steps: occlusion, one material per soldier, fewer shadow casters.
+- After Phase 2 (simple box shadows, one shadow body for each soldier, joined halos): forest 187 / 274k portrait and 293 / 419k landscape, yard 150 / 164k and 203 / 258k, escape 204 / 268k and 238 / 312k, roof 124 / 121k and 150 / 146k. Triangles are inside the budget except landscape forest and escape. Draw calls are still over it in the forest, at the escape and in the landscape yard.
 
-Tests: Edit Mode 27 of 27, Play Mode 21 of 21.
+Tests: Edit Mode 38 of 38, Play Mode 37 of 37 (after Phase 2). Tests run without sound.
+Build: `unity/Builds/phase2.apk`, 65 MB. Never run on a phone.
 
 ## Earlier: first film look
 
@@ -59,7 +72,8 @@ Bugs fixed in Phase 1
 
 ## Next
 
-1. User connects a phone with USB debugging. Install `unity/Builds/rotate2.apk`, do the hand tests in both directions, measure frame rate.
-2. Bring the forest and escape views under budget.
-3. Phase 2: shooting and the first thinking enemy. Create the skills `weapon-feel` and `enemy-ai` first.
-4. Ask again where the reference images came from, before any of them is used in the game or store.
+1. User connects a phone with USB debugging. Install `unity/Builds/phase2.apk`, do the hand tests in both directions, measure frame rate.
+2. Tune the rifle and the enemies from what the user says.
+3. Phase 3: other weapons, grenade, rusher, sniper, heavy, ragdoll.
+4. Bring the landscape views in the forest and at the escape under budget.
+5. Ask again where the reference images came from, before any of them is used in the game or store.

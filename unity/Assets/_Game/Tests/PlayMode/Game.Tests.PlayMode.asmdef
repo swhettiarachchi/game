@@ -3,6 +3,8 @@
     "rootNamespace": "Game.Tests",
     "references": [
         "Game.Player",
+        "Game.Weapons",
+        "Game.AI",
         "Game.UI",
         "Unity.InputSystem",
         "UnityEngine.UI",

@@ -27,9 +27,11 @@ Shader "SilentRadar/Glow"
             {
                 V o;
             #if _KIND_HALO
-                // Always turned to the camera; the uv gives the corner, the object scale gives the size.
-                float3 centre = TransformObjectToWorld(float3(0, 0, 0));
-                float size = length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x));
+                // Always turned to the camera; the uv gives the corner and, in steps of two, the size in tenths of a metre.
+                float3 centre = TransformObjectToWorld(i.v.xyz);
+                float code = floor(i.uv.x * 0.5);
+                float size = code * 0.1;
+                i.uv.x -= code * 2;
                 float4 view = mul(UNITY_MATRIX_V, float4(centre, 1));
                 view.xy += (i.uv - 0.5) * size;
                 view.z += 0.4;

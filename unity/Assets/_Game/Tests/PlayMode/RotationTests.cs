@@ -2,8 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Game.AI;
 using Game.Player;
 using Game.UI;
+using Game.Weapons;
 using NUnit.Framework;
 using Unity.Profiling;
 using UnityEngine;
@@ -33,11 +35,13 @@ namespace Game.Tests
         [UnitySetUp] public IEnumerator LoadScene()
         {
             PlayerPrefs.DeleteKey("screen.direction");
+            AudioListener.volume = 0f; // tests run while the user works at this computer
             yield return SceneManager.LoadSceneAsync("LastSignal");
             Time.captureDeltaTime = 1f / 60f;
             motor = Object.FindFirstObjectByType<PlayerMotor>();
             controls = Object.FindFirstObjectByType<TouchControls>();
             pause = Object.FindFirstObjectByType<PauseMenu>();
+            Object.FindFirstObjectByType<Squad>().enabled = false; // CombatTests are about the enemies
             phone = new Phone(Upright, Dpi);
             yield return Frames(20);
         }
@@ -169,6 +173,8 @@ namespace Game.Tests
                 CheckPlaces("menu");
                 Press("Continue");
                 yield return Frames(2);
+                foreach (string screen in new[] { "Fire", "Aim", "Reload" }) Assert.IsNotNull(GameObject.Find(screen), $"{screen} is missing at {size}");
+                Assert.AreEqual(size.x > size.y, GameObject.Find("Fire 2") != null, $"second fire button at {size}");
             }
         }
 
@@ -205,6 +211,62 @@ namespace Game.Tests
                 yield return Frames(2);
             }
         }
+
+        /// <summary>A fight at the hip, a fight through the sight, a reload and the screen after going down, at the six sizes.</summary>
+        [UnityTest] public IEnumerator TakeFightPictures()
+        {
+            string folder = Path.Combine(Application.dataPath, "../../Screenshots/rotation");
+            var rifle = Object.FindFirstObjectByType<Rifle>();
+            var health = Object.FindFirstObjectByType<PlayerHealth>();
+            var body = motor.GetComponent<CharacterController>();
+            body.enabled = false;
+            motor.transform.SetPositionAndRotation(new Vector3(-10.6f, 0.05f, 62.5f), Quaternion.Euler(0f, 9f, 0f));
+            body.enabled = true;
+            foreach (ITarget target in Targets.All) if (target is EnemyHealth enemy) enemy.Fighting = true;
+            int finger = 20;
+            foreach (var (size, dpi) in Sizes)
+            {
+                string name = $"{size.x}x{size.y}";
+                phone.Turn(size, dpi);
+                yield return Frames(20);
+                health.TakeHit(new Hit(12f, Vector3.zero, new Vector3(1f, 0f, 0.4f), false));
+                phone.Touch(++finger, TouchPhase.Began, Middle("Fire"));
+                yield return Frames(14);
+                for (int i = 0; i < 12 && rifle.SinceShot > 0f; i++) yield return null;
+                yield return null; // the picture is ready one frame after the shot
+                Save(folder, name + "_4_fire");
+                phone.Touch(finger, TouchPhase.Ended, Middle("Fire"));
+                yield return Frames(2);
+                yield return Tap("Aim", ++finger);
+                yield return Frames(30);
+                Save(folder, name + "_5_aim");
+                yield return Tap("Aim", ++finger);
+                yield return Tap("Reload", ++finger);
+                yield return Frames(48);
+                Assert.IsTrue(rifle.Reloading);
+                Save(folder, name + "_6_reload");
+                yield return Frames(90);
+            }
+            health.TakeHit(new Hit(500f, Vector3.zero, Vector3.forward, false));
+            foreach (var (size, dpi) in Sizes)
+            {
+                phone.Turn(size, dpi);
+                yield return Frames(20);
+                CheckPlaces("down");
+                Save(folder, $"{size.x}x{size.y}_7_down");
+            }
+        }
+
+        IEnumerator Tap(string name, int finger)
+        {
+            Vector2 at = Middle(name);
+            phone.Touch(finger, TouchPhase.Began, at);
+            yield return null;
+            phone.Touch(finger, TouchPhase.Ended, at);
+            yield return null;
+        }
+
+        static Vector2 Middle(string name) => OnScreen((RectTransform)GameObject.Find(name).transform).center;
 
         /// <summary>Draw calls and triangles from the same places in both directions. The PC counts them, not a phone.</summary>
         [UnityTest] public IEnumerator MeasureBothDirections()
@@ -261,7 +323,7 @@ namespace Game.Tests
                 const float slack = 1f;
                 Assert.IsTrue(area.xMin >= safe.xMin - slack && area.xMax <= safe.xMax + slack && area.yMin >= safe.yMin - slack && area.yMax <= safe.yMax + slack,
                     $"{where}: {item.name} {area} leaves the safe area {safe}");
-                bool pressed = item.GetComponent<Button>() != null || item.name == "Crouch";
+                bool pressed = item.GetComponent<Button>() != null || item.name == "Crouch" || item.name == "Aim" || item.name == "Reload" || item.name.StartsWith("Fire");
                 if (pressed) Assert.IsTrue(Mathf.Min(area.width, area.height) >= 48f * dp - slack, $"{where}: {item.name} is too small, {area.size / dp} dp");
                 foreach (var (name, other) in used) Assert.IsFalse(area.Overlaps(other), $"{where}: {item.name} covers {name}");
                 used.Add((item.name, area));
@@ -306,7 +368,12 @@ namespace Game.Tests
             copy.ReadPixels(new Rect(0, 0, copy.width, copy.height), 0, 0);
             copy.Apply();
             RenderTexture.active = before;
-            File.WriteAllBytes(Path.Combine(folder, name + ".png"), copy.EncodeToPNG());
+            byte[] png = copy.EncodeToPNG();
+            for (int attempt = 1; ; attempt++) // a picture viewer may hold the old file for a moment
+            {
+                try { File.WriteAllBytes(Path.Combine(folder, name + ".png"), png); break; }
+                catch (IOException) when (attempt < 12) { System.Threading.Thread.Sleep(400); }
+            }
             Object.Destroy(copy);
         }
 

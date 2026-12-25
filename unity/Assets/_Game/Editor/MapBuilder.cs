@@ -41,6 +41,7 @@ namespace Game.EditorTools
             scenery.Mountains();
             scenery.Ridge();
             scenery.Forest();
+            SimpleShadows(scenery, map);
             Scenery.Light(world);
             BakeNavMesh(world);
             Transform eye = PlayerBuilder.Build(map.PlayerStart, new Vector3(map.fence.gapCentreX, 0f, map.fence.z));
@@ -48,6 +49,9 @@ namespace Game.EditorTools
             Transform weapon = Gear.Rifle(scenery, eye);
             foreach (Transform part in weapon.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
             Soldiers.Stand(scenery, weapon);
+            Soldiers.Repose("after dressing");
+            CombatBuilder.Build(scenery, map, world, eye, weapon);
+            Soldiers.Repose("after wiring");
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -56,6 +60,29 @@ namespace Game.EditorTools
             foreach (MeshFilter part in world.GetComponentsInChildren<MeshFilter>())
                 if (part.sharedMesh != null) triangles += part.sharedMesh.triangles.LongLength / 3;
             Debug.Log($"[MapBuilder] done: {world.GetComponentsInChildren<MeshRenderer>().Length} shapes, {triangles} triangles in the whole map");
+        }
+
+        /// <summary>Crates, containers and barriers throw the shadow of a plain box. It looks the same and costs a hundredth.</summary>
+        static void SimpleShadows(Scenery scenery, MapData map)
+        {
+            foreach (MeshRenderer part in scenery.Root.GetComponentsInChildren<MeshRenderer>())
+            {
+                string paint = part.sharedMaterial.name;
+                if (paint == "Crate" || paint == "Wood" || paint.StartsWith("Container") || paint.StartsWith("Barrier") || part.name.StartsWith("Far "))
+                    part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            foreach (MapData.Container c in map.containers)
+            {
+                bool turned = Mathf.Abs(c.rot - 90f) < 1f;
+                Shade(c.x, c.z, turned ? map.container.width : c.length, turned ? c.length : map.container.width, map.container.height * (c.stacked ? 2f : 1f));
+            }
+            foreach (MapData.Block b in map.cover) if (!b.kind.Contains("rock")) Shade(b.x, b.z, b.w, b.d, b.h);
+
+            void Shade(float x, float z, float w, float d, float h)
+            {
+                GameObject box = scenery.Place($"Shadow {w} {d} {h}", () => { var k = new MeshKit(); k.Box(new Vector3(0f, h * 0.48f, 0f), new Vector3(w * 0.96f, h * 0.96f, d * 0.96f)); return k; }, "Crate", new Vector3(x, 0f, z));
+                box.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            }
         }
 
         static void BuildGround(Blockout kit, Transform world, MapData map)

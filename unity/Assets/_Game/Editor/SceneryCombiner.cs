@@ -17,7 +17,11 @@ namespace Game.EditorTools
     public sealed class SceneryCombiner : IProcessSceneWithReport
     {
         const float Chunk = 48f, TreeChunk = 110f; // metres: large enough to save draw calls, small enough to skip what is off screen
-        static float Size(Material m) => m.name == "Pine" || m.name == "Bark" ? TreeChunk : Chunk; // few triangles, spread wide
+        static float Size(Material m) => m.name == "Pine" || m.name == "Bark" || m.name.StartsWith("Halo") ? TreeChunk : Chunk; // few triangles, spread wide
+
+        // Play Mode tests load the scene many times. The joined meshes are made once for each saved scene.
+        static readonly Dictionary<string, Mesh> Ready = new Dictionary<string, Mesh>();
+        static System.DateTime readyFor;
 
         public int callbackOrder => 0;
 
@@ -36,16 +40,20 @@ namespace Game.EditorTools
                 if (!groups.TryGetValue(key, out List<MeshFilter> list)) groups[key] = list = new List<MeshFilter>();
                 list.Add(part);
             }
+            System.DateTime saved = System.IO.File.GetLastWriteTimeUtc(scene.path);
+            if (saved != readyFor) { Ready.Clear(); readyFor = saved; }
             int before = 0, after = 0;
             foreach (var (key, parts) in groups)
             {
                 before += parts.Count;
                 after++;
-                if (parts.Count == 1) continue;
-                var mesh = new Mesh { name = $"{key.Item1.name} {key.Item3} {key.Item4}", indexFormat = parts.Sum(p => p.sharedMesh.vertexCount) > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-                mesh.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToArray(), true, true);
-                // Unity deletes the triangles when the index format changes later, and nothing warns about it.
-                if (mesh.GetIndexCount(0) != parts.Sum(p => (long)p.sharedMesh.GetIndexCount(0))) throw new BuildFailedException($"{mesh.name} lost triangles while joining");
+                if (parts.Count == 1 && !key.Item1.name.StartsWith("Halo")) continue;
+                string id = $"{key.Item1.name} {key.Item2} {key.Item3} {key.Item4} {key.Item5}";
+                if (report != null || !Ready.TryGetValue(id, out Mesh mesh) || mesh == null)
+                {
+                    mesh = Join(key.Item1, $"{key.Item1.name} {key.Item3} {key.Item4}", parts);
+                    if (report == null) { mesh.hideFlags = HideFlags.DontUnloadUnusedAsset; Ready[id] = mesh; }
+                }
                 var joined = new GameObject(mesh.name);
                 joined.transform.SetParent(world.transform, false);
                 joined.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -59,6 +67,17 @@ namespace Game.EditorTools
                 }
             }
             Debug.Log($"[SceneryCombiner] {before} static shapes became {after}");
+        }
+
+        static Mesh Join(Material material, string name, List<MeshFilter> parts)
+        {
+            var mesh = new Mesh { name = name, indexFormat = parts.Sum(p => p.sharedMesh.vertexCount) > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToArray(), true, true);
+            // Unity deletes the triangles when the index format changes later, and nothing warns about it.
+            if (mesh.GetIndexCount(0) != parts.Sum(p => (long)p.sharedMesh.GetIndexCount(0))) throw new BuildFailedException($"{mesh.name} lost triangles while joining");
+            if (material.name.StartsWith("Halo")) { Bounds b = mesh.bounds; b.Expand(12f); mesh.bounds = b; } // the shader opens the corners
+            else if (mesh.GetIndexCount(0) > 3000) MeshLodUtility.GenerateMeshLods(mesh, 3); // Unity shows fewer triangles far away
+            return mesh;
         }
 
         /// <summary>Lists which shapes cost the most triangles.</summary>

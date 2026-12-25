@@ -29,6 +29,10 @@ namespace Game.Player
         public bool IsGrounded => body.isGrounded;
         public float BodyHeight => body.height;
         public MovementSettings Settings => settings;
+        /// <summary>The weapon asks for this while it is aimed or firing.</summary>
+        public bool HoldSprint { get; set; }
+        public float SpeedScale { get; set; } = 1f;
+        bool WantsSprint => input.Sprint && !HoldSprint;
 
         /// <summary>Raised on landing with the downward speed in metres per second.</summary>
         public event Action<float> Landed;
@@ -76,11 +80,11 @@ namespace Game.Player
                 return;
             }
             // Pushing the stick to sprint also stands the player up, so no second button is needed.
-            if (Current == Stance.Crouch && input.Sprint && HasHeadroom()) Enter(Stance.Stand);
+            if (Current == Stance.Crouch && WantsSprint && HasHeadroom()) Enter(Stance.Stand);
 
-            float speed = Current == Stance.Crouch ? settings.crouchSpeed : input.Sprint ? settings.sprintSpeed : settings.walkSpeed;
+            float speed = Current == Stance.Crouch ? settings.crouchSpeed : WantsSprint ? settings.sprintSpeed : settings.walkSpeed;
             Vector2 move = input.Move;
-            Vector3 target = (transform.right * move.x + transform.forward * move.y) * speed;
+            Vector3 target = (transform.right * move.x + transform.forward * move.y) * (speed * SpeedScale);
             float rate = target.sqrMagnitude < planarVelocity.sqrMagnitude ? settings.braking : settings.acceleration;
             planarVelocity = Vector3.MoveTowards(planarVelocity, target, rate * Time.deltaTime);
         }
