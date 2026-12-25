@@ -24,7 +24,8 @@ namespace Game.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             glass = InputSystem.AddDevice<Touchscreen>();
             eye = Camera.main;
-            canvas = Object.FindFirstObjectByType<TouchControls>().GetComponent<Canvas>();
+            var controls = Object.FindFirstObjectByType<TouchControls>();
+            canvas = controls != null ? controls.GetComponent<Canvas>() : Object.FindFirstObjectByType<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceCamera; // so the interface has the size of the pretend screen
             canvas.worldCamera = eye;
             canvas.planeDistance = 0.055f;

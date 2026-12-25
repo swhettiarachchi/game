@@ -124,6 +124,15 @@ namespace Game.EditorTools
             return item;
         }
 
+        /// <summary>A scan at its true shape. Longest is its longest side in metres.</summary>
+        public GameObject Thing(string name, int cells, Vector3 at, float turn, float longest)
+        {
+            GameObject item = Scan(name, cells, at, turn, Vector3.one);
+            Vector3 own = item.GetComponent<MeshFilter>().sharedMesh.bounds.size;
+            item.transform.localScale = Vector3.one * (longest / Max(own.x, own.y, own.z));
+            return item;
+        }
+
         public void Yard()
         {
             Cargo();
@@ -132,7 +141,7 @@ namespace Game.EditorTools
             // The scanned covered car and generator stand where the code-made truck and forklift stood
             Scan("covered_car", 40, new Vector3(3f, 0f, 87f), 4f, new Vector3(4.6f, 1.5f, 1.95f));
             Solid(new Vector3(3f, 0.75f, 87f), new Vector3(4.6f, 1.5f, 1.95f), 4f);
-            Scan("portable_generator", 40, new Vector3(-17f, 0f, 76f), 155f, new Vector3(1.0f, 0.8f, 0.7f));
+            Scan("portable_generator", 22, new Vector3(-17f, 0f, 76f), 155f, new Vector3(1.0f, 0.8f, 0.7f));
             Solid(new Vector3(-17f, 0.4f, 76f), new Vector3(1.0f, 0.8f, 0.7f), 155f);
             Fence();
             foreach (MapData.Block b in map.perimeterWalls)
@@ -311,6 +320,8 @@ namespace Game.EditorTools
             Place("Lit windows", () => { var k = new MeshKit(); foreach (float x in new[] { -13f, 3f, 12.3f }) for (int i = 0; i < 3; i++) k.Box(new Vector3(x - 1.1f + i * 1.1f, 2.2f, south - 0.02f), new Vector3(0.95f, 0.75f, 0.06f)); return k; }, "WindowWarm", Vector3.zero, 0f, null, false);
             Place("Lit window frames", () => { var k = new MeshKit(); foreach (float x in new[] { -13f, 3f, 12.3f }) { k.Box(new Vector3(x, 1.76f, south - 0.08f), new Vector3(3.5f, 0.12f, 0.22f)); k.Box(new Vector3(x, 2.64f, south - 0.08f), new Vector3(3.5f, 0.12f, 0.22f)); for (int i = 0; i < 4; i++) k.Box(new Vector3(x - 1.65f + i * 1.1f, 2.2f, south - 0.06f), new Vector3(0.12f, 0.9f, 0.16f)); } return k; }, "DarkMetal", Vector3.zero);
 
+            Place("Window blinds", () => { var k = new MeshKit(); foreach (float x in new[] { -13f, 3f, 12.3f }) for (int i = 0; i < 3; i++) for (int n = 0; n < 11; n++) k.Box(new Vector3(x - 1.1f + i * 1.1f, 1.86f + n * 0.066f, south - 0.06f), new Vector3(0.93f, 0.045f, 0.012f), Quaternion.Euler(35f, 0f, 0f)); return k; }, "BlindGrey", Vector3.zero, 0f, null, false);
+            Place("Block blinds", () => { var k = new MeshKit(); foreach (float x in new[] { -3.95f, 0f, 3.95f }) for (int i = 0; i < 2; i++) for (int n = 0; n < 12; n++) k.Box(new Vector3(x - 0.62f + i * 1.24f, 1.68f + n * 0.076f, -5.76f), new Vector3(1.08f, 0.05f, 0.012f), Quaternion.Euler(35f, 0f, 0f)); return k; }, "BlindGrey", new Vector3(b.dome.x, b.dome.y, b.dome.z), 0f, null, false);
             foreach (float x in new[] { -7.6f, -4.4f })
             {
                 Place("Door lamp", () => { var k = new MeshKit(); k.Bevel(new Vector3(0f, 0f, 0f), new Vector3(0.42f, 0.12f, 0.24f), 0.02f); return k; }, "LampWarm", new Vector3(x, 2.84f, south - 0.7f), 0f, null, false);
@@ -406,45 +417,10 @@ namespace Game.EditorTools
                 Place("Tube case", () => { var k = new MeshKit(); k.Box(new Vector3(0.08f, 0.06f, 0f), new Vector3(0.42f, 0.07f, 1.7f)); k.Beam(new Vector3(0.08f, 0.08f, -0.6f), new Vector3(0.08f, 0.45f, -0.6f), 0.02f); k.Beam(new Vector3(0.08f, 0.08f, 0.6f), new Vector3(0.08f, 0.45f, 0.6f), 0.02f); return k; }, "DarkMetal", lamp + Vector3.up * 0.28f, 0f, null, false);
             }
 
-            for (int i = 0; i < 4; i++)
-            {
-                float z = 93.5f + i * 5.2f;
-                var at = new Vector3(-17.0f, 4f, z);
-                Place("Desk", () =>
-                {
-                    var k = new MeshKit();
-                    k.Bevel(new Vector3(0f, 0.76f, 0f), new Vector3(1f, 0.06f, 4.4f), 0.01f);
-                    foreach (float s in new[] { -1.8f, 0f, 1.8f }) k.Bevel(new Vector3(0.02f, 0.37f, s), new Vector3(0.85f, 0.74f, 0.6f), 0.02f);
-                    foreach (float s in new[] { -1.5f, -0.1f, 1.3f }) { k.Bevel(new Vector3(-0.1f, 1.2f, s), new Vector3(0.07f, 0.72f, 1.18f), 0.015f); k.Box(new Vector3(-0.12f, 0.82f, s), new Vector3(0.25f, 0.06f, 0.3f)); k.Box(new Vector3(0.25f, 0.80f, s), new Vector3(0.18f, 0.03f, 0.5f)); }
-                    return k;
-                }, "Interior", at);
-                foreach (float s in new[] { -1.5f, -0.1f, 1.3f }) Screen(at + new Vector3(-0.055f, 1.2f, s), 90f, 1.08f, 0.62f);
-                Solid(at + new Vector3(0f, 0.6f, 0f), new Vector3(1f, 1.2f, 4.4f));
-                PointLight(at + new Vector3(0.8f, 1.3f, 0f), new Color(0.3f, 1f, 0.5f), 0.9f, 3f);
-            }
             Screen(new Vector3(-6f, 6.0f, 119.66f), 180f, 3.4f, 2.1f);
             Place("Wall screen frame", () => { var k = new MeshKit(); k.Bevel(Vector3.zero, new Vector3(3.7f, 2.4f, 0.08f), 0.03f); return k; }, "DarkMetal", new Vector3(-6f, 6.0f, 119.74f - 0.03f));
-            PointLight(new Vector3(-6f, 6f, 118.3f), new Color(0.3f, 1f, 0.5f), 3f, 6f);
+            PointLight(new Vector3(-6f, 6f, 118.3f), new Color(0.55f, 0.85f, 0.70f), 1.4f, 6f);
 
-            // Low sun through the west windows
-            Vector3 away = -ToSun;
-            Place("Window beam", () =>
-            {
-                var k = new MeshKit();
-                foreach (float c in new[] { 97f, 107f })
-                    for (int i = 0; i < 4; i++)
-                        foreach (float y in new[] { 5.1f, 5.9f, 6.7f })
-                        {
-                            Vector3 a = new Vector3(-17.7f, y, c - 3f + i * 1.5f), side = Vector3.forward * 1.5f, reach = away * 11f;
-                            int p = k.Point(a, Vector3.up, new Vector2(0f, 0f)); k.Point(a + side, Vector3.up, new Vector2(1f, 0f)); k.Point(a + side + reach, Vector3.up, new Vector2(1f, 1f)); k.Point(a + reach, Vector3.up, new Vector2(0f, 1f));
-                            k.Index(p, p + 1, p + 2); k.Index(p, p + 2, p + 3);
-                            a = new Vector3(-17.7f, 5f, c - 3f + i * 1.5f); side = Vector3.up * 2.2f;
-                            if (y != 5.1f) continue;
-                            p = k.Point(a, Vector3.up, new Vector2(0f, 0f)); k.Point(a + side, Vector3.up, new Vector2(1f, 0f)); k.Point(a + side + reach, Vector3.up, new Vector2(1f, 1f)); k.Point(a + reach, Vector3.up, new Vector2(0f, 1f));
-                            k.Index(p, p + 1, p + 2); k.Index(p, p + 2, p + 3);
-                        }
-                return k;
-            }, "SunBeam", Vector3.zero, 0f, null, false);
         }
 
         void Screen(Vector3 at, float turn, float w, float h) =>
@@ -454,7 +430,7 @@ namespace Game.EditorTools
         public void Mountains()
         {
             // Cut like a cake, so the slices behind the player are not drawn
-            const int slices = 10, spokes = 340, rings = 64, perSlice = spokes / slices;
+            const int slices = 10, spokes = 360, rings = 72, perSlice = spokes / slices;
             for (int slice = 0; slice < slices; slice++) { int first = slice * perSlice; Place($"Mountains {slice}", () => Slice(first), "Mountain", Vector3.zero, 0f, null, false); }
 
             static MeshKit Slice(int first)
@@ -464,7 +440,7 @@ namespace Game.EditorTools
                 for (int r = 0; r <= rings; r++)
                     for (int s = 0; s <= spokes; s++)
                     {
-                        float a = (s % spokes) * PI * 2f / spokes, radius = Lerp(20f, 780f, Pow(r / (float)rings, 1.75f));
+                        float a = (s % spokes) * PI * 2f / spokes, radius = Lerp(20f, 780f, Pow(r / (float)rings, 1.5f));
                         float x = Sin(a) * radius, z = Cos(a) * radius + 82.5f;
                         p[r * (spokes + 1) + s] = new Vector3(x, Land(x, z), z);
                     }
@@ -474,7 +450,8 @@ namespace Game.EditorTools
                         Vector3 here = p[r * (spokes + 1) + s];
                         Vector3 right = p[r * (spokes + 1) + (s + 1) % spokes] - p[r * (spokes + 1) + (s + spokes - 1) % spokes];
                         Vector3 outward = p[Min(r + 1, rings) * (spokes + 1) + s] - p[Max(r - 1, 0) * (spokes + 1) + s];
-                        k.Point(here, Vector3.Cross(outward, right).normalized);
+                        if (here.y > -0.69f) { const float e = 3f; k.Point(here, new Vector3(Land(here.x - e, here.z) - Land(here.x + e, here.z), e * 2f, Land(here.x, here.z - e) - Land(here.x, here.z + e)).normalized); }
+                        else k.Point(here, Vector3.Cross(outward, right).normalized);
                     }
                 for (int r = 0; r < rings; r++)
                     for (int s = 0; s < perSlice; s++)
@@ -495,10 +472,11 @@ namespace Game.EditorTools
             float angle = Atan2(x, z - 82.5f) * Rad2Deg;
             float fromSun = Abs(DeltaAngle(angle, SunAzimuth));
             float gate = Lerp(0.42f, 1f, SmoothStep(0f, 1f, (fromSun - 8f) / 34f));
+            float bendX = (PerlinNoise(x * 0.006f + 40f, z * 0.006f + 70f) - 0.5f) * 90f, bendZ = (PerlinNoise(x * 0.006f + 140f, z * 0.006f + 10f) - 0.5f) * 90f, rx = x + bendX, rz = z + bendZ;
             float ridge = 0f, size = 1f, scale = 0.0031f;
             for (int o = 0; o < 7; o++, size *= 0.46f, scale *= 2.05f)
             {
-                float n = 1f - Abs(PerlinNoise(x * scale + 210f + o * 17f, z * scale + 330f + o * 9f) * 2f - 1f);
+                float raw = PerlinNoise(rx * scale + 210f + o * 17f, rz * scale + 330f + o * 9f) * 2f - 1f, n = 1.03f - Sqrt(raw * raw + 0.0045f);
                 ridge += (o == 0 ? n : n * n) * size;
             }
             float hills = PerlinNoise(x * 0.035f + 90f, z * 0.035f + 40f) * Min(out_ * 0.14f, 9f) + Min(out_ * 0.05f, 6f);

@@ -264,17 +264,18 @@ namespace Game.EditorTools
             Place(Label("Title", menuSafe, "PAUSED", 34, TextAnchor.MiddleCenter), middle, new Vector2(0f, 292f), new Vector2(300f, 48f), middle, new Vector2(-165f, 122f), new Vector2(280f, 48f));
             Button resume = Press("Continue", menuSafe, "Continue", Color.white, Dark);
             Place((RectTransform)resume.transform, middle, new Vector2(0f, 224f), new Vector2(292f, 60f), middle, new Vector2(-165f, 54f), new Vector2(250f, 60f));
-            Place(Label("Direction", menuSafe, "Screen direction", 18, TextAnchor.MiddleCenter), middle, new Vector2(0f, 162f), new Vector2(300f, 30f), middle, new Vector2(165f, 114f), new Vector2(280f, 30f));
+            Place(Label("Direction", menuSafe, "Screen direction", 18, TextAnchor.MiddleCenter), middle, new Vector2(0f, 142f), new Vector2(300f, 30f), middle, new Vector2(165f, 114f), new Vector2(280f, 30f));
             string[] names = { "Auto", "Portrait only", "Landscape only" };
             var choices = new Button[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 choices[i] = Press(names[i], menuSafe, names[i], new Color(1f, 1f, 1f, 0.14f), Color.white);
-                Place((RectTransform)choices[i].transform, middle, new Vector2(0f, 116f - i * 60f), new Vector2(292f, 54f), middle, new Vector2(165f, 66f - i * 62f), new Vector2(250f, 54f));
+                Place((RectTransform)choices[i].transform, middle, new Vector2((i - 1) * 99f, 94f), new Vector2(94f, 54f), middle, new Vector2(165f + (i - 1) * 88f, 66f), new Vector2(84f, 54f));
+                choices[i].GetComponentInChildren<Text>().fontSize = 13;
             }
 
             Color quiet = new Color(1f, 1f, 1f, 0.14f);
-            Button shooting = Row("Shooting", menuSafe, "Shooting", 0f, -76f, -165f, -20f), graphicsLevel = Row("Graphics", menuSafe, "Graphics: auto (medium)", 0f, -136f, -165f, -82f), music = Row("Music", menuSafe, "Music: full", 0f, -196f, -165f, -144f), layout = Row("Move buttons", menuSafe, "Move and resize buttons", 0f, -256f, 165f, -130f);
+            Button shooting = Row("Shooting", menuSafe, "Shooting", 0f, -76f, -165f, -20f), graphicsLevel = Row("Graphics", menuSafe, "Graphics: auto (medium)", 0f, -136f, -165f, -82f), music = Row("Music", menuSafe, "Music: full", 0f, -196f, -165f, -144f), layout = Row("Move buttons", menuSafe, "Move and resize buttons", 0f, -256f, 165f, -68f), home = Row("My Base", menuSafe, "My Base", 0f, -16f, 165f, -6f);
 
             // Second page of the menu: everything about shooting
             RectTransform page = Full("Shooting page", content);
@@ -441,6 +442,7 @@ namespace Game.EditorTools
             Set(pauseMenu, "pauseButton", pauseButton);
             Set(pauseMenu, "continueButton", resume);
             Set(pauseMenu, "tapButton", tapButton);
+            Set(pauseMenu, "home", home);
             SetAll(pauseMenu, "choices", choices);
             Set(pauseMenu, "downPrompt", down.gameObject);
             Set(pauseMenu, "downButton", downButton);
@@ -544,14 +546,14 @@ namespace Game.EditorTools
             return image;
         }
 
-        static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
+        internal static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
         {
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
             rect.offsetMin = new Vector2(left, bottom); rect.offsetMax = new Vector2(-right, -top);
         }
 
         /// <summary>A soft dark edge, so white words are read on snow too.</summary>
-        static void Shadowed(RectTransform words)
+        internal static void Shadowed(RectTransform words)
         {
             var shadow = words.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
@@ -607,9 +609,9 @@ namespace Game.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(PanelPath);
         }
 
-        static readonly Color Dark = new Color(0.07f, 0.09f, 0.13f);
+        internal static readonly Color Dark = new Color(0.07f, 0.09f, 0.13f);
 
-        static RectTransform Full(string name, Transform parent)
+        internal static RectTransform Full(string name, Transform parent)
         {
             RectTransform rect = Rect(name, parent);
             rect.anchorMin = Vector2.zero;
@@ -618,14 +620,14 @@ namespace Game.EditorTools
             return rect;
         }
 
-        static RectTransform Safe(Transform parent)
+        internal static RectTransform Safe(Transform parent)
         {
             RectTransform rect = Full("SafeArea", parent);
             rect.gameObject.AddComponent<SafeArea>();
             return rect;
         }
 
-        static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size, Vector2 wideAnchor, Vector2 widePosition, Vector2 wideSize)
+        internal static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size, Vector2 wideAnchor, Vector2 widePosition, Vector2 wideSize)
         {
             var places = rect.gameObject.AddComponent<TwoWayRect>();
             places.Set(new TwoWayRect.Place { anchor = anchor, position = position, size = size },
@@ -633,7 +635,7 @@ namespace Game.EditorTools
             places.Apply(false);
         }
 
-        static Image Shade(RectTransform rect, float alpha)
+        internal static Image Shade(RectTransform rect, float alpha)
         {
             Image image = AddImage(rect, null, 1f);
             image.color = new Color(0.03f, 0.045f, 0.075f, alpha);
@@ -641,7 +643,7 @@ namespace Game.EditorTools
             return image;
         }
 
-        static RectTransform Label(string name, Transform parent, string words, int size, TextAnchor align)
+        internal static RectTransform Label(string name, Transform parent, string words, int size, TextAnchor align)
         {
             RectTransform rect = Rect(name, parent);
             var text = rect.gameObject.AddComponent<Text>();
@@ -654,7 +656,7 @@ namespace Game.EditorTools
             return rect;
         }
 
-        static Button Press(string name, Transform parent, string words, Color fill, Color ink)
+        internal static Button Press(string name, Transform parent, string words, Color fill, Color ink)
         {
             RectTransform rect = Rect(name, parent);
             Image image = AddImage(rect, null, 1f);
@@ -680,14 +682,14 @@ namespace Game.EditorTools
             return bar;
         }
 
-        static RectTransform Rect(string name, Transform parent)
+        internal static RectTransform Rect(string name, Transform parent)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.SetParent(parent, false);
             return rect;
         }
 
-        static Image AddImage(RectTransform rect, Sprite sprite, float alpha)
+        internal static Image AddImage(RectTransform rect, Sprite sprite, float alpha)
         {
             var image = rect.gameObject.AddComponent<Image>();
             image.canvasRenderer.cullTransparentMesh = true; // a clear picture over the whole screen costs time on a phone

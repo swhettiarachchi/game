@@ -1,11 +1,22 @@
 # Progress
 
 
-## Whole game check, state 2026-12-25 evening
-- Done: new soldiers, hands and rifle; mission world with photographed sky, scanned snow, asphalt, concrete, rocks, crates, barriers, real firs. Truck, forklift, towers, helicopters and fire removed.
-- BROKEN.md: 66 found, 23 fixed, 8 removed, 35 open (12 A).
-- Next: rooms (doors, desks, screens, stairs), containers, fence, windows, mountains, training room, then interface faults, then the picture tour again and the phone.
-- Life and flight plan: nothing built except the combat uniform; the door gunner is parked and not compiled.
+## State 2026-12-25 night. Branch `connect-life-and-flight`
+
+My Base and My Log, first version (scene `MyBase`, skill `my-base`). It is the first scene of the game.
+- One barrack room with four places, furnished with scans. Daylight and lamps follow the phone's clock.
+- "What should I do now?" gives one step. Add update: 7 types, 5 feelings, words, up to 4 photos. An answer comes at once. My Log: by day, filter, change, delete, delete all. Photos hang on the wall. Last Signal and Training start from here; the pause menu leads back.
+- Not built yet: 3D Claire and Noor, free walking, lock, export and backup, sharing, week in review, monthly view, search, camera, outfit change, conversations.
+
+Whole game check
+- BROKEN.md: 66 found, 27 fixed, 10 removed, 29 open (6 A).
+- Next: containers, fence net, outside walls, mountains, remaining rooms, training room, then interface faults, a new picture tour and the phone.
+- Phone textures: LastSignal 131 MB, MyBase 82 MB, FeelRoom 85 MB (budget 350), counted from the import settings.
+- Whole mission map 484,728 triangles; what is on screen was not measured again after the new furniture.
+
+Tests: all Play Mode classes and Edit Mode pass. This PC runs out of memory, so use `bash tools/playtests.sh <Class> <tests per run>`.
+Not tested: the phone, the photo picker, Low pictures, soldiers on slopes.
+Not started in the life and flight plan: flying, Norrhavn, plane, jet, parachute. The door gunner is parked and not compiled.
 
 ## Now: studio upgrade, step B. Branch `studio-upgrade`
 

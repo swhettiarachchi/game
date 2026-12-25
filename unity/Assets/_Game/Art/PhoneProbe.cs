@@ -27,7 +27,7 @@ namespace Game.Art
             if (string.IsNullOrEmpty(wanted)) return;
             if (intent.Call<string>("getStringExtra", "turn") == "landscape") Screen.orientation = ScreenOrientation.LandscapeLeft;
             else Screen.orientation = ScreenOrientation.Portrait;
-            new GameObject("Phone probe").AddComponent<PhoneProbe>();
+            DontDestroyOnLoad(new GameObject("Phone probe").AddComponent<PhoneProbe>().gameObject);
         }
 
         static readonly (string name, Vector3 at, float turn)[] Places =
@@ -40,6 +40,7 @@ namespace Game.Art
 
         IEnumerator Start()
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MyBase") yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("LastSignal");
             yield return new WaitForSecondsRealtime(4f);
             var body = Object.FindFirstObjectByType<CharacterController>();
             bool real = wanted == "places" || wanted == "fight";

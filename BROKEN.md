@@ -7,9 +7,9 @@ Pictures: `Screenshots/tour` (not in Git; make them again with `bash tools/full-
 | | A | B | C | All |
 |---|---|---|---|---|
 | Found | 37 | 25 | 4 | 66 |
-| Fixed, with a new picture | 20 | 3 | 0 | 23 |
-| Removed from the game | 5 | 2 | 1 | 8 |
-| Remaining | 12 | 20 | 3 | 35 |
+| Fixed, with a new picture | 24 | 3 | 0 | 27 |
+| Removed from the game | 7 | 2 | 1 | 10 |
+| Remaining | 6 | 20 | 3 | 29 |
 
 A = breaks the feeling of a real place at once. B = seen when looking. C = small.
 
@@ -32,11 +32,11 @@ All 85 kinds of things in the mission map are shapes made by our own code, with 
 | 11 | Test corner | realism/corner | Arm skin spikes at the bent elbow | weak skin weights in the free model | A | fixed: realism/corner/hands_high |
 | 12 | Test corner | realism/corner | Soldier leans back | stance made for another skeleton | A | fixed: soldier/ally_moves |
 | 13 | Outside, everywhere | walk 022 | Sky is painted: smudged clouds | drawn by code | A | fixed: look/02_yard |
-| 14 | Outside, everywhere | walk 071 | Mountains are sharp triangles, all the same size, like paper | built by code | A | open: real rock and snow, but shapes still too smooth (look/15_allied_squad) |
+| 14 | Outside, everywhere | walk 071 | Mountains are sharp triangles, all the same size, like paper | built by code | A | open: ridges bent and rounded, better (look/15), still too smooth beside a photo |
 | 15 | Outside, everywhere | walk 095 | Pink sun side and violet shade on everything | sun and shade colours too strong | A | fixed: look/08_escape |
 | 16 | Outside, everywhere | walk 082 | Nothing touches the ground: weak contact shadows | no baked or screen shade | B | open |
-| 17 | Inside, ground floor | walk 071 | Large areas are nearly black | lamps too weak, no bounced light | A | open |
-| 18 | Inside, upper floor | walk 055 | Sun beams are flat orange sheets with hard edges | drawn cards | A | open |
+| 17 | Inside, ground floor | walk 071 | Large areas are nearly black | lamps too weak, no bounced light | A | fixed: look/04_corridor |
+| 18 | Inside, upper floor | walk 055 | Sun beams are flat orange sheets with hard edges | drawn cards | A | removed |
 | 19 | Inside, everywhere | things 043 | Brown glow on dark walls with no source | sky reflection leaks into rooms | B | open |
 | 20 | Lamps outside | things 043 | Glow is a flat ball that stays in front of things | drawn cards | B | open |
 | 21 | Yard and forest | walk 022 | Snow edges are square blocks, seen at every step | low-resolution mask picture | A | fixed: look/11_ridge |
@@ -60,18 +60,18 @@ All 85 kinds of things in the mission map are shapes made by our own code, with 
 | 39 | Yard, north | walk 095 | Fire is an orange ball, smoke is black blobs | drawn particles | A | removed |
 | 40 | Yard, north | walk 095 | Straight pink line on the snow at the fire | light stops at its edge | B | removed with the fire |
 | 41 | Building outside | walk 095 | Huge flat walls with one stain pattern, no doors, pipes or joints | plain cubes | A | open |
-| 42 | Building outside | rotation/2400x1080_4_fire | Lit windows are flat yellow squares | drawn cards | A | open |
-| 43 | Building outside | things 047 | Stairs are solid saw teeth | plain cubes | A | open |
+| 42 | Building outside | rotation/2400x1080_4_fire | Lit windows are flat yellow squares | drawn cards | A | fixed: look/12_car (blinds behind the glass) |
+| 43 | Building outside | things 047 | Stairs are solid saw teeth | plain cubes | A | fixed: look/09_escape_look_back |
 | 44 | Roof | walk 071 | Roof is one empty snow field | never dressed | B | open |
 | 45 | Roof | things 052 | Air units are rusty boxes | built by code | B | open |
 | 46 | Roof | things 040 | Radar dome is a ball with noise and drawn lines | built by code | B | open |
 | 47 | Roof | walk 071 | Landing pad floats on the snow, letter unclear | flat disc | B | open |
 | 48 | Roof | walk 055 | Masts are thin crossed sticks | built by code | C | open |
-| 49 | Inside, everywhere | walk 071 | Rooms are empty: no doors, furniture, cables or pipes | never dressed | A | open |
+| 49 | Inside, everywhere | walk 071 | Rooms are empty: no doors, furniture, cables or pipes | never dressed | A | open: control room and corridor furnished (look/06); server room, office and hall furnished but not photographed yet |
 | 50 | Inside, everywhere | walk 055 | Floor looks like black oil with white blobs | too shiny, bump too strong | A | fixed: look/04_corridor |
 | 51 | Inside, everywhere | walk 082 | Walls and ceilings are the same noise | texture drawn by code | A | fixed: look/04_corridor |
-| 52 | Stair hall | things 043 | Inside stairs are saw teeth, seen from below too | plain cubes | A | open |
-| 53 | Upper floor | walk 055 | Radar screens are flat green cards, all the same | drawn card | A | open |
+| 52 | Stair hall | things 043 | Inside stairs are saw teeth, seen from below too | plain cubes | A | fixed: look/05_inside_stairs |
+| 53 | Upper floor | walk 055 | Radar screens are flat green cards, all the same | drawn card | A | removed |
 | 54 | Upper floor | walk 055 | Desks are boxes | built by code | B | open |
 | 55 | Sky | things 047 | Transport helicopter is a rough shape with flat tail | built by code | A | removed |
 | 56 | Sky | things 040 | Attack helicopter is a rough shape | built by code | A | removed |

@@ -12,18 +12,18 @@ namespace Game.EditorTools
     {
         const string ApkPath = "Builds/game-dev.apk";
 
-        public static void DevelopmentApk() => Build(ApkPath, false);
+        public static void DevelopmentApk() => Build(ApkPath, BaseBuilder.ScenePath);
 
         /// <summary>Starts in the feel test room. Its far door leads to the mission.</summary>
-        public static void FeelApk() => Build("Builds/feel-dev.apk", true);
+        public static void FeelApk() => Build("Builds/feel-dev.apk", FeelRoomBuilder.ScenePath);
 
-        static void Build(string path, bool roomFirst)
+        static void Build(string path, string first)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             EditorUserBuildSettings.buildAppBundle = false;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).OrderBy(s => (s == FeelRoomBuilder.ScenePath) != roomFirst).ToArray(),
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).OrderBy(s => s != first).ToArray(),
                 locationPathName = path,
                 target = BuildTarget.Android,
                 options = BuildOptions.Development

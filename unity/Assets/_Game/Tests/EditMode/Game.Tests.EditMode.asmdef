@@ -10,7 +10,8 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "Game.Sound",
-    "Game.Art"
+    "Game.Art",
+    "Game.Home"
   ],
   "includePlatforms": [
     "Editor"

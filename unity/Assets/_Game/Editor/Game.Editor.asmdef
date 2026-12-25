@@ -16,7 +16,8 @@
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Universal.Editor",
     "Game.Sound",
-    "Unity.Animation.Rigging"
+    "Unity.Animation.Rigging",
+    "Game.Home"
   ],
   "includePlatforms": [
     "Editor"

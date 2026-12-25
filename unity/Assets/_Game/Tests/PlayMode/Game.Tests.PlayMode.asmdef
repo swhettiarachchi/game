@@ -12,7 +12,8 @@
     "UnityEditor.TestRunner",
     "Game.Sound",
     "Game.Art",
-    "Unity.Animation.Rigging"
+    "Unity.Animation.Rigging",
+    "Game.Home"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,0 +1,1 @@
+{ "name": "Game.Home", "rootNamespace": "Game.Home", "references": ["Game.Player", "Game.UI", "Game.Art", "UnityEngine.UI", "Unity.InputSystem"] }

@@ -29,6 +29,6 @@ Material:
     - _Kind: 2
     - _To: 0
     m_Colors:
-    - _Tint: {r: 0.176, g: 1.045, b: 0.418, a: 1.1}
+    - _Tint: {r: 0.187, g: 0.39600003, b: 0.308, a: 0.55}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

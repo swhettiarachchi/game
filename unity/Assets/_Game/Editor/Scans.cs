@@ -19,7 +19,7 @@ namespace Game.EditorTools
             return m;
         }
 
-        public static Material Model(string name, string maps = null, string rough = "_rough_2k", string metal = "_metal_2k") => Make(name, name + "/textures", (maps ?? name) + "_diff_2k", (maps ?? name) + "_nor_gl_2k", (maps ?? name) + rough, (maps ?? name) + metal, null);
+        public static Material Model(string name, string maps = null, string rough = "_rough_2k", string metal = "_metal_2k") => Make(name, name + "/textures", (maps ?? name) + "_diff_2k", (maps ?? name) + "_nor_gl_2k", (maps ?? name) + (Find(name + "/textures", (maps ?? name) + rough) == null ? "_roughness_2k" : rough), (maps ?? name) + (Find(name + "/textures", (maps ?? name) + metal) == null ? "_metallic_2k" : metal), null);
 
         /// <summary>Puts a scanned model on the ground. Length is its longest side in metres.</summary>
         public static GameObject Place(Transform parent, string name, Material material, Vector3 at, Vector3 turn, float length, Func<string, bool> only = null, Material glass = null, Func<Mesh, Mesh> lighter = null)
@@ -70,7 +70,11 @@ namespace Game.EditorTools
                 Place(holder.transform, name, null, Vector3.zero, Vector3.zero, 1f, part => !System.Text.RegularExpressions.Regex.IsMatch(part, "_LOD[1-9]") && (only == null || only(part))); // some files hold several detail levels on top of each other
                 MeshFilter[] parts = holder.GetComponentsInChildren<MeshFilter>();
                 var all = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                all.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToArray(), true, true);
+                // The second material group is a pane of glass. Clocks and kettles are better without it, a laptop needs its dark screen.
+                var pieces = parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = p.transform.localToWorldMatrix }).ToList();
+                if (Panes.TryGetValue(name, out Vector2 dark))
+                    pieces.AddRange(parts.Where(p => p.sharedMesh.subMeshCount > 1).Select(p => new CombineInstance { mesh = Pane(p.sharedMesh, dark), subMeshIndex = 1, transform = p.transform.localToWorldMatrix }));
+                all.CombineMeshes(pieces.ToArray(), true, true);
                 Mesh light = all.triangles.Length / 3 > 1500 ? Light(all, cells, false) : all;
                 Vector3[] v = light.vertices, n = light.normals;
                 if (light.bounds.size.z > light.bounds.size.x) for (int i = 0; i < v.Length; i++) { v[i] = new Vector3(v[i].z, v[i].y, -v[i].x); n[i] = new Vector3(n[i].z, n[i].y, -n[i].x); }
@@ -82,6 +86,18 @@ namespace Game.EditorTools
                 return light;
             }
             finally { UnityEngine.Object.DestroyImmediate(holder); }
+        }
+
+        /// <summary>Scans whose glass is kept, and the plain dark spot in their picture that colours it.</summary>
+        static readonly System.Collections.Generic.Dictionary<string, Vector2> Panes = new() { ["classic_laptop"] = new Vector2(0.22f, 0.54f) };
+
+        static Mesh Pane(Mesh from, Vector2 spot)
+        {
+            Mesh m = UnityEngine.Object.Instantiate(from);
+            Vector2[] uv = m.uv;
+            foreach (int k in m.GetTriangles(1)) uv[k] = spot;
+            m.uv = uv;
+            return m;
         }
 
         /// <summary>A photographed sky as a skybox. Turn is in degrees.</summary>
@@ -152,7 +168,7 @@ namespace Game.EditorTools
 
         const int Size = 1024;
 
-        static string Find(string source, string file) => Directory.GetFiles(Path.Combine(Raw, source), file + ".*").FirstOrDefault();
+        static string Find(string source, string file) => Directory.GetFiles(Path.Combine(Raw, source), file + ".*").FirstOrDefault(p => !p.EndsWith(".orig"));
 
         static Texture2D Map(string source, string file, string home, TextureImporterType type, bool colour)
         {

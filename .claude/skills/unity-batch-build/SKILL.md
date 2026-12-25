@@ -15,6 +15,8 @@ Run from the repository root. Close the Unity editor window first: one project c
 
 Run steps 2 to 5 as background commands. The first import and first IL2CPP build are slow on this PC.
 
+`-Action Base` builds My Base after `Map`. `-Action Furniture` photographs scanned furniture in 30 seconds.
+
 ## Tested status
 
 All actions ran successfully on 2026-12-25. `Setup`, `Map`, `Test`, `PlayTest` and `Shots` take 15 to 30 seconds each after the first import. The first APK took 34 minutes, the second 12.
@@ -24,6 +26,10 @@ Play Mode tests run with DirectX 11 (`tools/unity.ps1` sets it): DirectX 12 lost
 While fixing one thing, run only its tests: `tools/unity.ps1 -Action PlayTest -Filter Game.Tests.CombatTests`. Run all tests before a commit.
 
 ## Common mistakes
+
+- Unity stops for lack of memory: this PC unpacks the phone textures. `bash tools/playtests.sh CombatTests 6` loads them small (2.9 GB became 1.9 GB) and runs a few tests at a time. The half size setting must follow every graphics level change, and `QualitySettings.asset` must be unchanged before a commit or a build.
+- A stopped run leaves the old `playtests.xml`. Delete it before the run, or an old pass looks like a new one.
+- `-Action Textures` lists what the textures cost on the phone.
 
 - Low memory: this PC has 8 GB. The script stops under 3 GB free. If the user is away, `-MinFreeGB 0.8` worked for Setup and Apk; it is slower, and the script kills only its own Unity run if total memory gets below 1 GB. Never close the user's apps.
 - If `unity install-modules` says a module "can't be checked against the current Unity release data", run it again with `--retries 5`. That worked.

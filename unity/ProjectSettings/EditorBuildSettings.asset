@@ -10,6 +10,9 @@ EditorBuildSettings:
     guid: 0d33d9fd0d89a6d408ce18da73e28bb4
   - enabled: 1
     path: Assets/_Game/Scenes/FeelRoom.unity
+    guid: 1313c804aad4d754fae16e0b6d4e0875
+  - enabled: 1
+    path: Assets/_Game/Scenes/MyBase.unity
     guid: 00000000000000000000000000000000
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

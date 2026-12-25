@@ -19,7 +19,7 @@ namespace Game.EditorTools
         const float Chunk = 48f, TreeChunk = 110f; // metres: large enough to save draw calls, small enough to skip what is off screen
         static float Size(Material m) => m.name == "Tree" || m.name == "Pine" || m.name == "Bark" || m.name.StartsWith("Halo") ? TreeChunk : Chunk; // few triangles, spread wide
 
-        static readonly string[] Indoor = { "Interior", "LampCold", "RadarScreen", "SunBeam", "Floor" };
+        static readonly string[] Indoor = { "Interior", "LampCold", "RadarScreen", "SunBeam", "Floor", "Scan metal_office_desk", "Scan classic_laptop", "Scan SchoolChair_01", "Scan steel_frame_shelves_01", "Scan cardboard_box_01", "Scan sofa_02", "Scan modern_wooden_cabinet", "Scan utility_box_01" };
 
         // Play Mode tests load the scene many times. The joined meshes are made once for each saved scene.
         static readonly Dictionary<string, Mesh> Ready = new Dictionary<string, Mesh>();

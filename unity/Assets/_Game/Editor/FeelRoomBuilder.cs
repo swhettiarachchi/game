@@ -55,13 +55,13 @@ namespace Game.EditorTools
             Soldiers.Repose("after dressing");
             CombatBuilder.Build(scenery, Plan, world, eye, weapon, new CombatBuilder.Course
             {
-                Name = "Feel room", Area = Rect.MinMaxRect(-16f, 196f, 16f, 252f),
+                Name = "Feel room", Area = UnityEngine.Rect.MinMaxRect(-16f, 196f, 16f, 252f),
                 Goals = new[]
                 {
                     ("Shoot down five targets", "Target", 5, Vector3.zero, 0f), ("Go to the training yard", "", 0, new Vector3(9.5f, 0f, 215.5f), 2.5f),
                     ("Take out the guard", "Guard", 1, Vector3.zero, 0f), ("Leave through the far door", "", 0, new Vector3(9f, 0f, 246f), 1f)
                 },
-                Places = new[] { ("FIRING STAND", Rect.MinMaxRect(-14f, 198f, 14f, Line)), ("SHOOTING RANGE", Rect.MinMaxRect(-14f, Line, Divider, 250f)), ("TRAINING YARD", Rect.MinMaxRect(Divider, Line, 14f, 252f)) }
+                Places = new[] { ("FIRING STAND", UnityEngine.Rect.MinMaxRect(-14f, 198f, 14f, Line)), ("SHOOTING RANGE", UnityEngine.Rect.MinMaxRect(-14f, Line, Divider, 250f)), ("TRAINING YARD", UnityEngine.Rect.MinMaxRect(Divider, Line, 14f, 252f)) }
             }, new[] { ("Room guard", Vector3.zero, Vector3.zero, 1f, false) });
             Soldiers.Repose("after wiring");
             Guards(eye.GetComponentInParent<PlayerMotor>());

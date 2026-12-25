@@ -69,7 +69,7 @@ namespace Game.EditorTools
             Soldiers.Repose("after wiring");
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true), new EditorBuildSettingsScene(FeelRoomBuilder.ScenePath, true) };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true), new EditorBuildSettingsScene(FeelRoomBuilder.ScenePath, true), new EditorBuildSettingsScene(BaseBuilder.ScenePath, true) };
             AssetDatabase.SaveAssets();
             long triangles = 0;
             foreach (MeshFilter part in world.GetComponentsInChildren<MeshFilter>())
@@ -187,8 +187,10 @@ namespace Game.EditorTools
             FloorWithHole(kit, root, "Upper floor", b, floor, LaneA);
             FloorWithHole(kit, root, "Roof", b, roof, LaneB);
             float tread = (StairNorth - StairSouth) / 20f;
-            kit.Stairs(root, "Stair A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread, "Stairs");
-            kit.Stairs(root, "Stair B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread, "Stairs");
+            kit.Stairs(root, "Stair A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread, Hidden);
+            kit.Stairs(root, "Stair B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread, Hidden);
+            Rooms.Stair(scenery, "Stair flight A", new Vector3(LaneA, 0f, StairSouth), Vector3.forward, LaneWidth, floor, 20, tread);
+            Rooms.Stair(scenery, "Stair flight B", new Vector3(LaneB, floor, StairNorth), Vector3.back, LaneWidth, roof - floor, 20, tread);
 
             // Roof: low wall with an opening for the outside stairs, and rails round the stair hole
             const float exitX = 11f, exitWidth = 1.8f;
@@ -207,7 +209,8 @@ namespace Game.EditorTools
             const float outsideTread = 0.28f, outsideWidth = 1.8f;
             float outsideZ = north + outsideWidth * 0.5f, platformWest = exitX - exitWidth * 0.5f;
             var foot = new Vector3(platformWest - outsideSteps * outsideTread, 0f, outsideZ);
-            kit.Stairs(root, "Outside stair", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread, "StairsOutside");
+            kit.Stairs(root, "Outside stair", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread, Hidden);
+            Rooms.Stair(scenery, "Stair flight outside", foot, Vector3.right, outsideWidth, roof, outsideSteps, outsideTread);
             kit.Box(root, "Outside platform", new Vector3(exitX, roof - 0.1f, outsideZ), new Vector3(exitWidth, 0.2f, outsideWidth), "StairsOutside");
             kit.Wall(root, "Platform rail", true, exitX + exitWidth * 0.5f, north, north + outsideWidth, roof, b.parapet, 0.1f, Hidden);
             kit.Wall(root, "Platform rail", false, north + outsideWidth, platformWest, exitX + exitWidth * 0.5f, roof, b.parapet, 0.1f, Hidden);
@@ -231,6 +234,7 @@ namespace Game.EditorTools
             };
             foreach (Vector3 lamp in lamps) Lamp(root, lamp);
             scenery.Interior(lamps);
+            Rooms.Furnish(scenery);
 
             void UpperWindows(string name, bool alongZ, float line, float from, float to, params Blockout.Gap[] windows)
             {
@@ -252,9 +256,9 @@ namespace Game.EditorTools
             lamp.position = position;
             var light = lamp.gameObject.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(0.74f, 0.86f, 1f);
-            light.intensity = 13f;
-            light.range = 11f;
+            light.color = new Color(0.90f, 0.94f, 1f);
+            light.intensity = 20f;
+            light.range = 14f;
             light.shadows = LightShadows.None;
         }
 

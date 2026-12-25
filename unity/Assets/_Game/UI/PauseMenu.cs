@@ -21,6 +21,7 @@ namespace Game.UI
         [SerializeField] Button pauseButton;
         [SerializeField] Button continueButton;
         [SerializeField] Button tapButton;
+        [SerializeField, Tooltip("Back to My Base")] Button home;
         [SerializeField, Tooltip("Auto, portrait only, landscape only")] Button[] choices;
         [SerializeField] PlayerHealth health;
         [SerializeField] GameObject downPrompt;
@@ -59,6 +60,7 @@ namespace Game.UI
         {
             pauseButton.onClick.AddListener(() => Enter(State.Menu));
             continueButton.onClick.AddListener(() => Enter(State.Playing));
+            home.onClick.AddListener(() => { Time.timeScale = 1f; SceneManager.LoadScene("MyBase"); });
             tapButton.onClick.AddListener(() => Enter(State.Playing));
             for (int i = 0; i < choices.Length; i++)
             {

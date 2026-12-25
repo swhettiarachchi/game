@@ -73,6 +73,7 @@ namespace Game.EditorTools
             ["RedCloth"] = new Look { Colour = "A3161A", Stain = "4A1012", Tiling = 6f, StainAmount = 0.6f, Bump = 0.5f, Smooth = 0.12f, Snow = 0f, Local = 1f },
             ["PackCloth"] = new Look { Colour = "4A5040", Stain = "2B2F25", Tiling = 4f, StainAmount = 0.8f, Bump = 0.6f, Smooth = 0.12f, Snow = 0f, Local = 1f, Keyword = "_BLEND_AXES" },
             ["LampWarm"] = new Look { Colour = "FFD9A0", Emission = "FFC27A", Glow = 7f, Snow = 0f, StainAmount = 0f },
+            ["BlindGrey"] = new Look { Colour = "8A8478", Snow = 0f, StainAmount = 0.3f, Smooth = 0.3f },
             ["WindowWarm"] = new Look { Colour = "3A2A18", Emission = "F0A650", Glow = 0.55f, Snow = 0f, StainAmount = 0.6f },
             ["LampCold"] = new Look { Colour = "DCE8FF", Emission = "D6E6FF", Glow = 4.5f, Snow = 0f, StainAmount = 0f },
             ["LampRed"] = new Look { Colour = "FF4030", Emission = "FF2818", Glow = 6f, Snow = 0f, StainAmount = 0f },
@@ -112,6 +113,21 @@ namespace Game.EditorTools
             ["namaqualand_boulder_04"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
             ["namaqualand_boulder_05"] = (new Color(0.72f, 0.77f, 0.84f), 0.8f, 0.95f, 0.4f),
             ["portable_generator"] = (new Color(0.75f, 0.75f, 0.75f), 0.4f, 0.6f, 0f),
+            ["metal_office_desk"] = (new Color(0.80f, 0.82f, 0.85f), 0.25f, 0f, 0f),
+            ["classic_laptop"] = (new Color(0.80f, 0.82f, 0.85f), 0.25f, 0f, 0f),
+            ["SchoolChair_01"] = (new Color(0.55f, 0.57f, 0.60f), 0.8f, 0f, 0f),
+            ["steel_frame_shelves_01"] = (new Color(0.62f, 0.64f, 0.66f), 0.75f, 0f, 0f),
+            ["cardboard_box_01"] = (new Color(0.66f, 0.66f, 0.66f), 0.4f, 0f, 0f),
+            ["sofa_02"] = (new Color(0.80f, 0.82f, 0.85f), 0.35f, 0f, 0f),
+            ["modern_wooden_cabinet"] = (new Color(0.80f, 0.82f, 0.85f), 0.35f, 0f, 0f),
+            ["utility_box_01"] = (new Color(0.80f, 0.82f, 0.85f), 0.25f, 0f, 0f),
+            ["vintage_day_bed"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["painted_wooden_cabinet"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["potted_plant_04"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["hanging_industrial_lamp"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["wooden_table_02"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["wall_clock"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
+            ["vintage_electric_kettle"] = (new Color(0.80f, 0.80f, 0.80f), 0.25f, 0f, 0f),
             ["covered_car"] = (new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.9f, 0f),
         };
 
@@ -208,7 +224,7 @@ namespace Game.EditorTools
             Glow("SunBeam", new Color(1f, 0.52f, 0.22f) * 0.32f, 0);
             Glow("HaloWarm", new Color(1f, 0.66f, 0.38f) * 0.16f, 1);
             Glow("HaloRed", new Color(1f, 0.10f, 0.05f) * 0.3f, 1);
-            Glow("RadarScreen", new Color(0.16f, 0.95f, 0.38f) * 1.1f, 2);
+            Glow("RadarScreen", new Color(0.34f, 0.72f, 0.56f) * 0.55f, 2);
             Particle("SnowFlake", new Color(0.86f, 0.89f, 0.98f, 0.85f), 0f, masks, b);
             Particle("Smoke", Color.white, 1f, masks, b);
             Particle("MuzzleFlash", new Color(1.5f, 0.40f, 0.07f, 0.9f), 1f, masks, null, 1f);
