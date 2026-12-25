@@ -191,3 +191,13 @@ unity/Assets/_Game/Art/Characters/Mixamo.meta
 
 # Left behind when a Play Mode test run crashes
 unity/Assets/InitTestScene*
+
+# Raw free assets (Fab files may not be shared; Poly Haven can be fetched again)
+Downloads_Fab/
+
+# Scans copied in by Editor/Scans.cs; fetch again with tools/fetch-polyhaven.js
+unity/Assets/_Game/Art/Scans/
+unity/Assets/_Game/Art/Scans.meta
+
+# Film frames for private study only, never shared or built
+references/film-look/

@@ -1,0 +1,167 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    /// <summary>Brings scans from Downloads_Fab/PolyHaven into the project: maps at the right settings, one packed mask, one material each.</summary>
+    public static class Scans
+    {
+        public const string Folder = "Assets/_Game/Art/Scans";
+        static string Raw => Path.Combine(Application.dataPath, "../../Downloads_Fab/PolyHaven");
+
+        public static Material Surface(string name, float metres)
+        {
+            Material m = Make(name, name, "Diffuse", "nor_gl", null, null, "arm");
+            m.SetFloat("_Tile", metres);
+            return m;
+        }
+
+        public static Material Model(string name, string maps = null, string rough = "_rough_2k", string metal = "_metal_2k") => Make(name, name + "/textures", (maps ?? name) + "_diff_2k", (maps ?? name) + "_nor_gl_2k", (maps ?? name) + rough, (maps ?? name) + metal, null);
+
+        /// <summary>Puts a scanned model on the ground. Length is its longest side in metres.</summary>
+        public static GameObject Place(Transform parent, string name, Material material, Vector3 at, Vector3 turn, float length, Func<string, bool> only = null, Material glass = null)
+        {
+            string path = $"{Folder}/{name}/{name}.fbx";
+            Copy($"{name}/{name}.fbx", path);
+            var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (importer.materialImportMode != ModelImporterMaterialImportMode.None)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.importTangents = ModelImporterTangents.CalculateMikk;
+                importer.SaveAndReimport();
+            }
+            var holder = new GameObject(name).transform;
+            holder.SetParent(parent, false);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            model.transform.SetParent(holder, true);
+            MeshRenderer[] parts = model.GetComponentsInChildren<MeshRenderer>();
+            if (only != null)
+            {
+                // Some files hold several things side by side
+                Debug.Log($"[MapBuilder] {name} holds: " + string.Join(", ", parts.Select(p => p.name)));
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                foreach (MeshRenderer p in parts.Where(p => !only(p.name)).ToArray()) { UnityEngine.Object.DestroyImmediate(p.GetComponent<MeshFilter>()); UnityEngine.Object.DestroyImmediate(p); }
+                parts = model.GetComponentsInChildren<MeshRenderer>();
+            }
+            foreach (MeshRenderer part in parts) part.sharedMaterials = part.sharedMaterials.Select(_ => glass != null && part.name.Contains("glass") ? glass : material).ToArray();
+            Bounds b = Box(parts);
+            float scale = length / Mathf.Max(b.size.x, b.size.y, b.size.z);
+            model.transform.localScale *= scale;
+            holder.rotation = Quaternion.Euler(turn);
+            b = Box(parts);
+            holder.position = at - new Vector3(b.center.x, b.min.y, b.center.z);
+            Debug.Log($"[MapBuilder] scan {name}: {b.size:0.00} m, scaled {scale:0.000}, {parts.Select(p => p.GetComponent<MeshFilter>()).Sum(f => f.sharedMesh.triangles.Length / 3)} triangles");
+            return holder.gameObject;
+        }
+
+        /// <summary>A light copy of a scan for things seen from afar or lying in numbers: near points are joined.</summary>
+        public static Mesh Light(string name, int cells)
+        {
+            var filter = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}/{name}.fbx").GetComponentInChildren<MeshFilter>();
+            Mesh from = filter.sharedMesh;
+            Vector3[] p = from.vertices, n = from.normals; Vector2[] uv = from.uv; int[] f = from.triangles;
+            Vector3 low = from.bounds.min; float step = Mathf.Max(from.bounds.size.x, from.bounds.size.y, from.bounds.size.z) / cells;
+            var index = new System.Collections.Generic.Dictionary<(int, int, int, int, int), int>();
+            var at = new System.Collections.Generic.List<Vector3>(); var nn = new System.Collections.Generic.List<Vector3>(); var tt = new System.Collections.Generic.List<Vector2>(); var count = new System.Collections.Generic.List<int>();
+            var map = new int[p.Length];
+            for (int i = 0; i < p.Length; i++)
+            {
+                Vector3 c = (p[i] - low) / step;
+                var key = ((int)c.x, (int)c.y, (int)c.z, (int)(uv[i].x * 5f), (int)(uv[i].y * 5f));
+                if (!index.TryGetValue(key, out int k)) { index[key] = k = at.Count; at.Add(Vector3.zero); nn.Add(Vector3.zero); tt.Add(Vector2.zero); count.Add(0); }
+                at[k] += p[i]; nn[k] += n[i]; tt[k] += uv[i]; count[k]++; map[i] = k;
+            }
+            var face = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < f.Length; i += 3) { int a = map[f[i]], b = map[f[i + 1]], c = map[f[i + 2]]; if (a != b && b != c && a != c) { face.Add(a); face.Add(b); face.Add(c); } }
+            var m = new Mesh { name = name + " light", vertices = at.Select((v, i) => v / count[i] - from.bounds.center).ToArray(), normals = nn.Select(v => v.normalized).ToArray(), uv = tt.Select((v, i) => v / count[i]).ToArray(), triangles = face.ToArray() };
+            m.RecalculateTangents(); m.RecalculateBounds();
+            return m;
+        }
+
+        static Bounds Box(MeshRenderer[] parts) { Bounds b = parts[0].bounds; foreach (MeshRenderer p in parts) b.Encapsulate(p.bounds); return b; }
+
+        static Material Make(string name, string source, string colour, string relief, string rough, string metal, string arm)
+        {
+            string home = $"{Folder}/{name}", path = $"{home}/{name}.mat", maskPath = $"{home}/mask.png";
+            Texture2D baseMap = Map(source, colour, home, TextureImporterType.Default, true), bump = Map(source, relief, home, TextureImporterType.NormalMap, false);
+            if (!File.Exists(maskPath))
+            {
+                Color32[] a = arm == null ? null : Read(source, arm, home), r = rough == null ? null : Read(source, rough, home), m = metal == null || Find(source, metal) == null ? null : Read(source, metal, home);
+                var mask = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true);
+                var p = new Color32[Size * Size];
+                for (int i = 0; i < p.Length; i++)
+                    p[i] = a != null ? new Color32(a[i].b, a[i].r, 0, (byte)(255 - a[i].g)) : new Color32(m == null ? (byte)0 : m[i].r, 255, 0, (byte)(255 - r[i].r));
+                mask.SetPixels32(p);
+                File.WriteAllBytes(maskPath, mask.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(mask);
+                AssetDatabase.ImportAsset(maskPath);
+            }
+            Settings(maskPath, TextureImporterType.Default, false, 1024);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("SilentRadar/Scanned")), path);
+            material.SetTexture("_BaseMap", baseMap);
+            material.SetTexture("_BumpMap", bump);
+            material.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        const int Size = 1024;
+
+        static string Find(string source, string file) => Directory.GetFiles(Path.Combine(Raw, source), file + ".*").FirstOrDefault();
+
+        static Texture2D Map(string source, string file, string home, TextureImporterType type, bool colour)
+        {
+            string raw = Find(source, file) ?? throw new FileNotFoundException(source + "/" + file), path = $"{home}/{Path.GetFileName(raw)}";
+            Copy(raw, path);
+            Settings(path, type, colour, 2048);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static void Copy(string raw, string path)
+        {
+            raw = Path.IsPathRooted(raw) ? raw : Path.Combine(Raw, raw);
+            if (File.Exists(path) && new FileInfo(path).Length == new FileInfo(raw).Length) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.Copy(raw, path, true);
+            AssetDatabase.ImportAsset(path);
+        }
+
+        static void Settings(string path, TextureImporterType type, bool colour, int size)
+        {
+            var t = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (t.textureType == type && t.sRGBTexture == colour && t.maxTextureSize == size && t.anisoLevel == 4) return;
+            t.textureType = type; t.sRGBTexture = colour; t.maxTextureSize = size; t.anisoLevel = 4; t.mipmapEnabled = true;
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = size, format = TextureImporterFormat.ASTC_6x6 });
+            t.SaveAndReimport();
+        }
+
+        /// <summary>Reads a grey map through a render texture and removes the copy: only the packed mask stays in the project.</summary>
+        static Color32[] Read(string source, string file, string home)
+        {
+            Texture2D map = Map(source, file, home, TextureImporterType.Default, false);
+            var target = RenderTexture.GetTemporary(Size, Size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            Graphics.Blit(map, target);
+            RenderTexture.active = target;
+            var copy = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true);
+            copy.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+            RenderTexture.active = null;
+            RenderTexture.ReleaseTemporary(target);
+            Color32[] pixels = copy.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(copy);
+            AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(map));
+            return pixels;
+        }
+
+        /// <summary>The scanned height of a surface, 0 to 1.</summary>
+        public static Func<float, float, float> Height(string name, float metres)
+        {
+            var t = new Texture2D(2, 2);
+            t.LoadImage(File.ReadAllBytes(Find(name, "Displacement")));
+            return (x, z) => t.GetPixelBilinear(Mathf.Repeat(x / metres, 1f), Mathf.Repeat(z / metres, 1f)).r;
+        }
+    }
+}

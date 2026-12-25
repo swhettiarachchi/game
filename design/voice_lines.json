@@ -1,0 +1,123 @@
+{
+  "note": "Original lines for Aurora Unit. 2 to 7 words. Never the same line twice in a row. No voice is recorded yet.",
+  "moods": [
+    "whisper near guards",
+    "calm when hidden",
+    "loud in a fight",
+    "radio from far away"
+  ],
+  "lines": {
+    "enemy_seen": [
+      "Contact, front.",
+      "Two by the crates.",
+      "Movement, left side.",
+      "I see one. Rooftop.",
+      "Eyes on a guard.",
+      "Someone's at the door.",
+      "Contact! Behind the truck!",
+      "He's coming your way.",
+      "One more, far right.",
+      "Guard, thirty metres.",
+      "They've spotted us!",
+      "Shadow moved. Upstairs window."
+    ],
+    "reloading": [
+      "Cover me, reloading!",
+      "Changing mags!",
+      "I'm empty, cover me!",
+      "Last mag going in.",
+      "Give me two seconds.",
+      "Fresh mag. Hold them.",
+      "Out! Reloading!",
+      "Mag's dry.",
+      "Loading, stay on them.",
+      "Need a second here.",
+      "Swapping mags now.",
+      "Okay, loaded. I'm back."
+    ],
+    "taking_cover": [
+      "Get down!",
+      "Behind the wall, go!",
+      "Moving to cover.",
+      "Heads down!",
+      "I'm behind the barrier.",
+      "Stay low, stay low.",
+      "Get off the open ground!",
+      "Use the container!",
+      "Cover, right side!",
+      "Keep that wall close.",
+      "Down! They have the angle!",
+      "I'm pinned here."
+    ],
+    "hurt": [
+      "I'm hit.",
+      "It's my arm.",
+      "Agh! Still here.",
+      "That one got me.",
+      "I'm bleeding. Keep going.",
+      "Took one. I'm okay.",
+      "Can't feel my hand.",
+      "It's bad. Not that bad.",
+      "Hit! Hit!",
+      "Just… give me a moment.",
+      "My leg's gone numb.",
+      "Vest caught it. Mostly."
+    ],
+    "asking_help": [
+      "I need help here!",
+      "Someone, on me!",
+      "Can anyone reach me?",
+      "I can't hold this alone.",
+      "Medic! Over here!",
+      "Get them off me!",
+      "Where are you guys?",
+      "Little help, please!",
+      "I'm cut off.",
+      "Come to me, quick!",
+      "Don't leave me here.",
+      "Need a hand up."
+    ],
+    "victory": [
+      "That's the last one.",
+      "Clear. I think.",
+      "Area's quiet.",
+      "We made it. Breathe.",
+      "Everyone still standing?",
+      "Good work. Keep moving.",
+      "Nobody left. We're clear.",
+      "Okay. Okay, we did it.",
+      "All down. Check your mags.",
+      "Nice shot, by the way.",
+      "It's over. For now.",
+      "Yard is ours."
+    ],
+    "fear": [
+      "I don't like this.",
+      "Too quiet out here.",
+      "There's so many of them.",
+      "My hands won't stop.",
+      "Did you hear that?",
+      "We shouldn't be here.",
+      "Please let that be wind.",
+      "I can't see a thing.",
+      "Something's wrong with this place.",
+      "Just keep talking to me.",
+      "How are there more?",
+      "I want to go home."
+    ],
+    "waiting": [
+      "Ready when you are.",
+      "Holding here.",
+      "Cold enough for you?",
+      "Nothing yet.",
+      "Take your time. Really.",
+      "Still here. Still freezing.",
+      "Watching the door.",
+      "No rush. Sun's coming up.",
+      "Say when.",
+      "I've got our backs.",
+      "Quiet on my side.",
+      "Pick a way in."
+    ]
+  }
+}
