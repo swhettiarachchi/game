@@ -5,7 +5,7 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 | Phase | Build | Check | State |
 |---|---|---|---|
 | 0 | Tools, project, empty APK | Empty URP project builds an APK | Built, phone test left |
-| 1 | Grey-box map, movement, portrait controls | Move and look on the phone | Built, phone test left |
+| 1 | Grey-box map, movement, controls | Move and look on the phone, upright and sideways | Built, phone test left |
 | 2 | One rifle with full feel, one enemy | Shooting feels good | - |
 | 3 | All weapons, all enemies, cover AI | Ten-minute fight with no errors | - |
 | 4 | Mission Last Signal, survival mode | Both can be finished | - |
@@ -28,6 +28,17 @@ Game: Silent Radar. First mission: Last Signal. Identity rules, logo and story a
 - So: look is measured in degrees per centimetre, NavMesh paths to every room are tested, and sprint needs a full push within 35 degrees of straight up.
 - Only the crouch button is shown now. Other buttons appear with their features, so there are no fake buttons.
 - Interior rooms are our own layout inside the limits of section 10. Automatic lean waits for aiming in Phase 2.
+
+## Portrait and landscape (section 13, added 2026-12-25)
+
+SCREEN_ORIENTATION = portrait and landscape. This replaces the portrait-only rule.
+
+- Professional work here means: two designed layouts, no jump of the view when the phone turns, and a thumb that keeps running through the turn.
+- What can go wrong: the look drag jumps because touch positions change, a held finger is lost, the gun looks huge in landscape because the vertical view is smaller, and wide views cost more.
+- Now: rotation, setting, pause screen, "Tap to continue", stick, look, crouch, camera, gun position, tests, six screenshot sizes, cost of both views.
+- Phase 2: fire (with the optional second button at the upper left), aim and reload in the landscape curve; `FightState` switched on by enemies; rotation tests while shooting and reloading; equal aim assist.
+- Phase 4: cutscene shots framed for both directions, rotation test in a cutscene, mission end screen.
+- Phase 6: main menu, full settings, loading, tutorial, and the button editor that saves one layout for each direction.
 
 ## Film look, pulled forward from Phase 5
 

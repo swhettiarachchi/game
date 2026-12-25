@@ -1,7 +1,7 @@
 # Silent Radar
 
-Portrait first-person shooter for Android. Unity 6.3 LTS (6000.3.31f1), URP, C#. Solo developer on Windows 10.
-Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 12 are binding.
+First-person shooter for Android. SCREEN_ORIENTATION = portrait and landscape. Unity 6.3 LTS (6000.3.31f1), URP, C#. Solo developer on Windows 10.
+Read `PROGRESS.md` first, then `PLAN.md`. The full brief is `docs/BRIEF.md`; its sections 1 to 13 are binding.
 These rules override the Claude Code Game Studios template in `.claude/`, including its "ask before every write" rule.
 
 ## Identity (decided by the user; do not suggest other names)
@@ -17,7 +17,7 @@ These rules override the Claude Code Game Studios template in `.claude/`, includ
 
 1. Write a short plan in `PLAN.md`, then build. Wait for approval only if a choice costs money or cannot be undone.
 2. After each change, compile in batch mode, read the log, and fix every error and warning we caused.
-3. Run the tests. Render portrait screenshots at 1080x2400 from fixed cameras, open them, judge them honestly, fix what is weak.
+3. Run the tests. Render screenshots from fixed cameras in portrait and landscape (section 13 lists the six sizes), open them, judge them honestly, fix what is weak.
 4. Build a development APK, give the exact `adb install` command and at most five things to test by hand.
 5. Commit with a clear message and update `PROGRESS.md`.
 6. Never say something works if it was not run. Say what could not be tested.
@@ -42,13 +42,20 @@ If time or quality forces a choice, protect in this order: shooting feel, frame 
 ## Sections 11 (film look) and 12 (skills and tools)
 
 Full text in `docs/BRIEF.md`. Follow section 11 in every art phase and section 12 always. Main points:
-- Real-time cutscenes with Timeline and Cinemachine, framed for portrait, all skippable. No box or capsule people in a shipped build.
+- Real-time cutscenes with Timeline and Cinemachine, framed for portrait and landscape, all skippable. No box or capsule people in a shipped build.
 - One low sun, warm light against cold shadow. No default Unity lighting anywhere.
 - Ten portrait screenshots must pass the "store picture" question before Phase 5 ends.
 - Think before each phase and write it in `PLAN.md`. Create a missing skill only when its phase begins.
 - After two failed tries, research official docs and save the lesson in the right skill.
 - Get a yes before installing anything made by other people, including MCP servers.
 - Never put passwords, API keys or the signing key in a skill, this file or Git.
+
+## Section 13 (portrait and landscape)
+
+Full text in `docs/BRIEF.md`. Every screen, button, camera and cutscene is made for both directions from the start.
+- Read the screen through `ScreenInfo`, never `Screen.width`, so tests can turn the phone.
+- Every HUD or menu rect gets a `TwoWayRect` with one place for each direction.
+- A new action (fire, reload, cutscene) also gets a rotation test in the phase that adds it.
 
 ## This PC
 

@@ -15,12 +15,9 @@ namespace Game.Player
         float bobAmount;
         float dip;
         float roll;
+        Vector2Int screenSize;
 
-        void Awake()
-        {
-            input = (IPlayerInput)inputSource;
-            view.fieldOfView = motor.Settings.verticalFieldOfView;
-        }
+        void Awake() => input = (IPlayerInput)inputSource;
 
         void OnEnable() => motor.Landed += OnLanded;
         void OnDisable() => motor.Landed -= OnLanded;
@@ -31,6 +28,11 @@ namespace Game.Player
         {
             MovementSettings s = motor.Settings;
             float dt = Time.deltaTime;
+            if (screenSize != ScreenInfo.Size)
+            {
+                screenSize = ScreenInfo.Size;
+                view.fieldOfView = ViewMath.VerticalFieldOfView(screenSize, s.verticalFieldOfView, s.landscapeHorizontalFieldOfView);
+            }
             pitch = Mathf.Clamp(pitch - input.LookDegrees.y, -s.pitchLimit, s.pitchLimit);
 
             bool stepping = motor.IsGrounded && motor.Current != PlayerMotor.Stance.Slide && motor.Current != PlayerMotor.Stance.Vault;

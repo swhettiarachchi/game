@@ -7,7 +7,7 @@ using Phase = UnityEngine.InputSystem.TouchPhase;
 namespace Game.Player
 {
     /// <summary>
-    /// Portrait touch input. Left half: floating stick. Right half: drag to look. Keyboard and mouse work on a PC.
+    /// Touch input for portrait and landscape. Left half: floating stick. Right half: drag to look. Keyboard and mouse work on a PC.
     /// Runs before other scripts, so movement always uses this frame's input.
     /// </summary>
     [DefaultExecutionOrder(-100)]
@@ -15,16 +15,22 @@ namespace Game.Player
     {
         const int None = -1;
 
+        [SerializeField] Canvas canvas;
         [SerializeField] RectTransform crouchButton;
+        [SerializeField, Tooltip("Menu buttons: a touch that starts here never moves or turns the player")] RectTransform[] menuButtons;
         [SerializeField, Tooltip("Stick radius in centimetres on the glass")] float stickRadiusCm = 0.95f;
         [SerializeField] float stickDeadZone = 0.12f;
         [SerializeField, Tooltip("Degrees turned per centimetre of thumb travel")] float degreesPerCm = 42f;
         [SerializeField, Tooltip("Vertical look compared with horizontal")] float verticalScale = 0.7f;
-        [SerializeField, Tooltip("The stick starts only in this lower part of the screen")] float stickZoneHeight = 0.5f;
+        [SerializeField, Tooltip("The stick starts only in this lower part of the screen")] float portraitStickZone = 0.5f;
+        [SerializeField] float landscapeStickZone = 0.8f;
+        [SerializeField, Tooltip("Seconds after a turn in which touch positions are still settling")] float turnSettleTime = 0.12f;
 
         int stickId = None;
         int lookId = None;
         Vector2 stickThumb;
+        Vector2Int screenSize;
+        float settleUntil;
 
         public Vector2 Move { get; private set; }
         public Vector2 LookDegrees { get; private set; }
@@ -33,9 +39,10 @@ namespace Game.Player
         public bool StickActive => stickId != None;
         public Vector2 StickOrigin { get; private set; }
         public Vector2 StickThumb => stickThumb;
-        public float StickRadiusPixels => stickRadiusCm * PixelsPerCm;
+        public float StickRadiusPixels => stickRadiusCm * ScreenInfo.PixelsPerCm;
 
-        static float PixelsPerCm => (Screen.dpi > 0f ? Screen.dpi : 400f) / 2.54f;
+        /// <summary>Just after a turn the same thumb has new coordinates. Movement is held and look ignores the jump.</summary>
+        bool Settling => Time.unscaledTime < settleUntil;
 
         void OnEnable() => EnhancedTouchSupport.Enable();
 
@@ -49,6 +56,7 @@ namespace Game.Player
 
         void Update()
         {
+            NoticeTurn();
             Move = LookDegrees = Vector2.zero;
             Sprint = CrouchPressed = false;
             bool stickSeen = false, lookSeen = false;
@@ -69,21 +77,34 @@ namespace Game.Player
 #endif
         }
 
+        void NoticeTurn()
+        {
+            if (screenSize == ScreenInfo.Size) return;
+            if (screenSize != Vector2Int.zero) settleUntil = Time.unscaledTime + turnSettleTime;
+            screenSize = ScreenInfo.Size;
+        }
+
+        bool Hits(RectTransform button, Vector2 position) => RectTransformUtility.RectangleContainsScreenPoint(
+            button, position, canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera);
+
         void Assign(Finger touch)
         {
             Vector2 position = touch.screenPosition;
-            if (RectTransformUtility.RectangleContainsScreenPoint(crouchButton, position)) { CrouchPressed = true; return; }
-            bool left = position.x < Screen.width * 0.5f;
-            if (left && stickId == None && position.y < Screen.height * stickZoneHeight)
+            if (Hits(crouchButton, position)) { CrouchPressed = true; return; }
+            for (int i = 0; i < menuButtons.Length; i++) if (Hits(menuButtons[i], position)) return;
+            bool left = position.x < screenSize.x * 0.5f;
+            float stickZone = screenSize.y * (ScreenInfo.IsLandscape ? landscapeStickZone : portraitStickZone);
+            if (left && stickId == None && position.y < stickZone)
             {
                 stickId = touch.touchId;
-                StickOrigin = position;
+                StickOrigin = stickThumb = position;
             }
             else if (!left && lookId == None) lookId = touch.touchId;
         }
 
         void ReadStick(Finger touch)
         {
+            if (Settling) StickOrigin += touch.screenPosition - stickThumb; // same push, new coordinates
             stickThumb = touch.screenPosition;
             StickOrigin = StickMath.FollowOrigin(StickOrigin, stickThumb, StickRadiusPixels);
             Move = StickMath.Evaluate(stickThumb - StickOrigin, StickRadiusPixels, stickDeadZone);
@@ -92,7 +113,8 @@ namespace Game.Player
 
         void ReadLook(Finger touch)
         {
-            Vector2 degrees = touch.delta / PixelsPerCm * degreesPerCm;
+            if (Settling) return;
+            Vector2 degrees = touch.delta / ScreenInfo.PixelsPerCm * degreesPerCm;
             LookDegrees = new Vector2(degrees.x, degrees.y * verticalScale);
         }
 

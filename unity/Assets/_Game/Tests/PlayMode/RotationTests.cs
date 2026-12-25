@@ -1,0 +1,298 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Game.Player;
+using Game.UI;
+using NUnit.Framework;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace Game.Tests
+{
+    /// <summary>Turns the phone in the real Last Signal scene, with real touch events.</summary>
+    public sealed class RotationTests
+    {
+        const float Dpi = 400f;
+        static readonly Vector2Int Upright = new Vector2Int(1080, 2400), Sideways = new Vector2Int(2400, 1080);
+        static readonly (Vector2Int size, float dpi)[] Sizes =
+        {
+            (Upright, 400f), (Sideways, 400f), (new Vector2Int(1080, 1920), 400f), (new Vector2Int(1920, 1080), 400f),
+            (new Vector2Int(1200, 2000), 240f), (new Vector2Int(2000, 1200), 240f)
+        };
+
+        Phone phone;
+        PlayerMotor motor;
+        TouchControls controls;
+        PauseMenu pause;
+
+        [UnitySetUp] public IEnumerator LoadScene()
+        {
+            PlayerPrefs.DeleteKey("screen.direction");
+            yield return SceneManager.LoadSceneAsync("LastSignal");
+            Time.captureDeltaTime = 1f / 60f;
+            motor = Object.FindFirstObjectByType<PlayerMotor>();
+            controls = Object.FindFirstObjectByType<TouchControls>();
+            pause = Object.FindFirstObjectByType<PauseMenu>();
+            phone = new Phone(Upright, Dpi);
+            yield return Frames(20);
+        }
+
+        [TearDown] public void Restore()
+        {
+            phone.PutAway();
+            Time.captureDeltaTime = 0f;
+            PlayerPrefs.DeleteKey("screen.direction");
+        }
+
+        [UnityTest] public IEnumerator RunningThumbKeepsRunningThroughTheTurn()
+        {
+            yield return PushStickForward();
+            Assert.IsTrue(controls.Sprint);
+            Vector3 before = motor.transform.position;
+            phone.Turn(Sideways, Dpi);
+            for (int i = 0; i < 30; i++)
+            {
+                phone.Touch(1, TouchPhase.Moved, new Vector2(500f, 420f)); // the same thumb, new coordinates
+                yield return null;
+                Assert.IsTrue(controls.Sprint, $"stopped sprinting {i} frames after the turn");
+            }
+            Assert.Greater(Vector3.Distance(before, motor.transform.position), 2f);
+            phone.Touch(1, TouchPhase.Ended, new Vector2(500f, 420f));
+            yield return Frames(2);
+            Assert.AreEqual(Vector2.zero, controls.Move);
+            Assert.IsFalse(controls.StickActive);
+        }
+
+        [UnityTest] public IEnumerator ThumbLostDuringTheTurnDoesNotStick()
+        {
+            yield return PushStickForward();
+            phone.Turn(Sideways, Dpi);
+            phone.Touch(1, TouchPhase.Canceled, new Vector2(500f, 420f));
+            yield return Frames(2);
+            Assert.AreEqual(Vector2.zero, controls.Move);
+            Assert.IsFalse(controls.Sprint);
+        }
+
+        [UnityTest] public IEnumerator ViewDoesNotJumpWhenThePhoneTurns()
+        {
+            phone.Touch(2, TouchPhase.Began, new Vector2(800f, 1000f));
+            yield return Frames(2);
+            float before = motor.transform.eulerAngles.y;
+            phone.Turn(Sideways, Dpi);
+            phone.Touch(2, TouchPhase.Moved, new Vector2(1900f, 300f));
+            yield return Frames(12);
+            Assert.AreEqual(before, motor.transform.eulerAngles.y, 0.01f);
+            phone.Touch(2, TouchPhase.Moved, new Vector2(2000f, 300f));
+            yield return Frames(2);
+            Assert.AreEqual(100f / (Dpi / 2.54f) * 42f, Mathf.DeltaAngle(before, motor.transform.eulerAngles.y), 0.5f);
+        }
+
+        [UnityTest] public IEnumerator SameThumbTravelTurnsTheSameInBothDirections()
+        {
+            var turned = new float[2];
+            for (int i = 0; i < 2; i++)
+            {
+                phone.Turn(i == 0 ? Upright : Sideways, Dpi);
+                yield return Frames(15);
+                float before = motor.transform.eulerAngles.y;
+                var from = new Vector2(phone.Size.x * 0.7f, phone.Size.y * 0.5f);
+                phone.Touch(3 + i, TouchPhase.Began, from);
+                yield return null;
+                phone.Touch(3 + i, TouchPhase.Moved, from + Vector2.right * 150f);
+                yield return null;
+                phone.Touch(3 + i, TouchPhase.Ended, from + Vector2.right * 150f);
+                yield return Frames(2);
+                turned[i] = Mathf.DeltaAngle(before, motor.transform.eulerAngles.y);
+            }
+            Assert.Greater(turned[0], 10f);
+            Assert.AreEqual(turned[0], turned[1], 0.1f);
+        }
+
+        [UnityTest] public IEnumerator TurningDuringAFightWaitsForATap()
+        {
+            yield return PushStickForward();
+            FightState.Active = true;
+            phone.Turn(Sideways, Dpi);
+            yield return Frames(2);
+            Assert.AreEqual(PauseMenu.State.TapToContinue, pause.Current);
+            Vector3 before = motor.transform.position;
+            yield return Frames(20);
+            Assert.Less(Vector3.Distance(before, motor.transform.position), 0.001f);
+            Assert.AreEqual(Vector2.zero, controls.Move);
+            Press("Tap to continue");
+            yield return Frames(3);
+            Assert.AreEqual(PauseMenu.State.Playing, pause.Current);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(Vector2.zero, controls.Move, "an old finger moved the player after the pause");
+        }
+
+        [UnityTest] public IEnumerator MenuStaysOpenWhenThePhoneTurns()
+        {
+            Press("Pause");
+            yield return null;
+            phone.Turn(Sideways, Dpi);
+            yield return Frames(3);
+            Assert.AreEqual(PauseMenu.State.Menu, pause.Current);
+            Assert.AreEqual(0f, Time.timeScale);
+            Press("Portrait only");
+            Assert.AreEqual(ScreenChoice.Mode.PortraitOnly, ScreenChoice.Current);
+            Press("Continue");
+            yield return null;
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest] public IEnumerator InterfaceIsBackWithinThreeTenthsOfASecond()
+        {
+            phone.Turn(Sideways, Dpi);
+            yield return null;
+            var content = GameObject.Find("Content").GetComponent<CanvasGroup>();
+            Assert.Less(content.alpha, 0.5f);
+            float waited = 0f;
+            while (content.alpha < 1f && waited < 1f) { waited += Time.unscaledDeltaTime; yield return null; }
+            Assert.LessOrEqual(waited, 0.3f);
+        }
+
+        [UnityTest] public IEnumerator EveryControlFitsOnEveryScreen()
+        {
+            foreach (var (size, dpi) in Sizes)
+            {
+                phone.Turn(size, dpi);
+                yield return Frames(3);
+                CheckPlaces("playing");
+                Press("Pause");
+                yield return Frames(3);
+                CheckPlaces("menu");
+                Press("Continue");
+                yield return Frames(2);
+            }
+        }
+
+        /// <summary>Pictures of every screen that exists, at the six sizes. Open them in Screenshots/rotation.</summary>
+        [UnityTest] public IEnumerator TakePictures()
+        {
+            string folder = Path.Combine(Application.dataPath, "../../Screenshots/rotation");
+            Directory.CreateDirectory(folder);
+            foreach (var (size, dpi) in Sizes)
+            {
+                phone.Turn(size, dpi);
+                var thumb = new Vector2(size.x * 0.2f, size.y * (size.x > size.y ? 0.35f : 0.18f));
+                phone.Touch(5, TouchPhase.Began, thumb);
+                yield return Frames(2);
+                phone.Touch(5, TouchPhase.Moved, thumb + new Vector2(30f, 45f));
+                yield return Frames(20);
+                Save(folder, $"{size.x}x{size.y}_1_playing");
+                phone.Touch(5, TouchPhase.Ended, thumb);
+                yield return Frames(2);
+                Press("Pause");
+                yield return Frames(3);
+                Save(folder, $"{size.x}x{size.y}_2_pause");
+                Press("Continue");
+                FightState.Active = true;
+                phone.Turn(new Vector2Int(size.y, size.x), dpi);
+                yield return Frames(3);
+                phone.Turn(size, dpi);
+                yield return Frames(20);
+                Assert.AreEqual(PauseMenu.State.TapToContinue, pause.Current);
+                Save(folder, $"{size.x}x{size.y}_3_tap");
+                Press("Tap to continue");
+                FightState.Active = false;
+                yield return Frames(2);
+            }
+        }
+
+        /// <summary>Draw calls and triangles from the same places in both directions. The PC counts them, not a phone.</summary>
+        [UnityTest] public IEnumerator MeasureBothDirections()
+        {
+            var report = new StringBuilder("place,direction,draw calls,set pass,triangles\n");
+            (string name, Vector3 at, float turn)[] places =
+            {
+                ("forest", new Vector3(0f, 0.1f, 5f), 338f), ("yard", new Vector3(-8f, 0.1f, 64f), 345f), ("yard east", new Vector3(8f, 0.1f, 64f), 300f),
+                ("roof", new Vector3(12f, 8.1f, 93f), 313f), ("escape", new Vector3(6f, 0.1f, 158f), 196f)
+            };
+            var body = motor.GetComponent<CharacterController>();
+            using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            foreach (var (name, at, turn) in places)
+                foreach (Vector2Int size in new[] { Upright, Sideways })
+                {
+                    phone.Turn(size, Dpi);
+                    body.enabled = false;
+                    motor.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, turn, 0f));
+                    body.enabled = true;
+                    yield return Frames(10);
+                    report.AppendLine($"{name},{(size == Upright ? "portrait" : "landscape")},{draws.LastValue},{passes.LastValue},{triangles.LastValue}");
+                }
+            File.WriteAllText(Path.Combine(Application.dataPath, "../../Logs/view-cost.csv"), report.ToString());
+            Debug.Log("[ViewCost]\n" + report);
+            Assert.IsTrue(draws.Valid && triangles.Valid);
+        }
+
+        IEnumerator PushStickForward()
+        {
+            var thumb = new Vector2(250f, 500f);
+            phone.Touch(1, TouchPhase.Began, thumb);
+            yield return Frames(2);
+            for (int i = 1; i <= 10; i++) { phone.Touch(1, TouchPhase.Moved, thumb + Vector2.up * 20f * i); yield return null; }
+            yield return Frames(10);
+        }
+
+        /// <summary>Inside the safe area, at least 48 dp when it can be pressed, and not on top of a neighbour.</summary>
+        static void CheckPlaces(string screen)
+        {
+            float dp = ScreenInfo.Dpi / 160f;
+            string where = $"{screen} {ScreenInfo.Size.x}x{ScreenInfo.Size.y}";
+            var used = new List<(string name, Rect area)>();
+            foreach (TwoWayRect item in Object.FindObjectsByType<TwoWayRect>(FindObjectsSortMode.InstanceID))
+            {
+                Rect area = OnScreen((RectTransform)item.transform);
+                Rect safe = ScreenInfo.SafeArea;
+                const float slack = 1f;
+                Assert.IsTrue(area.xMin >= safe.xMin - slack && area.xMax <= safe.xMax + slack && area.yMin >= safe.yMin - slack && area.yMax <= safe.yMax + slack,
+                    $"{where}: {item.name} {area} leaves the safe area {safe}");
+                bool pressed = item.GetComponent<Button>() != null || item.name == "Crouch";
+                if (pressed) Assert.IsTrue(Mathf.Min(area.width, area.height) >= 48f * dp - slack, $"{where}: {item.name} is too small, {area.size / dp} dp");
+                foreach (var (name, other) in used) Assert.IsFalse(area.Overlaps(other), $"{where}: {item.name} covers {name}");
+                used.Add((item.name, area));
+            }
+            Assert.IsNotEmpty(used);
+        }
+
+        static Rect OnScreen(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            Vector2 low = Camera.main.WorldToScreenPoint(corners[0]), high = Camera.main.WorldToScreenPoint(corners[2]);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        static void Press(string name)
+        {
+            GameObject target = GameObject.Find(name);
+            Assert.IsNotNull(target, $"{name} is not on the screen");
+            target.GetComponent<Button>().onClick.Invoke();
+        }
+
+        void Save(string folder, string name)
+        {
+            var copy = new Texture2D(phone.Size.x, phone.Size.y, TextureFormat.RGB24, false);
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = phone.Picture;
+            copy.ReadPixels(new Rect(0, 0, copy.width, copy.height), 0, 0);
+            copy.Apply();
+            RenderTexture.active = before;
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), copy.EncodeToPNG());
+            Object.Destroy(copy);
+        }
+
+        static IEnumerator Frames(int count)
+        {
+            for (int i = 0; i < count; i++) yield return null;
+        }
+    }
+}

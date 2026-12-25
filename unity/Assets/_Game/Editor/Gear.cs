@@ -168,8 +168,14 @@ namespace Game.EditorTools
                     Loft(k, rings, 28, 0.17f, seed);
                 }
             });
-            weapon.localPosition = new Vector3(0.105f, -0.150f, 0.205f);
-            weapon.localRotation = Quaternion.Euler(-2.5f, -5f, 2f);
+            var pose = weapon.gameObject.AddComponent<Game.Player.WeaponPose>();
+            var data = new UnityEditor.SerializedObject(pose);
+            data.FindProperty("portraitPosition").vector3Value = new Vector3(0.105f, -0.150f, 0.205f);
+            data.FindProperty("portraitAngles").vector3Value = new Vector3(-2.5f, -5f, 2f);
+            data.FindProperty("landscapePosition").vector3Value = new Vector3(0.170f, -0.150f, 0.300f);
+            data.FindProperty("landscapeAngles").vector3Value = new Vector3(-1.5f, -6f, 2f);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            pose.Apply(false);
             return weapon;
 
             void Part(string name, string material, Action<MeshKit> build)

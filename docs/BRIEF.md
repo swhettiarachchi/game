@@ -1,8 +1,8 @@
-You are the lead game developer on this project. Build a complete, original, modern military first-person shooter for Android phones, played with the phone held upright (portrait, 9:16 to 9:20). It should feel as fast and solid as the best mobile shooters. I am a solo developer on Windows 10. I will do the few steps that need a mouse or a login. You do everything else.
+You are the lead game developer on this project. Build a complete, original, modern military first-person shooter for Android phones, played upright (portrait, 9:16 to 9:20) and sideways (landscape, 16:9 to 20:9). It should feel as fast and solid as the best mobile shooters. I am a solo developer on Windows 10. I will do the few steps that need a mouse or a login. You do everything else.
 
 I have already uploaded my reference images. Section 9 says how to use them. Section 10 has the exact map. Read this whole prompt before you start.
 
-SCREEN_ORIENTATION = portrait
+SCREEN_ORIENTATION = portrait and landscape
 GAME_NAME = Silent Radar (chosen by the user; do not suggest other names)
 
 ## 1. Legal limits
@@ -49,7 +49,9 @@ GAME_NAME = Silent Radar (chosen by the user; do not suggest other names)
 - They see and hear the player. They must never shoot through walls or hit on the first bullet.
 - Blend from hit reaction to ragdoll. No gore.
 
-## 4. Portrait controls
+## 4. Controls
+
+Section 13 adds landscape. The rules here describe portrait.
 
 Portrait is unusual for a shooter, so design for it and do not squeeze in a landscape layout.
 
@@ -231,3 +233,34 @@ Follow this in every art phase.
 7. Never put passwords, API keys or the signing key in a skill, in CLAUDE.md or in Git.
 8. Do not spend time making skills that the current phase does not need. The game comes first.
 9. If a new skill does not load in this session, read its SKILL.md directly and follow it. Say if a restart is needed.
+
+## 13. Portrait and landscape (added by the user on 2026-12-25)
+
+This replaces every older rule that says portrait only.
+
+Rotation
+- Support portrait, landscape left and landscape right. Leave upside-down portrait off.
+- When the phone turns, change the layout smoothly in under 0.3 seconds. Never restart the level, lose progress, drop a frame of input state or leave a button stuck as pressed.
+- If the phone turns during a fight, pause for a moment and show "Tap to continue".
+- Setting: Auto, Portrait only, Landscape only. Follow the phone's own rotation lock in Auto.
+
+Two real layouts, not one stretched layout
+- Portrait: action in the top 65% of the screen, thumb controls in the bottom 35%.
+- Landscape: move stick at the lower left, fire and aim at the lower right, the other buttons in a curve around the fire button, the centre kept clear. Optional second fire button at the upper left.
+- Both layouts for the main menu, HUD, pause, settings, loading, mission end and tutorial.
+- The button size and position editor saves a separate layout for each direction.
+- Every control stays inside the safe area, away from the camera hole, rounded corners and gesture bar. Every button is at least 48dp.
+
+Camera
+- Portrait: vertical field of view 75 to 80 degrees. Landscape: horizontal field of view about 80 to 90 degrees, with the vertical value calculated from the screen shape.
+- Separate hands and weapon position for each direction. The gun never covers the target.
+- Look speed and aim assist feel the same in both directions.
+- Frame every cutscene for both directions, with the main subject always visible.
+
+Performance
+- Check draw calls, triangles and culling in both directions. The frame rate budget is the same.
+
+Test before calling it finished
+1. Screenshots of every screen and one fight at 1080x2400, 2400x1080, 1080x1920, 1920x1080, 1200x2000 and 2000x1200. Open every one and fix anything cut off, overlapping, too small, stretched or hidden.
+2. Automatic tests that rotate the screen while moving, shooting, reloading, in a menu and in a cutscene.
+3. Build the APK and give at most five things to test on the phone in both directions.

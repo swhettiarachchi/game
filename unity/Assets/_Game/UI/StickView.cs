@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.UI
 {
-    /// <summary>Shows the floating stick under the thumb. The canvas must be Screen Space Overlay.</summary>
+    /// <summary>Shows the floating stick under the thumb. Works for overlay and camera canvases.</summary>
     public sealed class StickView : MonoBehaviour
     {
         [SerializeField] TouchControls controls;
@@ -19,8 +19,15 @@ namespace Game.UI
             float size = controls.StickRadiusPixels * 2f / canvas.scaleFactor;
             ring.sizeDelta = new Vector2(size, size);
             knob.sizeDelta = new Vector2(size * 0.42f, size * 0.42f);
-            ring.position = controls.StickOrigin;
-            knob.position = controls.StickThumb;
+            ring.position = OnCanvas(controls.StickOrigin);
+            knob.position = OnCanvas(controls.StickThumb);
+        }
+
+        Vector3 OnCanvas(Vector2 screenPoint)
+        {
+            Camera eye = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)canvas.transform, screenPoint, eye, out Vector3 world);
+            return world;
         }
     }
 }

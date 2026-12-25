@@ -30,7 +30,8 @@ namespace Game.Player
         public float vaultDuration = 0.42f;
 
         [Header("Camera")]
-        public float verticalFieldOfView = 78f;
+        [Tooltip("Portrait: vertical angle")] public float verticalFieldOfView = 78f;
+        [Tooltip("Landscape: horizontal angle, the vertical one follows from the screen shape")] public float landscapeHorizontalFieldOfView = 85f;
         public float pitchLimit = 80f;
         public float bobHeight = 0.028f;
         public float bobStepsPerMetre = 0.62f;
